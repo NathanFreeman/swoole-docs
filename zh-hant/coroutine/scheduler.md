@@ -49,13 +49,92 @@ public function set(array $settings): void
 |:---|:---|:---|
 | `$settings` | 配置數組 | 必填 |
 
-| 分類 | 配置說明 |
-|:---|:---|
-| 協程數量、棧大小、Hook | [協程調度](/zh-hant/coroutine/coroutine_api.html#coroutine-options) |
-| DNS 緩存與 `exit_condition` | [DNS 緩存與事件循環](/zh-hant/coroutine/coroutine_api.html#scheduler-options) |
-| 日志、網絡、HTTP/2 | [全局配置](/zh-hant/coroutine/coroutine_api.html#global-options) |
+#### 協程調度 {#set-coro}
+
+<!-- @include: @/includes/zh-hant/settings.md#coro-max-coroutine -->
 
 **示例**
+
+```php
+<?php
+$scheduler->set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
+
+#### DNS 緩存與事件循環 {#set-scheduler}
+
+以下三項僅適用於 `Coroutine::set()` 和 `Scheduler::set()`。
+
+<!-- @include: @/includes/zh-hant/settings.md#scheduler-dns-cache-expire -->
+
+**示例**
+
+```php
+<?php
+$scheduler->set([
+    'dns_cache_expire' => 30,
+    'dns_cache_capacity' => 500,
+]);
+```
+
+#### 全局套接字與 DNS {#set-global}
+
+<!-- @include: @/includes/zh-hant/settings.md#global-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+$scheduler->set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/zh-hant/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+$scheduler->set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### 日志與調試 {#set-logs}
+
+<!-- @include: @/includes/zh-hant/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+$scheduler->set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### 事件與信號 {#set-events}
+
+<!-- @include: @/includes/zh-hant/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+$scheduler->set([
+    'enable_signalfd' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

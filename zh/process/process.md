@@ -102,6 +102,10 @@ public function set(array $settings): void
 |:---|:---|:---|
 | `$settings` | 配置数组。`enable_coroutine` 控制是否启用协程，等同于构造函数的第 4 个参数 | 必填 |
 
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `enable_coroutine` | `bool` | 在协程中执行子进程回调，未设置时沿用构造函数的第 4 个参数 | `false` |
+
 **示例**
 
 ```php

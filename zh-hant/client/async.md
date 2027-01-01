@@ -89,19 +89,86 @@ public function set(array $settings): bool
 
 **返回值**：配置合并成功返回 `true`。建立連接時才會解析配置。
 
-| 分類 | 配置說明 |
-|:---|:---|
-| 連接、結束符和長度協議 | [連接與緩沖區](/zh-hant/client/sync.html#sync-connection), [協議與分包](/zh-hant/client/sync.html#sync-packets) |
-| 代理與加密 | [代理配置](/zh-hant/client/tcp_udp.html#proxy-options), [客戶端 TLS 配置](/zh-hant/client/sync.html#sync-tls) |
+在構造時傳入 `SWOOLE_SSL` 或在連接後調用 `enableSSL()` 啟用 TLS。
+
+#### 連接與緩沖區 {#set-connection}
+
+<!-- @include: @/includes/zh-hant/settings.md#connection-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_tcp_nodelay' => true,
+    'socket_buffer_size' => 1048576,
+]);
+```
 
 #### 發送緩沖區水位 {#async-buffers}
 
-| 配置項 | 說明 |
-|:---|:---|
-| `buffer_high_watermark` | 發送緩沖區達到高水位時觸發 `bufferFull`，單位為字節。 |
-| `buffer_low_watermark` | 緩沖區回落到低水位時觸發 `bufferEmpty`，單位為字節。 |
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `buffer_high_watermark` | `int` | 觸發 `BufferFull` 的發送緩沖區字節數 | `0` |
+| `buffer_low_watermark` | `int` | 緩沖區回落後觸發 `BufferEmpty` 的閾值（字節） | `0` |
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'buffer_high_watermark' => 524288,
+    'buffer_low_watermark' => 131072,
+]);
+```
+
+#### 協議與分包 {#set-packet}
+
+按實際協議選擇結束符、長度字段或內置解析器中的一種。
+
+<!-- @include: @/includes/zh-hant/settings.md#packet-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### 代理配置 {#set-proxy}
+
+僅支持 TCP。請同時設置代理地址和端口。兩種代理同時配置時優先使用 SOCKS5。
+
+<!-- @include: @/includes/zh-hant/settings.md#proxy-socks5-host -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

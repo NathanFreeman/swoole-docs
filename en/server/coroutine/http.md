@@ -110,45 +110,102 @@ public function set(array $settings): bool
 
 Call `set()` before startup. Later calls replace earlier values for the same key. Coroutine servers do not manage worker processes through `worker_num` or `task_worker_num`.
 
-#### Request parsing and response compression {#http-parsing}
+#### Request parsing and uploads {#http-parsing}
 
-| Category | Options |
-|:---|:---|
-| Request parsing | [`http_parse_cookie`](/en/server/setting.html#http-parse-cookie), [`http_parse_post`](/en/server/setting.html#http-parse-post), [`http_parse_files`](/en/server/setting.html#http-parse-files) |
-| Upload directory | [`upload_tmp_dir`](/en/server/setting.html#upload-tmp-dir) |
-| Compression and preference | [`http_compression`](/en/server/setting.html#http-compression), [`http_compression_preferred`](/en/server/setting.html#http-compression-preferred) |
-| Level and threshold | [`http_compression_level / compression_level / http_gzip_level`](/en/server/setting.html#http-compression-level-compression-level-http-gzip-level), [`http_compression_min_length / compression_min_length`](/en/server/setting.html#http-compression-min-length-compression-min-length) |
-| Response types | [`http_compression_types / compression_types`](/en/server/setting.html#http-compression-types-compression-types) |
+The coroutine HTTP server does not read `upload_max_filesize`.
 
-`http_compression_preferred` is available from `v6.4.0`. Only the asynchronous server reads `upload_max_filesize`.
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/en/settings.md#parse-http-parse-cookie -->
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'http_parse_post' => true,
+    'http_parse_files' => true,
+]);
+```
+
+#### Response compression {#set-compress}
+
+<!-- @include: @/includes/en/settings.md#compress-http-compression -->
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'http_compression' => true,
+    'http_compression_min_length' => 1024,
+]);
+```
 
 #### Static files {#static-files}
 
-| Category | Options |
-|:---|:---|
-| Root and paths | [`enable_static_handler`](/en/server/setting.html#enable-static-handler), [`document_root`](/en/server/setting.html#document-root), [`static_handler_locations`](/en/server/setting.html#static-handler-locations) |
-| Indexes and rewriting | [`http_index_files`](/en/server/setting.html#http-index-files), [`http_autoindex`](/en/server/setting.html#http-autoindex), [`url_rewrite_rules`](/en/server/setting.html#url-rewrite-rules) |
+<!-- @include: @/includes/en/settings.md#static-enable-static-handler -->
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'enable_static_handler' => true,
+    'document_root' => __DIR__ . '/public',
+]);
+```
 
 #### WebSocket {#ws-server}
 
-| Category | Options |
-|:---|:---|
-| Messages and handshake | [`websocket_compression`](/en/server/setting.html#websocket-compression), [`websocket_subprotocol`](/en/server/setting.html#websocket-subprotocol), [`websocket_mask`](/en/server/setting.html#websocket-mask) |
-| Control frames | [`open_websocket_ping_frame`](/en/server/setting.html#open-websocket-ping-frame), [`open_websocket_pong_frame`](/en/server/setting.html#open-websocket-pong-frame), [`open_websocket_close_frame`](/en/server/setting.html#open-websocket-close-frame) |
+Upgrade the connection with `upgrade()`. Leave outgoing server frames unmasked.
 
-These keys use the shared WebSocket parser. Call `upgrade()` to upgrade the connection and keep the server default of unmasked outgoing frames.
-
-#### Sockets and TLS {#http-socket}
-
-| Category | Reference |
-|:---|:---|
-| Socket buffers and `TCP_NODELAY` | [Connections and timeouts](/en/client/tcp_udp.html#connection-options) |
-| Protocol flags and certificates | [Protocols and framing](/en/client/socket.html#packet-options), [TLS options](/en/client/socket.html#tls-options) |
-| Client-only settings | [Proxy options](/en/client/tcp_udp.html#proxy-options) apply to outbound connections only |
-
-The underlying socket shares a parser with coroutine clients. Set the listening address and port in the constructor. The server parses HTTP messages itself. Leave client proxies, connection timeouts and custom framing unset.
+<!-- @include: @/includes/en/settings.md#ws-websocket-mask -->
 
 **Example**
+
+```php
+<?php
+$server->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+#### Socket settings {#http-socket}
+
+The constructor sets the listening address and port. The server parses HTTP messages. Client proxies, connect timeouts and custom framing do not apply to the listener.
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/en/settings.md#connection-timeout -->
+<!-- @include: @/includes/en/settings.md#connection-socket-buffer-size -->
+<!-- @include: @/includes/en/settings.md#connection-open-tcp-nodelay -->
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'socket_buffer_size' => 1048576,
+]);
+```
+
+#### TLS settings {#set-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-http -->
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'open_ssl' => true,
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

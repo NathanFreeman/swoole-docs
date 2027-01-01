@@ -465,50 +465,126 @@ function swoole_async_set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 选项数组，可用的键见下表 | 必填 |
 
-同时支持以下选项和 [全局配置](/zh/coroutine/coroutine_api.html#global-options)。请在事件循环创建前设置。
-
-**协程与信号**
-
-| 选项 | 说明 | 默认值 |
-|:---|:---|:---|
-| `enable_coroutine` | 开关内置协程，详见 [enable_coroutine](/zh/server/setting.html#enable-coroutine) | 无 |
-| `wait_signal` | 存在信号监听器时 Reactor 不会退出 | 无 |
-
-**异步线程池**
-
-| 选项 | 说明 | 默认值 |
-|:---|:---|:---|
-| `aio_core_worker_num` | 设置 AIO 最小线程数 | 无 |
-| `aio_worker_num` | 设置 AIO 最大线程数 | 无 |
-| `thread_num` / `min_thread_num` | 设置 AIO 最小线程数，与 `aio_core_worker_num` 等价 | 无 |
-| `max_thread_num` | 设置 AIO 最大线程数，与 `aio_worker_num` 等价 | 无 |
-| `aio_max_wait_time` | AIO 任务的最大等待时间 | 无 |
-| `aio_max_idle_time` | AIO 线程的最大空闲时间 | 无 |
-
-**DNS**
-
-| 选项 | 说明 | 默认值 |
-|:---|:---|:---|
-| `dns_cache_refresh_time` | DNS 缓存刷新时间 | 无 |
-| `dns_lookup_random` | DNS 解析存在多个结果时随机返回其中一个 | 无 |
-| `use_async_resolver` | 使用异步 DNS 解析器 | 无 |
-
-**io_uring**
-
-| 选项 | 说明 | 默认值 |
-|:---|:---|:---|
-| `iouring_entries` | io_uring 提交队列条目数，需编译时启用 [--enable-iouring](/zh/start/install.html#编译选项详解) | 无 |
-| `iouring_workers` | io_uring worker 数量，需编译时启用 `--enable-iouring` | 无 |
-| `iouring_flag` | io_uring 创建标志，需编译时启用 `--enable-iouring` | 无 |
-
 **返回值**：设置成功返回 `true`；事件循环已创建时抛出 `Swoole\Exception`，提示无法再修改设置。
+
+#### 协程与信号监听 {#set-async}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `enable_coroutine` | `bool` | 启用内置协程 | `true` |
+| `wait_signal` | `bool` | 存在信号监听器时 Reactor 不会退出 | `false` |
 
 **示例**
 
 ```php
+<?php
 swoole_async_set([
-    'thread_num' => 4,
-    'max_thread_num' => 16,
+    'enable_coroutine' => true,
+    'wait_signal' => true,
+]);
+```
+
+#### 异步线程池 {#set-aio}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`aio_core_worker_num` / `min_thread_num` / `thread_num`](/zh/server/setting.html#aio-core-worker-num) | `int` | AIO 核心线程数 | `CPU` |
+| [`aio_worker_num` / `max_thread_num`](/zh/server/setting.html#aio-worker-num) | `int` | AIO 线程数上限 | `CPU×8` |
+<!-- @include: @/includes/zh/settings.md#aio-aio-max-wait-time -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'aio_core_worker_num' => 4,
+    'aio_worker_num' => 16,
+]);
+```
+
+#### io_uring {#set-uring}
+
+<!-- @include: @/includes/zh/settings.md#uring-iouring-entries -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'iouring_entries' => 4096,
+]);
+```
+
+#### 异步 DNS {#set-dns}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `dns_cache_refresh_time` | `float` | DNS 缓存刷新间隔（秒） | `60` |
+| `dns_lookup_random` | `bool` | DNS 解析存在多个结果时随机返回其中一个 | `false` |
+| `use_async_resolver` | `bool` | 使用异步 DNS 解析器 | `false` |
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'dns_cache_refresh_time' => 120,
+    'dns_lookup_random' => true,
+]);
+```
+
+#### 全局套接字与 DNS {#set-global}
+
+<!-- @include: @/includes/zh/settings.md#global-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/zh/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### 日志与调试 {#set-logs}
+
+<!-- @include: @/includes/zh/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### 事件与信号 {#set-events}
+
+<!-- @include: @/includes/zh/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'enable_signalfd' => true,
 ]);
 ```
 

@@ -250,29 +250,98 @@ public function set(array $settings): bool
 
 **Return value**: Returns `true` on success, `false` on failure.
 
-#### Connections and proxies {#http-connection}
+Set the third constructor argument to `true` for HTTPS. The client handles HTTP message boundaries without custom TCP framing.
 
-| Category | Reference |
-|:---|:---|
-| Timeouts, binding and buffers | [Connections and timeouts](/en/client/tcp_udp.html#connection-options) |
-| SOCKS5 / HTTP | [Proxy options](/en/client/tcp_udp.html#proxy-options) |
-| Certificates, hostnames and verification | [TLS options](/en/client/socket.html#tls-options) |
+#### Connections and timeouts {#http-connection}
 
-For HTTPS, pass `true` as the third constructor argument. The client handles HTTP message boundaries automatically. Leave [socket framing](/en/client/socket.html#packet-options) to the client.
+Individual timeouts override `timeout`. Omitted values inherit global socket settings. The table shows their initial values.
+
+<!-- @include: @/includes/en/settings.md#connection-tcp-udp -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### Proxy settings {#set-proxy}
+
+For TCP, specify both the proxy host and port. SOCKS5 takes precedence if both proxies are configured.
+
+<!-- @include: @/includes/en/settings.md#proxy-socks5-host -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS settings {#set-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-http -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
 
 #### Requests and responses {#http-options}
 
-| Option | Description |
-|:---|:---|
-| `keep_alive` | Allow multiple requests to reuse a connection. |
-| `max_retries` | Maximum retries, default `0`. Ensure the request can be repeated safely when retrying responses such as `502` or `503`. |
-| `defer` | Defer receiving the response and call `recv()` after sending the request. |
-| `http_compression` | Automatically advertise supported response encodings when no `Accept-Encoding` header was supplied. |
-| `body_decompression` | Automatically decompress incoming response bodies. |
-| `write_func` | Receive response body chunks. The callback receives the client and the current string chunk. Return `false` explicitly to stop receiving. |
-| `collect_stats` | Collect request statistics in `$client->stats`. |
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `keep_alive` | `bool` | Allow multiple requests to reuse a connection. | `true` |
+| `max_retries` | `int` | Maximum retries, default `0`. Ensure the request can be repeated safely when retrying responses such as `502` or `503`. | `0` |
+| `defer` | `bool` | Defer receiving the response and call `recv()` after sending the request. | `false` |
+| `http_compression` | `bool` | Automatically advertise supported response encodings when no `Accept-Encoding` header was supplied. | `true` |
+| `body_decompression` | `bool` | Automatically decompress incoming response bodies. | `true` |
+| `write_func` | `callable` | Receive response body chunks. The callback receives the client and the current string chunk. Return `false` explicitly to stop receiving. | Unset |
+| `collect_stats` | `bool` | Collect request statistics in `$client->stats`. | `false` |
 
 **Example**
+
+```php
+<?php
+$client->set([
+    'keep_alive' => true,
+    'collect_stats' => true,
+]);
+```
+
+#### WebSocket {#ws-options}
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `websocket_mask` | `bool` | Mask outgoing frames. Defaults to `true` on clients. | `true` |
+| `websocket_compression` | `bool` | Negotiate WebSocket compression. Requires zlib. | `false` |
+| `websocket_subprotocol` | `string` | The shared parser accepts this key. Send `Sec-WebSocket-Protocol` explicitly with `setHeaders()` for the client handshake. | Unset |
+| `open_websocket_ping_frame` | `bool` | Deliver Ping frames to `recv()` so the application can reply with Pong. | `false` |
+| `open_websocket_pong_frame` | `bool` | Deliver Pong frames to `recv()`. | `false` |
+| `open_websocket_close_frame` | `bool` | Deliver Close frames to `recv()` so the application can inspect the close code and reason. | `false` |
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php
@@ -290,19 +359,6 @@ Swoole\Coroutine\run(function () {
     $client->close();
 });
 ```
-
-#### WebSocket {#ws-options}
-
-| Option | Description |
-|:---|:---|
-| `websocket_mask` | Mask outgoing frames. Defaults to `true` on clients. |
-| `websocket_compression` | Negotiate WebSocket compression. Requires zlib. |
-| `websocket_subprotocol` | The shared parser accepts this key. Send `Sec-WebSocket-Protocol` explicitly with `setHeaders()` for the client handshake. |
-| `open_websocket_ping_frame` | Deliver Ping frames to `recv()` so the application can reply with Pong. |
-| `open_websocket_pong_frame` | Deliver Pong frames to `recv()`. |
-| `open_websocket_close_frame` | Deliver Close frames to `recv()` so the application can inspect the close code and reason. |
-
-**Example**
 
 ```php
 <?php

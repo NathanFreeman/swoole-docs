@@ -40,15 +40,392 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 设置服务器运行时的配置 | 必填 |
 
-| 分类 | 配置说明 |
-|:---|:---|
-| 服务器配置 | [进程、任务和协议](/zh/server/setting.html#worker-num) |
-| 共用参数 | [全局配置](/zh/coroutine/coroutine_api.html#global-options), [协程调度](/zh/coroutine/coroutine_api.html#coroutine-options) |
-| 监听端口 | [`Server\Port::set()`](/zh/server/class/port.html#set) |
-| 统计文件 | [`stats_file`](/zh/server/setting.html#stats-file), [`stats_timer_interval`](/zh/server/setting.html#stats-timer-interval) |
-| 服务发现 | [服务注册与心跳](/zh/name_resolver/registration.html) |
+> [!WARNING]
+> `set` 该方法必须在 `start` 之前调用。
+
+点击配置名可查看详细说明。端口可以通过 [Port::set()](/zh/server/class/port.html#set) 单独配置。
+
+### 进程与线程 {#set-worker}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`worker_num`](/zh/server/setting.html#worker-num) | `int` | Worker 数量，BASE 模式为 1，PROCESS 模式为 CPU 核数 | 按运行模式 |
+| [`reactor_num`](/zh/server/setting.html#reactor-num) | `int` | Reactor 线程数，不超过 Worker 数量 | `CPU` |
+| [`single_thread`](/zh/server/setting.html#single-thread) | `bool` | 使用单个 Reactor 线程 | `false` |
+| [`bootstrap`](/zh/server/setting.html#bootstrap) | `string` | 线程模式入口文件 | 当前脚本 |
+| [`init_arguments`](/zh/server/setting.html#init-arguments) | `callable` | 生成线程启动参数的回调 | 未设置 |
+| [`open_cpu_affinity`](/zh/server/setting.html#open-cpu-affinity) | `bool` | 将进程绑定到 CPU 核心 | `false` |
+| [`cpu_affinity_ignore`](/zh/server/setting.html#cpu-affinity-ignore) | `array` | 绑定时跳过的 CPU 编号 | `[]` |
+| [`daemonize`](/zh/server/setting.html#daemonize) | `bool` | 作为守护进程运行 | `false` |
+| [`pid_file`](/zh/server/setting.html#pid-file) | `string` | 主进程 PID 文件路径 | 未设置 |
+| [`chroot`](/zh/server/setting.html#chroot) | `string` | 进程根目录 | 未设置 |
+| [`user`](/zh/server/setting.html#user) | `string` | 运行用户 | 未设置 |
+| [`group`](/zh/server/setting.html#group) | `string` | 运行用户组 | 未设置 |
+| [`max_request`](/zh/server/setting.html#max-request) | `int` | Worker 处理请求数上限，0 不限制 | `0` |
+| [`max_request_grace`](/zh/server/setting.html#max-request-grace) | `int` | 重启前随机增加的请求数上限 | 上限超过 `10` 时取一半，否则为 `0` |
+| [`reload_async`](/zh/server/setting.html#reload-async) | `bool` | 异步重载 Worker | `true` |
+| [`max_wait_time`](/zh/server/setting.html#max-wait-time) | `int` | 等待 Worker 退出的最长时间（秒） | `3` |
 
 **示例**
+
+```php
+<?php
+$server->set([
+    'worker_num' => 4,
+    'max_request' => 10000,
+]);
+```
+
+### 请求分发与并发 {#set-dispatch}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`dispatch_mode`](/zh/server/setting.html#dispatch-mode) | `int` | 选择 Worker 的分发策略 | `2` |
+| [`dispatch_func`](/zh/server/setting.html#dispatch-func) | `callable/string` | 自定义分发函数 | 未设置 |
+| [`enable_unsafe_event`](/zh/server/setting.html#enable-unsafe-event) | `bool` | 在非固定分发模式下启用连接事件 | `false` |
+| [`discard_timeout_request`](/zh/server/setting.html#discard-timeout-request) | `bool` | 丢弃连接关闭后的排队请求 | `false` |
+| [`max_queued_bytes`](/zh/server/setting.html#max-queued-bytes) | `int` | 排队请求的字节数上限 | `0` |
+| [`event_object`](/zh/server/setting.html#event-object) | `bool` | 使用事件对象传递回调参数 | `false` |
+| [`enable_coroutine`](/zh/server/setting.html#enable-coroutine) | `bool` | 在协程中执行回调 | `true` |
+| [`max_concurrency`](/zh/server/setting.html#max-concurrency) | `int` | 服务器并发请求上限 | `4294967295` |
+| [`worker_max_concurrency`](/zh/server/setting.html#worker-max-concurrency) | `int` | 单个 Worker 的并发请求上限 | `4294967295` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'dispatch_mode' => 2,
+    'enable_coroutine' => true,
+]);
+```
+
+### 任务进程 {#set-task}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`task_worker_num`](/zh/server/setting.html#task-worker-num) | `int` | Task 进程数量，0 表示关闭 | `0` |
+| [`task_enable_coroutine`](/zh/server/setting.html#task-enable-coroutine) | `bool` | 在协程中执行任务 | `false` |
+| [`task_use_object` / `task_object`](/zh/server/setting.html#task-use-object-task-object) | `bool` | 以对象方式传递任务 | `false` |
+| [`task_max_request`](/zh/server/setting.html#task-max-request) | `int` | 每个 Task 进程的任务上限 | `0` |
+| [`task_max_request_grace`](/zh/server/setting.html#task-max-request-grace) | `int` | 重启前随机增加的任务数上限 | 上限超过 `10` 时取一半，否则为 `0` |
+| [`task_ipc_mode`](/zh/server/setting.html#task-ipc-mode) | `int` | 任务通信方式 | `SWOOLE_IPC_UNIXSOCK` |
+| [`message_queue_key`](/zh/server/setting.html#message-queue-key) | `int` | System V 消息队列键 | `0` |
+| [`task_tmpdir`](/zh/server/setting.html#task-tmpdir) | `string` | 大任务临时文件目录 | 系统默认 |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'task_worker_num' => 2,
+    'task_enable_coroutine' => true,
+]);
+```
+
+### 连接管理与收发 {#set-limits}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`enable_reuse_port`](/zh/server/setting.html#enable-reuse-port) | `bool` | 允许多个进程绑定同一端口 | `false` |
+| [`max_connection` / `max_conn`](/zh/server/setting.html#max-connection-max-conn) | `int` | 允许的最大连接数 | 系统默认 |
+| [`start_session_id`](/zh/server/setting.html#start-session-id) | `int` | 会话编号起始值 | `0` |
+| [`enable_delay_receive`](/zh/server/setting.html#enable-delay-receive) | `bool` | 等待 `confirm()` 后再接收数据 | `false` |
+| [`heartbeat_check_interval`](/zh/server/setting.html#heartbeat-check-interval) | `int` | 扫描空闲连接的间隔（秒） | `0` |
+| [`input_buffer_size` / `buffer_input_size`](/zh/server/setting.html#input-buffer-size) | `int` | 输入缓冲区大小（字节） | `2097152` |
+| [`output_buffer_size` / `buffer_output_size`](/zh/server/setting.html#output-buffer-size) | `int` | 输出缓冲区大小（字节） | `4294967295` |
+| [`send_yield`](/zh/server/setting.html#send-yield) | `bool` | 缓冲区满时挂起发送协程 | 跟随协程模式 |
+| [`send_timeout`](/zh/server/setting.html#send-timeout) | `float` | 发送协程最长等待时间（秒） | `0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'heartbeat_check_interval' => 30,
+    'heartbeat_idle_time' => 90,
+]);
+```
+
+### 协程调度 {#set-coro}
+
+<!-- @include: @/includes/zh/settings.md#coro-max-coroutine -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
+
+### 监听与连接 {#set-network}
+
+<!-- @include: @/includes/zh/settings.md#network-backlog -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'backlog' => 1024,
+    'open_tcp_nodelay' => true,
+]);
+```
+
+### 发送缓冲区水位 {#set-buffers}
+
+<!-- @include: @/includes/zh/settings.md#buffers-buffer-high-watermark -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'buffer_high_watermark' => 524288,
+    'buffer_low_watermark' => 131072,
+]);
+```
+
+### 应用层协议 {#set-protocol}
+
+<!-- @include: @/includes/zh/settings.md#protocol-open-http-protocol -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_http_protocol' => true,
+]);
+```
+
+### 协议与分包 {#set-packet}
+
+按实际协议选择结束符、长度字段或内置解析器中的一种。
+
+<!-- @include: @/includes/zh/settings.md#packet-methods -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+### TLS 配置 {#set-tls}
+
+监听端口需启用 `SWOOLE_SSL`。
+
+<!-- @include: @/includes/zh/settings.md#tls-methods -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+### 请求解析与上传 {#set-parse}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh/settings.md#parse-http-parse-cookie -->
+| [`upload_max_filesize`](/zh/server/setting.html#upload-max-filesize) | `int` | 单个上传文件的大小限制（字节） | `0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http_parse_post' => true,
+    'http_parse_files' => true,
+]);
+```
+
+### 响应压缩 {#set-compress}
+
+<!-- @include: @/includes/zh/settings.md#compress-http-compression -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http_compression' => true,
+    'http_compression_min_length' => 1024,
+]);
+```
+
+### 静态文件 {#set-static}
+
+<!-- @include: @/includes/zh/settings.md#static-enable-static-handler -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'enable_static_handler' => true,
+    'document_root' => __DIR__ . '/public',
+]);
+```
+
+### WebSocket {#set-ws}
+
+<!-- @include: @/includes/zh/settings.md#ws-websocket-mask -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+### 全局套接字与 DNS {#set-global}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh/settings.md#global-dns-server -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+### HTTP/2 {#set-http2}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh/settings.md#http2-http2-max-headers -->
+| [`http2_cancel_on_stream_reset`](/zh/server/setting.html#http2-cancel-on-stream-reset) | `bool` | 收到 RST_STREAM 后取消对应请求协程 | `false` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+### 日志与调试 {#set-logs}
+
+<!-- @include: @/includes/zh/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+### 事件与信号 {#set-events}
+
+<!-- @include: @/includes/zh/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'enable_signalfd' => true,
+]);
+```
+
+### 异步线程池 {#set-aio}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`aio_core_worker_num`](/zh/server/setting.html#aio-core-worker-num) | `int` | AIO 核心线程数 | `CPU` |
+| [`aio_worker_num`](/zh/server/setting.html#aio-worker-num) | `int` | AIO 线程数上限 | `CPU×8` |
+<!-- @include: @/includes/zh/settings.md#aio-aio-max-wait-time -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'aio_core_worker_num' => 4,
+    'aio_worker_num' => 16,
+]);
+```
+
+### io_uring {#set-uring}
+
+<!-- @include: @/includes/zh/settings.md#uring-iouring-entries -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'iouring_entries' => 4096,
+]);
+```
+
+### 运行统计 {#set-stats}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`stats_file`](/zh/server/setting.html#stats-file) | `string` | 统计信息输出文件 | 未设置 |
+| [`stats_timer_interval`](/zh/server/setting.html#stats-timer-interval) | `int` | 更新统计文件的间隔（毫秒） | `1000` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'stats_file' => '/tmp/server.stats',
+    'stats_timer_interval' => 2000,
+]);
+```
+
+### 服务注册与心跳 {#set-service}
+
+监听通配地址时请指定可访问的地址。详见[服务注册与心跳](/zh/name_resolver/registration.html)。
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `service_name` | `string` | 注册的服务名称 | 未设置 |
+| `service_resolver` | `object` | 注册使用的名字解析器，省略时需唯一匹配 | 未设置 |
+| `service_address` | `string` | 客户端可访问的服务地址 | 监听值 |
+| `service_port` | `int` | 注册的服务端口 | 监听值 |
+| `service_options` | `array` | 传给解析器的注册选项 | `[]` |
+| `service_heartbeat_interval` | `float` | 服务续约间隔（秒） | `5.0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+]);
+```
+
+### 使用示例 {#set-examples}
 
 ```php
 <?php
@@ -57,9 +434,6 @@ $server = new Server('127.0.0.1', 9501, SWOOLE_BASE, SWOOLE_SOCK_TCP);
 $server->set(['worker_num' => 4]);
 $server->start();
 ```
-
-> [!WARNING]
-> `set` 该方法必须在 `start` 之前调用。
 
 ## on
 

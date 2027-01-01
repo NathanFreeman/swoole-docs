@@ -527,41 +527,90 @@ public static function set(array $options): void
 
 #### Coroutine scheduling {#coroutine-options}
 
-| Category | Options |
-|:---|:---|
-| Limits and stack size | [`max_coroutine / max_coro_num`](/en/server/setting.html#max-coroutine-max-coro-num), [`c_stack_size / stack_size`](/en/server/setting.html#c-stack-size-stack-size) |
-| Scheduling and deadlock detection | [`enable_preemptive_scheduler`](/en/server/setting.html#enable-preemptive-scheduler), [`enable_deadlock_check`](/en/server/setting.html#enable-deadlock-check) |
-| Runtime hooks | [`hook_flags`](/en/server/setting.html#hook-flags) |
-| Name resolution | [`name_resolver`](/en/server/setting.html#name-resolver) |
+<!-- @include: @/includes/en/settings.md#coro-max-coroutine -->
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
 
 #### DNS cache and event loop {#scheduler-options}
 
-Use `Coroutine::set()` or `Scheduler::set()` for these three options. `Server::set()` does not apply them.
+These three options apply only to `Coroutine::set()` and `Scheduler::set()`.
 
-| Option | Description |
-|:---|:---|
-| `dns_cache_expire` | DNS cache lifetime in seconds. |
-| `dns_cache_capacity` | Maximum number of cached DNS entries. Set to `0` to disable caching. |
-| `exit_condition` | Callback with no arguments. Once the default exit conditions are met, returning `false` keeps the event loop running. |
-
-#### Global options {#global-options}
-
-[Server::set()](/en/server/methods.html#set) and [swoole_async_set()](/en/functions.html#swoole-async-set) also accept these options. Follow each link for details and examples.
-
-| Category | Options |
-|:---|:---|
-| Logging | [`log_file`](/en/server/setting.html#log-file), [`log_level`](/en/server/setting.html#log-level), [`log_rotation`](/en/server/setting.html#log-rotation), [`log_date_format`](/en/server/setting.html#log-date-format), [`log_date_with_microseconds`](/en/server/setting.html#log-date-with-microseconds) |
-| Debugging | [`debug_mode`](/en/server/setting.html#debug-mode), [`trace_flags`](/en/server/setting.html#trace-flags), [`display_errors`](/en/server/setting.html#display-errors), [`print_backtrace_on_error`](/en/server/setting.html#print-backtrace-on-error) |
-| Event backends | [`enable_signalfd`](/en/server/setting.html#enable-signalfd), [`enable_kqueue`](/en/server/setting.html#enable-kqueue) |
-| DNS | [`dns_server`](/en/server/setting.html#dns-server), [`dns_edns`](/en/server/setting.html#dns-edns), [`socket_dns_timeout`](/en/server/setting.html#socket-dns-timeout) |
-| Sockets | [`socket_buffer_size`](/en/server/setting.html#socket-buffer-size), [`socket_connect_timeout`](/en/server/setting.html#socket-connect-timeout), [`socket_timeout`](/en/server/setting.html#socket-timeout), [`socket_read_timeout / socket_recv_timeout`](/en/server/setting.html#socket-read-timeout-socket-recv-timeout), [`socket_write_timeout / socket_send_timeout`](/en/server/setting.html#socket-write-timeout-socket-send-timeout) |
-| HTTP/2 headers | [`http2_max_headers`](/en/server/setting.html#http2-max-headers), [`http2_header_table_size`](/en/server/setting.html#http2-header-table-size), [`http2_max_header_list_size`](/en/server/setting.html#http2-max-header-list-size) |
-| HTTP/2 streams and frames | [`http2_enable_push`](/en/server/setting.html#http2-enable-push), [`http2_max_concurrent_streams`](/en/server/setting.html#http2-max-concurrent-streams), [`http2_init_window_size`](/en/server/setting.html#http2-init-window-size), [`http2_max_frame_size`](/en/server/setting.html#http2-max-frame-size) |
-
-> [!NOTE]
-> Use `Swoole\Coroutine::set(['socket_timeout' => 2.0])` for a shared default read and write timeout in seconds. For different values, set `socket_read_timeout` and `socket_write_timeout` separately and omit `socket_timeout`.
+<!-- @include: @/includes/en/settings.md#scheduler-dns-cache-expire -->
 
 **Example**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'dns_cache_expire' => 30,
+    'dns_cache_capacity' => 500,
+]);
+```
+
+#### Global socket and DNS settings {#global-options}
+
+<!-- @include: @/includes/en/settings.md#global-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/en/settings.md#http2-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### Logging and debugging {#set-logs}
+
+<!-- @include: @/includes/en/settings.md#logs-log-file -->
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### Events and signals {#set-events}
+
+<!-- @include: @/includes/en/settings.md#events-enable-signalfd -->
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'enable_signalfd' => true,
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

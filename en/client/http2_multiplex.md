@@ -28,16 +28,107 @@ Inherits [HTTP/2 Client::set()](/en/client/http2.html#set). When `request()` rec
 public function set(array $settings): bool
 ```
 
-#### Idle connections {#idle-options}
-
-| Setting | Purpose | Default |
+| Parameter | Description | Default |
 |:---|:---|:---|
-| `heartbeat_check_interval` | Seconds between idle checks. Nonpositive values use the default | `3` |
-| `heartbeat_idle_time` | Idle time with no pending requests. Nonpositive values disable automatic closure | `10` seconds |
+| `$settings` | Client settings | Required |
 
-Changes to these options after the checker starts take effect on the next connection.
+Set the third constructor argument to `true` for HTTPS. The client handles HTTP message boundaries without custom TCP framing.
+
+#### Connections and timeouts {#set-connection}
+
+Individual timeouts override `timeout`. Omitted values inherit global socket settings. The table shows their initial values.
+
+<!-- @include: @/includes/en/settings.md#connection-tcp-udp -->
 
 **Example**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### Proxy settings {#set-proxy}
+
+For TCP, specify both the proxy host and port. SOCKS5 takes precedence if both proxies are configured.
+
+<!-- @include: @/includes/en/settings.md#proxy-socks5-host -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS settings {#set-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-http -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### Response buffer {#set-h2}
+
+Sizes are in bytes.
+
+<!-- @include: @/includes/en/settings.md#h2-http2-max-buffered-response-bytes -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'http2_max_buffered_response_bytes' => 16777216,
+]);
+```
+
+#### Idle connection checks {#idle-options}
+
+After the heartbeat coroutine starts, changes take effect on reconnection.
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `heartbeat_check_interval` | `int` | Seconds between idle checks. Nonpositive values use the default | `3` |
+| `heartbeat_idle_time` | `int` | Idle time with no pending requests. Nonpositive values disable automatic closure | `10` |
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'heartbeat_check_interval' => 5,
+    'heartbeat_idle_time' => 30,
+]);
+```
+
+#### Global HTTP/2 settings {#http2-global}
+
+Options such as `http2_max_concurrent_streams` are global. Call `Swoole\Coroutine::set()` before creating the client.
+
+<!-- @include: @/includes/en/settings.md#http2-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set(['http2_max_concurrent_streams' => 64]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

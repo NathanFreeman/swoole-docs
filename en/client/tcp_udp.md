@@ -120,31 +120,69 @@ public function set(array $settings): bool
 
 #### Connections and timeouts {#connection-options}
 
-These settings also apply to coroutine HTTP and HTTP/2 clients. Timeouts are in seconds. Individual timeouts override `timeout`.
+Individual timeouts override `timeout`. Omitted values inherit global socket settings. The table shows their initial values.
 
-| Option | Description |
-|:---|:---|
-| `timeout` | Set the connect, read and write timeouts together. |
-| `connect_timeout` | Connection timeout. |
-| `read_timeout` | Read timeout. |
-| `write_timeout` | Write timeout. |
-| `bind_address` / `bind_port` | Bind a local address and port. With an address specified, omit the port or set it to `0` for automatic allocation. |
-| `socket_buffer_size` | Set the socket receive and send buffers in bytes. Must be positive. |
-| `open_tcp_nodelay` | Enable `TCP_NODELAY` to disable Nagle’s algorithm. |
-
-#### Proxy options {#proxy-options}
-
-TCP only. Provide the corresponding port with the proxy host. SOCKS5 takes precedence if both proxy types are configured.
-
-| Option | Description |
-|:---|:---|
-| `socks5_host` / `socks5_port` | SOCKS5 proxy address and port. |
-| `socks5_username` / `socks5_password` | SOCKS5 username and password. |
-| `http_proxy_host` / `http_proxy_port` | HTTP proxy address and port. |
-| `http_proxy_username` / `http_proxy_user` | HTTP proxy username. `http_proxy_username` takes precedence. |
-| `http_proxy_password` | HTTP proxy password. |
+<!-- @include: @/includes/en/settings.md#connection-tcp-udp -->
 
 **Example**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### Proxy settings {#proxy-options}
+
+For TCP, specify both the proxy host and port. SOCKS5 takes precedence if both proxies are configured.
+
+<!-- @include: @/includes/en/settings.md#proxy-socks5-host -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### Protocols and packet framing {#client-protocol}
+
+Choose one framing method to match the protocol, using a delimiter, a length field or a built-in parser.
+
+<!-- @include: @/includes/en/settings.md#packet-tcp-udp -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS settings {#set-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-http -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'open_ssl' => true,
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php
@@ -156,15 +194,6 @@ $client->set([
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
 ```
-
-#### Framing and encryption {#client-protocol}
-
-| Category | Reference |
-|:---|:---|
-| Delimiters, length fields, MQTT and FastCGI | [Protocols and framing](/en/client/socket.html#packet-options) |
-| `open_ssl`, certificates and verification | [TLS options](/en/client/socket.html#tls-options) |
-
-**Example**
 
 ```php
 <?php

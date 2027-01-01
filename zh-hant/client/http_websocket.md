@@ -250,29 +250,98 @@ public function set(array $settings): bool
 
 **返回值**：操作成功返回 `true`，操作失敗返回 `false`。
 
-#### 連接與代理 {#http-connection}
+HTTPS 連接請將構造函數的第三個參數設為 `true`。客戶端自行處理 HTTP 消息邊界，無需配置 TCP 分包。
 
-| 分類 | 配置說明 |
-|:---|:---|
-| 超時、地址綁定與緩沖區 | [連接與超時](/zh-hant/client/tcp_udp.html#connection-options) |
-| SOCKS5 / HTTP | [代理配置](/zh-hant/client/tcp_udp.html#proxy-options) |
-| 證書、主機名與驗證 | [TLS 配置](/zh-hant/client/socket.html#tls-options) |
+#### 連接與超時 {#http-connection}
 
-使用 HTTPS 時，將構造函數的第三個參數設為 `true`。客戶端自行處理 HTTP 消息邊界，無需設置 [Socket 分包參數](/zh-hant/client/socket.html#packet-options)。
+單項超時優先於 `timeout`。未設置時沿用全局套接字配置，下表列出初始值。
+
+<!-- @include: @/includes/zh-hant/settings.md#connection-tcp-udp -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### 代理配置 {#set-proxy}
+
+僅支持 TCP。請同時設置代理地址和端口。兩種代理同時配置時優先使用 SOCKS5。
+
+<!-- @include: @/includes/zh-hant/settings.md#proxy-socks5-host -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
 
 #### 請求與響應 {#http-options}
 
-| 配置項 | 說明 |
-|:---|:---|
-| `keep_alive` | 允許多個請求複用連接。 |
-| `max_retries` | 最大重試次數，默認 `0`。遇到 `502`、`503` 等可重試響應時，請確認業務允許重復請求。 |
-| `defer` | 延遲接收響應，發送請求後調用 `recv()` 讀取結果。 |
-| `http_compression` | 客戶端未指定 `Accept-Encoding` 時，自動聲明可接受的響應壓縮算法。 |
-| `body_decompression` | 自動解壓收到的壓縮響應體。 |
-| `write_func` | 分塊接收響應體的回調，參數為客戶端對象和本次收到的字符串。顯式返回 `false` 可中斷接收。 |
-| `collect_stats` | 啟用統計，完成後通過 `$client->stats` 讀取。 |
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `keep_alive` | `bool` | 允許多個請求複用連接。 | `true` |
+| `max_retries` | `int` | 最大重試次數，默認 `0`。遇到 `502`、`503` 等可重試響應時，請確認業務允許重復請求。 | `0` |
+| `defer` | `bool` | 延遲接收響應，發送請求後調用 `recv()` 讀取結果。 | `false` |
+| `http_compression` | `bool` | 客戶端未指定 `Accept-Encoding` 時，自動聲明可接受的響應壓縮算法。 | `true` |
+| `body_decompression` | `bool` | 自動解壓收到的壓縮響應體。 | `true` |
+| `write_func` | `callable` | 分塊接收響應體的回調，參數為客戶端對象和本次收到的字符串。顯式返回 `false` 可中斷接收。 | 未設置 |
+| `collect_stats` | `bool` | 啟用統計，完成後通過 `$client->stats` 讀取。 | `false` |
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'keep_alive' => true,
+    'collect_stats' => true,
+]);
+```
+
+#### WebSocket {#ws-options}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `websocket_mask` | `bool` | 發送幀時使用掩碼，客戶端默認 `true`。 | `true` |
+| `websocket_compression` | `bool` | 協商 WebSocket 消息壓縮，需編譯啟用 zlib。 | `false` |
+| `websocket_subprotocol` | `string` | 共用解析器接收此鍵。客戶端發起握手時請通過 `setHeaders()` 顯式發送 `Sec-WebSocket-Protocol`。 | 未設置 |
+| `open_websocket_ping_frame` | `bool` | 將 Ping 幀交給 `recv()`，由應用回復 Pong。 | `false` |
+| `open_websocket_pong_frame` | `bool` | 將 Pong 幀交給 `recv()`。 | `false` |
+| `open_websocket_close_frame` | `bool` | 將 Close 幀交給 `recv()`，便於讀取關閉碼和原因。 | `false` |
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php
@@ -290,19 +359,6 @@ Swoole\Coroutine\run(function () {
     $client->close();
 });
 ```
-
-#### WebSocket {#ws-options}
-
-| 配置項 | 說明 |
-|:---|:---|
-| `websocket_mask` | 發送幀時使用掩碼，客戶端默認 `true`。 |
-| `websocket_compression` | 協商 WebSocket 消息壓縮，需編譯啟用 zlib。 |
-| `websocket_subprotocol` | 共用解析器接收此鍵。客戶端發起握手時請通過 `setHeaders()` 顯式發送 `Sec-WebSocket-Protocol`。 |
-| `open_websocket_ping_frame` | 將 Ping 幀交給 `recv()`，由應用回復 Pong。 |
-| `open_websocket_pong_frame` | 將 Pong 幀交給 `recv()`。 |
-| `open_websocket_close_frame` | 將 Close 幀交給 `recv()`，便於讀取關閉碼和原因。 |
-
-**示例**
 
 ```php
 <?php

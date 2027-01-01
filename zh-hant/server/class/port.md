@@ -124,34 +124,91 @@ public function set(array $settings): bool
 
 #### 監聽與連接 {#port-network}
 
-| 分類 | 配置項 |
-|:---|:---|
-| 連接隊列與空閑檢測 | [`backlog`](/zh-hant/server/setting.html#backlog), [`max_idle_time`](/zh-hant/server/setting.html#max-idle-time), [`heartbeat_idle_time`](/zh-hant/server/setting.html#heartbeat-idle-time) |
-| 內核緩沖區 | [`kernel_socket_recv_buffer_size`](/zh-hant/server/setting.html#kernel-socket-recv-buffer-size), [`kernel_socket_send_buffer_size`](/zh-hant/server/setting.html#kernel-socket-send-buffer-size) |
-| 發送緩沖區 | [`socket_buffer_size`](/zh-hant/server/setting.html#socket-buffer-size), [`buffer_low_watermark`](/zh-hant/server/setting.html#buffer-low-watermark), [`buffer_high_watermark`](/zh-hant/server/setting.html#buffer-high-watermark) |
-| TCP | [`open_tcp_nodelay`](/zh-hant/server/setting.html#open-tcp-nodelay), [`tcp_defer_accept`](/zh-hant/server/setting.html#tcp-defer-accept), [`tcp_fastopen`](/zh-hant/server/setting.html#tcp-fastopen), [`tcp_user_timeout`](/zh-hant/server/setting.html#tcp-user-timeout) |
-| TCP 保活 | [`open_tcp_keepalive`](/zh-hant/server/setting.html#open-tcp-keepalive), [`tcp_keepidle`](/zh-hant/server/setting.html#tcp-keepidle), [`tcp_keepinterval`](/zh-hant/server/setting.html#tcp-keepinterval), [`tcp_keepcount`](/zh-hant/server/setting.html#tcp-keepcount) |
+<!-- @include: @/includes/zh-hant/settings.md#network-backlog -->
+
+**示例**
+
+```php
+<?php
+$port->set([
+    'backlog' => 1024,
+    'open_tcp_nodelay' => true,
+]);
+```
+
+#### 發送緩沖區水位 {#set-buffers}
+
+<!-- @include: @/includes/zh-hant/settings.md#buffers-buffer-high-watermark -->
+
+**示例**
+
+```php
+<?php
+$port->set([
+    'buffer_high_watermark' => 524288,
+    'buffer_low_watermark' => 131072,
+]);
+```
+
+#### 應用層協議 {#set-protocol}
+
+<!-- @include: @/includes/zh-hant/settings.md#protocol-open-http-protocol -->
+
+**示例**
+
+```php
+<?php
+$port->set([
+    'open_http_protocol' => true,
+]);
+```
 
 #### 協議與分包 {#port-protocol}
 
-| 分類 | 配置項 |
-|:---|:---|
-| 協議開關 | [`open_http_protocol`](/zh-hant/server/setting.html#open-http-protocol), [`open_http2_protocol`](/zh-hant/server/setting.html#open-http2-protocol), [`open_websocket_protocol`](/zh-hant/server/setting.html#open-websocket-protocol), [`open_mqtt_protocol`](/zh-hant/server/setting.html#open-mqtt-protocol), [`open_redis_protocol`](/zh-hant/server/setting.html#open-redis-protocol) |
-| WebSocket 握手與幀 | [`websocket_subprotocol`](/zh-hant/server/setting.html#websocket-subprotocol), [`websocket_compression`](/zh-hant/server/setting.html#websocket-compression), [`websocket_mask`](/zh-hant/server/setting.html#websocket-mask) |
-| 控制幀 | [`open_websocket_ping_frame`](/zh-hant/server/setting.html#open-websocket-ping-frame), [`open_websocket_pong_frame`](/zh-hant/server/setting.html#open-websocket-pong-frame), [`open_websocket_close_frame`](/zh-hant/server/setting.html#open-websocket-close-frame) |
-| 結束符 | [`open_eof_check`](/zh-hant/server/setting.html#open-eof-check), [`open_eof_split`](/zh-hant/server/setting.html#open-eof-split), [`package_eof`](/zh-hant/server/setting.html#package-eof) |
-| 長度字段 | [`open_length_check`](/zh-hant/server/setting.html#open-length-check), [`package_length_type`](/zh-hant/server/setting.html#package-length-type), [`package_length_offset`](/zh-hant/server/setting.html#package-length-offset), [`package_body_offset / package_body_start`](/zh-hant/server/setting.html#package-body-offset-package-body-start) |
-| 自定義分包與長度上限 | [`package_length_func`](/zh-hant/server/setting.html#package-length-func), [`package_max_length`](/zh-hant/server/setting.html#package-max-length) |
+按實際協議選擇結束符、長度字段或內置解析器中的一種。
 
-#### 證書與加密 {#port-tls}
-
-| 分類 | 配置項 |
-|:---|:---|
-| 證書與私鑰 | [`ssl_cert_file / ssl_key_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file), [`ssl_sni_certs`](/zh-hant/server/setting.html#ssl-sni-certs) |
-| 對端驗證 | [`ssl_verify_peer`](/zh-hant/server/setting.html#ssl-verify-peer), [`ssl_client_cert_file`](/zh-hant/server/setting.html#ssl-client-cert-file), [`ssl_allow_self_signed`](/zh-hant/server/setting.html#ssl-allow-self-signed), [`ssl_verify_depth`](/zh-hant/server/setting.html#ssl-verify-depth), [`ssl_cafile`](/zh-hant/server/setting.html#ssl-cafile), [`ssl_capath`](/zh-hant/server/setting.html#ssl-capath) |
-| 協議與算法 | [`ssl_protocols`](/zh-hant/server/setting.html#ssl-protocols), [`ssl_compress`](/zh-hant/server/setting.html#ssl-compress), [`ssl_prefer_server_ciphers`](/zh-hant/server/setting.html#ssl-prefer-server-ciphers), [`ssl_ciphers`](/zh-hant/server/setting.html#ssl-ciphers), [`ssl_ecdh_curve`](/zh-hant/server/setting.html#ssl-ecdh-curve), [`ssl_dhparam`](/zh-hant/server/setting.html#ssl-dhparam) |
+<!-- @include: @/includes/zh-hant/settings.md#packet-methods -->
 
 **示例**
+
+```php
+<?php
+$port->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### WebSocket {#set-ws}
+
+<!-- @include: @/includes/zh-hant/settings.md#ws-websocket-mask -->
+
+**示例**
+
+```php
+<?php
+$port->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+#### TLS 配置 {#port-tls}
+
+監聽端口需啟用 `SWOOLE_SSL`。
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-methods -->
+
+**示例**
+
+```php
+<?php
+$port->set([
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

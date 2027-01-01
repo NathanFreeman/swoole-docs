@@ -34,7 +34,7 @@ PHP Warning:  unsupported option [foo] in @swoole-src/library/core/Server/Helper
 
 ### worker_num
 
-设置启动的 [worker 进程](/zh/server/process_thread.html#worker) 数。默认值为 `CPU` 核数。
+设置 [Worker 进程](/zh/server/process_thread.html#worker) 数量。`SWOOLE_BASE` 模式下默认为 `1`，`SWOOLE_PROCESS` 模式下默认为 CPU 核数。
 
 `worker` 进程负责处理实际的业务逻辑。合理设置该值直接影响服务器的处理能力。
 
@@ -363,7 +363,7 @@ $server->set(['max_request' => 10000]);
 
 ### max_request_grace
 
-与 [max_request](/zh/server/setting.html#max-request) 配合使用，实现 [worker 进程](/zh/server/process_thread.html#worker) 错峰重启，默认值为 `0`，表示不设限制。
+与 [max_request](/zh/server/setting.html#max-request) 配合使用，实现 [worker 进程](/zh/server/process_thread.html#worker) 错峰重启。`max_request` 大于 `10` 时，默认值为该上限的一半（向下取整），否则为 `0`。
 
 **示例**
 
@@ -526,7 +526,7 @@ $server->set(['enable_unsafe_event' => true]);
 
 ### discard_timeout_request
 
-它决定了当客户端已经断开连接，但请求数据才到达或正在处理时，服务器是否还要处理这个“过期”的请求。默认值为 `true`。
+它决定了当客户端已经断开连接，但请求数据才到达或正在处理时，服务器是否还要处理这个“过期”的请求。默认值为 `false`。
 
 [dispatch_mode](/zh/server/setting.html#dispatch-mode) 为 `SWOOLE_DISPATCH_ROUND` 和 `SWOOLE_DISPATCH_IDLE_WORKER`。系统无法保证 [connect 事件](/zh/server/events.html#connect)、[receive 事件](/zh/server/events.html#receive)、[close 事件](/zh/server/events.html#close) 的顺序执行，因此可能会有一些请求数据在连接关闭后，才能到达 [worker 进程](/zh/server/process_thread.html#worker)。
 
@@ -771,7 +771,7 @@ $server->set([
 
 ### enable_deadlock_check
 
-开启协程死锁检测，默认值为 `false`。
+开启协程死锁检测，默认值为 `true`。
 
 **示例**
 
@@ -875,7 +875,7 @@ $server->set(['task_max_request' => 10000]);
 
 ### task_max_request_grace
 
-与 [task_max_request](/zh/server/setting.html#task-max-request) 配合使用，实现 [task 进程](/zh/server/process_thread.html#task) 错峰重启，默认值为 `0`，表示不设限制。
+与 [task_max_request](/zh/server/setting.html#task-max-request) 配合使用，实现 [task 进程](/zh/server/process_thread.html#task) 错峰重启。`task_max_request` 大于 `10` 时，默认值为该上限的一半（向下取整），否则为 `0`。
 
 **示例**
 
@@ -898,7 +898,7 @@ $server->set([
 
 ### task_ipc_mode
 
-- 设置 [worker 进程](/zh/server/process_thread.html#worker) 和 [task 进程](/zh/server/process_thread.html#task) 之间的通信方式，默认值为：`SWOOLE_IPC_UNSOCK`。
+- 设置 [worker 进程](/zh/server/process_thread.html#worker) 和 [task 进程](/zh/server/process_thread.html#task) 之间的通信方式，默认值为：`SWOOLE_IPC_UNIXSOCK`。
 
 
 **示例**
@@ -906,7 +906,7 @@ $server->set([
 ```php
 <?php
 $server->set([
-  'task_ipc_mode' => SWOOLE_IPC_UNSOCK,
+  'task_ipc_mode' => SWOOLE_IPC_UNIXSOCK,
 ]);
 ```
 
@@ -914,7 +914,7 @@ $server->set([
 
 | 模式                    | 说明                                                                                                                                         |
 |:---|:---|
-| SWOOLE_IPC_UNSOCK     | 使用 Unix Socket 通信，支持定向投递。可在 `task` / `taskwait` 方法中通过 `dst_worker_id` 指定目标 Task 进程。<br>若 `dst_worker_id` 设为 `-1`，底层会自动选择当前空闲的 Task 进程进行投递。 |
+| SWOOLE_IPC_UNIXSOCK     | 使用 Unix Socket 通信，支持定向投递。可在 `task` / `taskwait` 方法中通过 `dst_worker_id` 指定目标 Task 进程。<br>若 `dst_worker_id` 设为 `-1`，底层会自动选择当前空闲的 Task 进程进行投递。 |
 | SWOOLE_IPC_MSGQUEUE   | 使用 sysvmsg 消息队列通信，支持定向投递（可通过 `$task_worker_id` 指定目标进程）。                                                                                    |
 | SWOOLE_IPC_PREEMPTIVE | 使用 sysvmsg 消息队列通信，**争抢模式**。不支持定向投递，所有 task 进程争抢队列中的任务。即使指定 `$task_worker_id` 也无效。                                                          |
 
@@ -1841,7 +1841,7 @@ $http->set([
 
 ### http_parse_files
 
-设置底层在解析 `HTTP` 报文时是否对用户上传文件进行解析，默认值为 `true`。若设置为 `false`，则不会对用户上传文件进行解析。
+是否将 `photos[]` 等上传字段解析为数组，默认为 `false`。关闭时仍会接收上传文件。
 
 **示例**
 
@@ -2841,7 +2841,7 @@ $server->set([
 
 ### iouring_workers
 
-设置 `io_uring` 的工作线程数，默认值是 `CPU 核数 * 4`。
+设置 `io_uring` 工作线程数。默认值为 `0`，由内核管理工作线程数。
 
 **示例**
 

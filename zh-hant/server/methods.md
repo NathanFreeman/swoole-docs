@@ -40,15 +40,392 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 設置服務器運行時的配置 | 必填 |
 
-| 分類 | 配置說明 |
-|:---|:---|
-| 服務器配置 | [進程、任務和協議](/zh-hant/server/setting.html#worker-num) |
-| 共用參數 | [全局配置](/zh-hant/coroutine/coroutine_api.html#global-options), [協程調度](/zh-hant/coroutine/coroutine_api.html#coroutine-options) |
-| 監聽端口 | [`Server\Port::set()`](/zh-hant/server/class/port.html#set) |
-| 統計文件 | [`stats_file`](/zh-hant/server/setting.html#stats-file), [`stats_timer_interval`](/zh-hant/server/setting.html#stats-timer-interval) |
-| 服務發現 | [服務注冊與心跳](/zh-hant/name_resolver/registration.html) |
+> [!WARNING]
+> `set` 該方法必須在 `start` 之前調用。
+
+點擊配置名可查看詳細說明。端口可以通過 [Port::set()](/zh-hant/server/class/port.html#set) 單獨配置。
+
+### 進程與線程 {#set-worker}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`worker_num`](/zh-hant/server/setting.html#worker-num) | `int` | Worker 數量，BASE 模式為 1，PROCESS 模式為 CPU 核數 | 按運行模式 |
+| [`reactor_num`](/zh-hant/server/setting.html#reactor-num) | `int` | Reactor 線程數，不超過 Worker 數量 | `CPU` |
+| [`single_thread`](/zh-hant/server/setting.html#single-thread) | `bool` | 使用單個 Reactor 線程 | `false` |
+| [`bootstrap`](/zh-hant/server/setting.html#bootstrap) | `string` | 線程模式入口文件 | 當前腳本 |
+| [`init_arguments`](/zh-hant/server/setting.html#init-arguments) | `callable` | 生成線程啟動參數的回調 | 未設置 |
+| [`open_cpu_affinity`](/zh-hant/server/setting.html#open-cpu-affinity) | `bool` | 將進程綁定到 CPU 核心 | `false` |
+| [`cpu_affinity_ignore`](/zh-hant/server/setting.html#cpu-affinity-ignore) | `array` | 綁定時跳過的 CPU 編號 | `[]` |
+| [`daemonize`](/zh-hant/server/setting.html#daemonize) | `bool` | 作為守護進程運行 | `false` |
+| [`pid_file`](/zh-hant/server/setting.html#pid-file) | `string` | 主進程 PID 文件路徑 | 未設置 |
+| [`chroot`](/zh-hant/server/setting.html#chroot) | `string` | 進程根目錄 | 未設置 |
+| [`user`](/zh-hant/server/setting.html#user) | `string` | 運行用戶 | 未設置 |
+| [`group`](/zh-hant/server/setting.html#group) | `string` | 運行用戶組 | 未設置 |
+| [`max_request`](/zh-hant/server/setting.html#max-request) | `int` | Worker 處理請求數上限，0 不限制 | `0` |
+| [`max_request_grace`](/zh-hant/server/setting.html#max-request-grace) | `int` | 重啟前隨機增加的請求數上限 | 上限超過 `10` 時取一半，否則為 `0` |
+| [`reload_async`](/zh-hant/server/setting.html#reload-async) | `bool` | 異步重載 Worker | `true` |
+| [`max_wait_time`](/zh-hant/server/setting.html#max-wait-time) | `int` | 等待 Worker 退出的最長時間（秒） | `3` |
 
 **示例**
+
+```php
+<?php
+$server->set([
+    'worker_num' => 4,
+    'max_request' => 10000,
+]);
+```
+
+### 請求分發與並發 {#set-dispatch}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`dispatch_mode`](/zh-hant/server/setting.html#dispatch-mode) | `int` | 選擇 Worker 的分發策略 | `2` |
+| [`dispatch_func`](/zh-hant/server/setting.html#dispatch-func) | `callable/string` | 自定義分發函數 | 未設置 |
+| [`enable_unsafe_event`](/zh-hant/server/setting.html#enable-unsafe-event) | `bool` | 在非固定分發模式下啟用連接事件 | `false` |
+| [`discard_timeout_request`](/zh-hant/server/setting.html#discard-timeout-request) | `bool` | 丟棄連接關閉後的排隊請求 | `false` |
+| [`max_queued_bytes`](/zh-hant/server/setting.html#max-queued-bytes) | `int` | 排隊請求的字節數上限 | `0` |
+| [`event_object`](/zh-hant/server/setting.html#event-object) | `bool` | 使用事件對象傳遞回調參數 | `false` |
+| [`enable_coroutine`](/zh-hant/server/setting.html#enable-coroutine) | `bool` | 在協程中執行回調 | `true` |
+| [`max_concurrency`](/zh-hant/server/setting.html#max-concurrency) | `int` | 服務器並發請求上限 | `4294967295` |
+| [`worker_max_concurrency`](/zh-hant/server/setting.html#worker-max-concurrency) | `int` | 單個 Worker 的並發請求上限 | `4294967295` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'dispatch_mode' => 2,
+    'enable_coroutine' => true,
+]);
+```
+
+### 任務進程 {#set-task}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`task_worker_num`](/zh-hant/server/setting.html#task-worker-num) | `int` | Task 進程數量，0 表示關閉 | `0` |
+| [`task_enable_coroutine`](/zh-hant/server/setting.html#task-enable-coroutine) | `bool` | 在協程中執行任務 | `false` |
+| [`task_use_object` / `task_object`](/zh-hant/server/setting.html#task-use-object-task-object) | `bool` | 以對象方式傳遞任務 | `false` |
+| [`task_max_request`](/zh-hant/server/setting.html#task-max-request) | `int` | 每個 Task 進程的任務上限 | `0` |
+| [`task_max_request_grace`](/zh-hant/server/setting.html#task-max-request-grace) | `int` | 重啟前隨機增加的任務數上限 | 上限超過 `10` 時取一半，否則為 `0` |
+| [`task_ipc_mode`](/zh-hant/server/setting.html#task-ipc-mode) | `int` | 任務通信方式 | `SWOOLE_IPC_UNIXSOCK` |
+| [`message_queue_key`](/zh-hant/server/setting.html#message-queue-key) | `int` | System V 消息隊列鍵 | `0` |
+| [`task_tmpdir`](/zh-hant/server/setting.html#task-tmpdir) | `string` | 大任務臨時文件目錄 | 系統默認 |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'task_worker_num' => 2,
+    'task_enable_coroutine' => true,
+]);
+```
+
+### 連接管理與收發 {#set-limits}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`enable_reuse_port`](/zh-hant/server/setting.html#enable-reuse-port) | `bool` | 允許多個進程綁定同一端口 | `false` |
+| [`max_connection` / `max_conn`](/zh-hant/server/setting.html#max-connection-max-conn) | `int` | 允許的最大連接數 | 系統默認 |
+| [`start_session_id`](/zh-hant/server/setting.html#start-session-id) | `int` | 會話編號起始值 | `0` |
+| [`enable_delay_receive`](/zh-hant/server/setting.html#enable-delay-receive) | `bool` | 等待 `confirm()` 後再接收數據 | `false` |
+| [`heartbeat_check_interval`](/zh-hant/server/setting.html#heartbeat-check-interval) | `int` | 掃描空閑連接的間隔（秒） | `0` |
+| [`input_buffer_size` / `buffer_input_size`](/zh-hant/server/setting.html#input-buffer-size) | `int` | 輸入緩沖區大小（字節） | `2097152` |
+| [`output_buffer_size` / `buffer_output_size`](/zh-hant/server/setting.html#output-buffer-size) | `int` | 輸出緩沖區大小（字節） | `4294967295` |
+| [`send_yield`](/zh-hant/server/setting.html#send-yield) | `bool` | 緩沖區滿時掛起發送協程 | 跟隨協程模式 |
+| [`send_timeout`](/zh-hant/server/setting.html#send-timeout) | `float` | 發送協程最長等待時間（秒） | `0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'heartbeat_check_interval' => 30,
+    'heartbeat_idle_time' => 90,
+]);
+```
+
+### 協程調度 {#set-coro}
+
+<!-- @include: @/includes/zh-hant/settings.md#coro-max-coroutine -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
+
+### 監聽與連接 {#set-network}
+
+<!-- @include: @/includes/zh-hant/settings.md#network-backlog -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'backlog' => 1024,
+    'open_tcp_nodelay' => true,
+]);
+```
+
+### 發送緩沖區水位 {#set-buffers}
+
+<!-- @include: @/includes/zh-hant/settings.md#buffers-buffer-high-watermark -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'buffer_high_watermark' => 524288,
+    'buffer_low_watermark' => 131072,
+]);
+```
+
+### 應用層協議 {#set-protocol}
+
+<!-- @include: @/includes/zh-hant/settings.md#protocol-open-http-protocol -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_http_protocol' => true,
+]);
+```
+
+### 協議與分包 {#set-packet}
+
+按實際協議選擇結束符、長度字段或內置解析器中的一種。
+
+<!-- @include: @/includes/zh-hant/settings.md#packet-methods -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+### TLS 配置 {#set-tls}
+
+監聽端口需啟用 `SWOOLE_SSL`。
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-methods -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+### 請求解析與上傳 {#set-parse}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh-hant/settings.md#parse-http-parse-cookie -->
+| [`upload_max_filesize`](/zh-hant/server/setting.html#upload-max-filesize) | `int` | 單個上傳文件的大小限制（字節） | `0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http_parse_post' => true,
+    'http_parse_files' => true,
+]);
+```
+
+### 響應壓縮 {#set-compress}
+
+<!-- @include: @/includes/zh-hant/settings.md#compress-http-compression -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http_compression' => true,
+    'http_compression_min_length' => 1024,
+]);
+```
+
+### 靜態文件 {#set-static}
+
+<!-- @include: @/includes/zh-hant/settings.md#static-enable-static-handler -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'enable_static_handler' => true,
+    'document_root' => __DIR__ . '/public',
+]);
+```
+
+### WebSocket {#set-ws}
+
+<!-- @include: @/includes/zh-hant/settings.md#ws-websocket-mask -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+### 全局套接字與 DNS {#set-global}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh-hant/settings.md#global-dns-server -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+### HTTP/2 {#set-http2}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh-hant/settings.md#http2-http2-max-headers -->
+| [`http2_cancel_on_stream_reset`](/zh-hant/server/setting.html#http2-cancel-on-stream-reset) | `bool` | 收到 RST_STREAM 後取消對應請求協程 | `false` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+### 日志與調試 {#set-logs}
+
+<!-- @include: @/includes/zh-hant/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+### 事件與信號 {#set-events}
+
+<!-- @include: @/includes/zh-hant/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'enable_signalfd' => true,
+]);
+```
+
+### 異步線程池 {#set-aio}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`aio_core_worker_num`](/zh-hant/server/setting.html#aio-core-worker-num) | `int` | AIO 核心線程數 | `CPU` |
+| [`aio_worker_num`](/zh-hant/server/setting.html#aio-worker-num) | `int` | AIO 線程數上限 | `CPU×8` |
+<!-- @include: @/includes/zh-hant/settings.md#aio-aio-max-wait-time -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'aio_core_worker_num' => 4,
+    'aio_worker_num' => 16,
+]);
+```
+
+### io_uring {#set-uring}
+
+<!-- @include: @/includes/zh-hant/settings.md#uring-iouring-entries -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'iouring_entries' => 4096,
+]);
+```
+
+### 運行統計 {#set-stats}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`stats_file`](/zh-hant/server/setting.html#stats-file) | `string` | 統計信息輸出文件 | 未設置 |
+| [`stats_timer_interval`](/zh-hant/server/setting.html#stats-timer-interval) | `int` | 更新統計文件的間隔（毫秒） | `1000` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'stats_file' => '/tmp/server.stats',
+    'stats_timer_interval' => 2000,
+]);
+```
+
+### 服務注冊與心跳 {#set-service}
+
+監聽通配地址時請指定可訪問的地址。詳見[服務注冊與心跳](/zh-hant/name_resolver/registration.html)。
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `service_name` | `string` | 注冊的服務名稱 | 未設置 |
+| `service_resolver` | `object` | 注冊使用的名字解析器，省略時需唯一匹配 | 未設置 |
+| `service_address` | `string` | 客戶端可訪問的服務地址 | 監聽值 |
+| `service_port` | `int` | 注冊的服務端口 | 監聽值 |
+| `service_options` | `array` | 傳給解析器的注冊選項 | `[]` |
+| `service_heartbeat_interval` | `float` | 服務續約間隔（秒） | `5.0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+]);
+```
+
+### 使用示例 {#set-examples}
 
 ```php
 <?php
@@ -57,9 +434,6 @@ $server = new Server('127.0.0.1', 9501, SWOOLE_BASE, SWOOLE_SOCK_TCP);
 $server->set(['worker_num' => 4]);
 $server->start();
 ```
-
-> [!WARNING]
-> `set` 該方法必須在 `start` 之前調用。
 
 ## on
 

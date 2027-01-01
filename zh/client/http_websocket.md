@@ -250,29 +250,98 @@ public function set(array $settings): bool
 
 **返回值**：操作成功返回 `true`，操作失败返回 `false`。
 
-#### 连接与代理 {#http-connection}
+HTTPS 连接请将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需配置 TCP 分包。
 
-| 分类 | 配置说明 |
-|:---|:---|
-| 超时、地址绑定与缓冲区 | [连接与超时](/zh/client/tcp_udp.html#connection-options) |
-| SOCKS5 / HTTP | [代理配置](/zh/client/tcp_udp.html#proxy-options) |
-| 证书、主机名与验证 | [TLS 配置](/zh/client/socket.html#tls-options) |
+#### 连接与超时 {#http-connection}
 
-使用 HTTPS 时，将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需设置 [Socket 分包参数](/zh/client/socket.html#packet-options)。
+单项超时优先于 `timeout`。未设置时沿用全局套接字配置，下表列出初始值。
+
+<!-- @include: @/includes/zh/settings.md#connection-tcp-udp -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### 代理配置 {#set-proxy}
+
+仅支持 TCP。请同时设置代理地址和端口。两种代理同时配置时优先使用 SOCKS5。
+
+<!-- @include: @/includes/zh/settings.md#proxy-socks5-host -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
 
 #### 请求与响应 {#http-options}
 
-| 配置项 | 说明 |
-|:---|:---|
-| `keep_alive` | 允许多个请求复用连接。 |
-| `max_retries` | 最大重试次数，默认 `0`。遇到 `502`、`503` 等可重试响应时，请确认业务允许重复请求。 |
-| `defer` | 延迟接收响应，发送请求后调用 `recv()` 读取结果。 |
-| `http_compression` | 客户端未指定 `Accept-Encoding` 时，自动声明可接受的响应压缩算法。 |
-| `body_decompression` | 自动解压收到的压缩响应体。 |
-| `write_func` | 分块接收响应体的回调，参数为客户端对象和本次收到的字符串。显式返回 `false` 可中断接收。 |
-| `collect_stats` | 启用统计，完成后通过 `$client->stats` 读取。 |
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `keep_alive` | `bool` | 允许多个请求复用连接。 | `true` |
+| `max_retries` | `int` | 最大重试次数，默认 `0`。遇到 `502`、`503` 等可重试响应时，请确认业务允许重复请求。 | `0` |
+| `defer` | `bool` | 延迟接收响应，发送请求后调用 `recv()` 读取结果。 | `false` |
+| `http_compression` | `bool` | 客户端未指定 `Accept-Encoding` 时，自动声明可接受的响应压缩算法。 | `true` |
+| `body_decompression` | `bool` | 自动解压收到的压缩响应体。 | `true` |
+| `write_func` | `callable` | 分块接收响应体的回调，参数为客户端对象和本次收到的字符串。显式返回 `false` 可中断接收。 | 未设置 |
+| `collect_stats` | `bool` | 启用统计，完成后通过 `$client->stats` 读取。 | `false` |
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'keep_alive' => true,
+    'collect_stats' => true,
+]);
+```
+
+#### WebSocket {#ws-options}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `websocket_mask` | `bool` | 发送帧时使用掩码，客户端默认 `true`。 | `true` |
+| `websocket_compression` | `bool` | 协商 WebSocket 消息压缩，需编译启用 zlib。 | `false` |
+| `websocket_subprotocol` | `string` | 共用解析器接收此键。客户端发起握手时请通过 `setHeaders()` 显式发送 `Sec-WebSocket-Protocol`。 | 未设置 |
+| `open_websocket_ping_frame` | `bool` | 将 Ping 帧交给 `recv()`，由应用回复 Pong。 | `false` |
+| `open_websocket_pong_frame` | `bool` | 将 Pong 帧交给 `recv()`。 | `false` |
+| `open_websocket_close_frame` | `bool` | 将 Close 帧交给 `recv()`，便于读取关闭码和原因。 | `false` |
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php
@@ -290,19 +359,6 @@ Swoole\Coroutine\run(function () {
     $client->close();
 });
 ```
-
-#### WebSocket {#ws-options}
-
-| 配置项 | 说明 |
-|:---|:---|
-| `websocket_mask` | 发送帧时使用掩码，客户端默认 `true`。 |
-| `websocket_compression` | 协商 WebSocket 消息压缩，需编译启用 zlib。 |
-| `websocket_subprotocol` | 共用解析器接收此键。客户端发起握手时请通过 `setHeaders()` 显式发送 `Sec-WebSocket-Protocol`。 |
-| `open_websocket_ping_frame` | 将 Ping 帧交给 `recv()`，由应用回复 Pong。 |
-| `open_websocket_pong_frame` | 将 Pong 帧交给 `recv()`。 |
-| `open_websocket_close_frame` | 将 Close 帧交给 `recv()`，便于读取关闭码和原因。 |
-
-**示例**
 
 ```php
 <?php

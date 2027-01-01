@@ -91,19 +91,86 @@ public function set(array $settings): bool
 
 **Common settings**
 
-| Category | Reference |
-|:---|:---|
-| Connections and framing | [Connections and buffers](/en/client/sync.html#sync-connection), [Protocols and framing](/en/client/sync.html#sync-packets) |
-| Proxy and encryption | [Proxy options](/en/client/tcp_udp.html#proxy-options), [Client TLS options](/en/client/sync.html#sync-tls) |
+Pass `SWOOLE_SSL` to the constructor or call `enableSSL()` after connecting to enable TLS.
+
+#### Connections and buffers {#set-connection}
+
+<!-- @include: @/includes/en/settings.md#connection-sync -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'open_tcp_nodelay' => true,
+    'socket_buffer_size' => 1048576,
+]);
+```
 
 #### Send buffer watermarks {#async-buffers}
 
-| Option | Description |
-|:---|:---|
-| `buffer_high_watermark` | Trigger `bufferFull` at the high watermark in bytes. |
-| `buffer_low_watermark` | Trigger `bufferEmpty` when the buffer drains to the low watermark in bytes. |
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `buffer_high_watermark` | `int` | Buffered bytes that trigger `BufferFull` | `0` |
+| `buffer_low_watermark` | `int` | Low threshold in bytes for `BufferEmpty` | `0` |
 
 **Example**
+
+```php
+<?php
+$client->set([
+    'buffer_high_watermark' => 524288,
+    'buffer_low_watermark' => 131072,
+]);
+```
+
+#### Protocols and packet framing {#set-packet}
+
+Choose one framing method to match the protocol, using a delimiter, a length field or a built-in parser.
+
+<!-- @include: @/includes/en/settings.md#packet-sync -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### Proxy settings {#set-proxy}
+
+For TCP, specify both the proxy host and port. SOCKS5 takes precedence if both proxies are configured.
+
+<!-- @include: @/includes/en/settings.md#proxy-socks5-host -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS settings {#set-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-sync -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

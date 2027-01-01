@@ -268,6 +268,16 @@ public function set(array $settings): void
 | `enable_coroutine` | `bool` | 是否啓用協程 | `false` |
 | `max_wait_time` | `int` | 重載或關閉時等待工作進程退出的最長秒數。`0` 表示不設置強制終止定時器 | `3` |
 
+**示例**
+
+```php
+<?php
+$pool->set([
+    'enable_coroutine' => true,
+    'max_wait_time' => 5,
+]);
+```
+
 **進程間通信**
 
 | 配置項 | 類型 | 說明 | 默認值 |

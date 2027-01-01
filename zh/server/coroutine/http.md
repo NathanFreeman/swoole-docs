@@ -110,45 +110,102 @@ public function set(array $settings): bool
 
 启动前可以多次调用 `set()`，同名配置以最后一次为准。协程服务器没有 `worker_num` 或 `task_worker_num` 等进程管理选项。
 
-#### 请求解析与响应压缩 {#http-parsing}
+#### 请求解析与上传 {#http-parsing}
 
-| 分类 | 配置项 |
-|:---|:---|
-| 请求解析 | [`http_parse_cookie`](/zh/server/setting.html#http-parse-cookie), [`http_parse_post`](/zh/server/setting.html#http-parse-post), [`http_parse_files`](/zh/server/setting.html#http-parse-files) |
-| 上传临时目录 | [`upload_tmp_dir`](/zh/server/setting.html#upload-tmp-dir) |
-| 压缩开关与首选算法 | [`http_compression`](/zh/server/setting.html#http-compression), [`http_compression_preferred`](/zh/server/setting.html#http-compression-preferred) |
-| 压缩等级与阈值 | [`http_compression_level / compression_level / http_gzip_level`](/zh/server/setting.html#http-compression-level-compression-level-http-gzip-level), [`http_compression_min_length / compression_min_length`](/zh/server/setting.html#http-compression-min-length-compression-min-length) |
-| 响应类型 | [`http_compression_types / compression_types`](/zh/server/setting.html#http-compression-types-compression-types) |
+协程 HTTP 服务器不读取 `upload_max_filesize`。
 
-`http_compression_preferred` 从 `v6.4.0` 起可用。`upload_max_filesize` 由异步服务器解析，协程 HTTP 服务器未读取此项。
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh/settings.md#parse-http-parse-cookie -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http_parse_post' => true,
+    'http_parse_files' => true,
+]);
+```
+
+#### 响应压缩 {#set-compress}
+
+<!-- @include: @/includes/zh/settings.md#compress-http-compression -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'http_compression' => true,
+    'http_compression_min_length' => 1024,
+]);
+```
 
 #### 静态文件 {#static-files}
 
-| 分类 | 配置项 |
-|:---|:---|
-| 目录与路径 | [`enable_static_handler`](/zh/server/setting.html#enable-static-handler), [`document_root`](/zh/server/setting.html#document-root), [`static_handler_locations`](/zh/server/setting.html#static-handler-locations) |
-| 索引与重写 | [`http_index_files`](/zh/server/setting.html#http-index-files), [`http_autoindex`](/zh/server/setting.html#http-autoindex), [`url_rewrite_rules`](/zh/server/setting.html#url-rewrite-rules) |
+<!-- @include: @/includes/zh/settings.md#static-enable-static-handler -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'enable_static_handler' => true,
+    'document_root' => __DIR__ . '/public',
+]);
+```
 
 #### WebSocket {#ws-server}
 
-| 分类 | 配置项 |
-|:---|:---|
-| 消息与握手 | [`websocket_compression`](/zh/server/setting.html#websocket-compression), [`websocket_subprotocol`](/zh/server/setting.html#websocket-subprotocol), [`websocket_mask`](/zh/server/setting.html#websocket-mask) |
-| 控制帧 | [`open_websocket_ping_frame`](/zh/server/setting.html#open-websocket-ping-frame), [`open_websocket_pong_frame`](/zh/server/setting.html#open-websocket-pong-frame), [`open_websocket_close_frame`](/zh/server/setting.html#open-websocket-close-frame) |
+通过 `upgrade()` 升级连接。服务端发送帧时保持默认的无掩码行为。
 
-上述参数由共用的 WebSocket 解析器读取。协程服务器通过 `upgrade()` 升级连接，发送帧时保持服务端默认的无掩码行为。
-
-#### 套接字与 TLS {#http-socket}
-
-| 分类 | 配置说明 |
-|:---|:---|
-| 套接字缓冲区与 `TCP_NODELAY` | [连接与超时](/zh/client/tcp_udp.html#connection-options) |
-| 协议标志与证书 | [协议与分包](/zh/client/socket.html#packet-options), [TLS 配置](/zh/client/socket.html#tls-options) |
-| 客户端专用参数 | [代理配置](/zh/client/tcp_udp.html#proxy-options) 仅用于出站连接 |
-
-传给底层套接字的参数与协程客户端共用解析代码。监听地址和端口由构造函数指定，HTTP 消息由服务器解析。无需配置客户端代理、连接超时或自定义分包规则。
+<!-- @include: @/includes/zh/settings.md#ws-websocket-mask -->
 
 **示例**
+
+```php
+<?php
+$server->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+#### 套接字 {#http-socket}
+
+监听地址和端口由构造函数指定。服务器自行解析 HTTP 消息，客户端代理、连接超时和自定义分包设置不适用于监听端口。
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+<!-- @include: @/includes/zh/settings.md#connection-timeout -->
+<!-- @include: @/includes/zh/settings.md#connection-socket-buffer-size -->
+<!-- @include: @/includes/zh/settings.md#connection-open-tcp-nodelay -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'socket_buffer_size' => 1048576,
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_ssl' => true,
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

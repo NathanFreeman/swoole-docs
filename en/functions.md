@@ -465,50 +465,126 @@ function swoole_async_set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | The options array; available keys are listed below | Required |
 
-This function also accepts the [global options](/en/coroutine/coroutine_api.html#global-options). Configure them before the event loop starts.
-
-**Coroutines and signals**
-
-| Option | Description | Default |
-|:---|:---|:---|
-| `enable_coroutine` | Enables or disables built-in coroutines, see [enable_coroutine](/en/server/setting.html#enable-coroutine) | None |
-| `wait_signal` | The reactor will not exit while signal listeners exist | None |
-
-**Asynchronous thread pool**
-
-| Option | Description | Default |
-|:---|:---|:---|
-| `aio_core_worker_num` | Sets the minimum number of AIO threads | None |
-| `aio_worker_num` | Sets the maximum number of AIO threads | None |
-| `thread_num` / `min_thread_num` | Sets the minimum number of AIO threads, equivalent to `aio_core_worker_num` | None |
-| `max_thread_num` | Sets the maximum number of AIO threads, equivalent to `aio_worker_num` | None |
-| `aio_max_wait_time` | The maximum wait time for AIO tasks | None |
-| `aio_max_idle_time` | The maximum idle time for AIO threads | None |
-
-**DNS**
-
-| Option | Description | Default |
-|:---|:---|:---|
-| `dns_cache_refresh_time` | The DNS cache refresh time | None |
-| `dns_lookup_random` | Returns a random result when DNS resolution yields multiple results | None |
-| `use_async_resolver` | Uses the async DNS resolver | None |
-
-**io_uring**
-
-| Option | Description | Default |
-|:---|:---|:---|
-| `iouring_entries` | The io_uring submission queue entry count; requires [--enable-iouring](/en/start/install.html#build-options) at compile time | None |
-| `iouring_workers` | The number of io_uring workers; requires `--enable-iouring` at compile time | None |
-| `iouring_flag` | io_uring creation flags; requires `--enable-iouring` at compile time | None |
-
 **Return value**: Returns `true` on success; throws a `Swoole\Exception` if the event loop has already been created, indicating that settings can no longer be changed.
+
+#### Coroutines and signal handlers {#set-async}
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `enable_coroutine` | `bool` | Enable built-in coroutine support | `true` |
+| `wait_signal` | `bool` | The reactor will not exit while signal listeners exist | `false` |
 
 **Example**
 
 ```php
+<?php
 swoole_async_set([
-    'thread_num' => 4,
-    'max_thread_num' => 16,
+    'enable_coroutine' => true,
+    'wait_signal' => true,
+]);
+```
+
+#### Asynchronous thread pool {#set-aio}
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| [`aio_core_worker_num` / `min_thread_num` / `thread_num`](/en/server/setting.html#aio-core-worker-num) | `int` | Core AIO thread count | `CPU` |
+| [`aio_worker_num` / `max_thread_num`](/en/server/setting.html#aio-worker-num) | `int` | Maximum AIO thread count | `CPU×8` |
+<!-- @include: @/includes/en/settings.md#aio-aio-max-wait-time -->
+
+**Example**
+
+```php
+<?php
+swoole_async_set([
+    'aio_core_worker_num' => 4,
+    'aio_worker_num' => 16,
+]);
+```
+
+#### io_uring {#set-uring}
+
+<!-- @include: @/includes/en/settings.md#uring-iouring-entries -->
+
+**Example**
+
+```php
+<?php
+swoole_async_set([
+    'iouring_entries' => 4096,
+]);
+```
+
+#### Asynchronous DNS {#set-dns}
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `dns_cache_refresh_time` | `float` | DNS cache refresh interval in seconds | `60` |
+| `dns_lookup_random` | `bool` | Returns a random result when DNS resolution yields multiple results | `false` |
+| `use_async_resolver` | `bool` | Uses the async DNS resolver | `false` |
+
+**Example**
+
+```php
+<?php
+swoole_async_set([
+    'dns_cache_refresh_time' => 120,
+    'dns_lookup_random' => true,
+]);
+```
+
+#### Global socket and DNS settings {#set-global}
+
+<!-- @include: @/includes/en/settings.md#global-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+swoole_async_set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/en/settings.md#http2-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+swoole_async_set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### Logging and debugging {#set-logs}
+
+<!-- @include: @/includes/en/settings.md#logs-log-file -->
+
+**Example**
+
+```php
+<?php
+swoole_async_set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### Events and signals {#set-events}
+
+<!-- @include: @/includes/en/settings.md#events-enable-signalfd -->
+
+**Example**
+
+```php
+<?php
+swoole_async_set([
+    'enable_signalfd' => true,
 ]);
 ```
 

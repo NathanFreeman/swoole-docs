@@ -102,6 +102,10 @@ public function set(array $settings): void
 |:---|:---|:---|
 | `$settings` | Configuration array. `enable_coroutine` controls whether coroutines are enabled, equivalent to the 4th parameter of the constructor | Required |
 
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `enable_coroutine` | `bool` | Run the child callback in a coroutine. Inherits the fourth constructor argument if omitted | `false` |
+
 **Example**
 
 ```php

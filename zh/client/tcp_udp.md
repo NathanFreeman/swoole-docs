@@ -120,31 +120,69 @@ public function set(array $settings): bool
 
 #### 连接与超时 {#connection-options}
 
-以下参数也适用于协程 HTTP 和 HTTP/2 客户端。超时单位为秒，单项超时优先于 `timeout`。
+单项超时优先于 `timeout`。未设置时沿用全局套接字配置，下表列出初始值。
 
-| 配置项 | 说明 |
-|:---|:---|
-| `timeout` | 统一设置连接、读取和写入超时。 |
-| `connect_timeout` | 连接超时。 |
-| `read_timeout` | 读取超时。 |
-| `write_timeout` | 写入超时。 |
-| `bind_address` / `bind_port` | 绑定本地地址和端口。指定地址后，端口可省略或设为 `0`，由系统分配。 |
-| `socket_buffer_size` | 设置套接字收发缓冲区，单位为字节，必须大于 `0`。 |
-| `open_tcp_nodelay` | 启用 `TCP_NODELAY`，禁用 Nagle 算法。 |
+<!-- @include: @/includes/zh/settings.md#connection-tcp-udp -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
 
 #### 代理配置 {#proxy-options}
 
-仅适用于 TCP。配置代理地址时必须提供对应的端口。两种代理同时配置时优先使用 SOCKS5。
+仅支持 TCP。请同时设置代理地址和端口。两种代理同时配置时优先使用 SOCKS5。
 
-| 配置项 | 说明 |
-|:---|:---|
-| `socks5_host` / `socks5_port` | SOCKS5 代理地址和端口。 |
-| `socks5_username` / `socks5_password` | SOCKS5 认证用户名和密码。 |
-| `http_proxy_host` / `http_proxy_port` | HTTP 代理地址和端口。 |
-| `http_proxy_username` / `http_proxy_user` | HTTP 代理用户名，同时设置时优先使用 `http_proxy_username`。 |
-| `http_proxy_password` | HTTP 代理密码。 |
+<!-- @include: @/includes/zh/settings.md#proxy-socks5-host -->
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### 协议与分包 {#client-protocol}
+
+按实际协议选择结束符、长度字段或内置解析器中的一种。
+
+<!-- @include: @/includes/zh/settings.md#packet-tcp-udp -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_ssl' => true,
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php
@@ -156,15 +194,6 @@ $client->set([
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
 ```
-
-#### 分包与加密 {#client-protocol}
-
-| 分类 | 配置说明 |
-|:---|:---|
-| 结束符、长度字段、MQTT 与 FastCGI | [协议与分包](/zh/client/socket.html#packet-options) |
-| `open_ssl`、证书与验证 | [TLS 配置](/zh/client/socket.html#tls-options) |
-
-**示例**
 
 ```php
 <?php

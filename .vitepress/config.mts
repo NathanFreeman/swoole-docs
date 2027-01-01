@@ -1,6 +1,7 @@
 import {defineConfig} from 'vitepress'
 
 export default defineConfig({
+    srcExclude: ['includes/**'],
     locales: {
         root: {
             link: '/zh/',

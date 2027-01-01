@@ -34,7 +34,7 @@ See [service registration](/en/name_resolver/registration.html) for `service_nam
 
 ### worker_num
 
-Sets the number of [worker processes](/en/server/process_thread.html#worker) to start. The default is the number of `CPU` cores.
+Set the [worker process](/en/server/process_thread.html#worker) count. The default is `1` in `SWOOLE_BASE` mode and the CPU count in `SWOOLE_PROCESS` mode.
 
 `worker` processes handle the actual business logic. Setting this value properly directly affects the server's processing capacity.
 
@@ -363,7 +363,7 @@ $server->set(['max_request' => 10000]);
 
 ### max_request_grace
 
-Used together with [max_request](/en/server/setting.html#max-request) to stagger [worker process](/en/server/process_thread.html#worker) restarts. The default is `0`, meaning no limit.
+Used together with [max_request](/en/server/setting.html#max-request) to stagger [worker process](/en/server/process_thread.html#worker) restarts. When `max_request` exceeds `10`, the default is half that limit rounded down. Otherwise it is `0`.
 
 **Example**
 
@@ -526,7 +526,7 @@ $server->set(['enable_unsafe_event' => true]);
 
 ### discard_timeout_request
 
-Determines whether the server still processes an "expired" request when the client has already disconnected but the request data only just arrived or is being processed. The default is `true`.
+Determines whether the server still processes an "expired" request when the client has already disconnected but the request data only just arrived or is being processed. The default is `false`.
 
 With [dispatch_mode](/en/server/setting.html#dispatch-mode) set to `SWOOLE_DISPATCH_ROUND` or `SWOOLE_DISPATCH_IDLE_WORKER`, the system cannot guarantee the ordered execution of the [connect event](/en/server/events.html#connect), [receive event](/en/server/events.html#receive), and [close event](/en/server/events.html#close), so some request data may reach the [worker process](/en/server/process_thread.html#worker) only after the connection has closed.
 
@@ -771,7 +771,7 @@ $server->set([
 
 ### enable_deadlock_check
 
-Enables coroutine deadlock detection. The default is `false`.
+Enables coroutine deadlock detection. The default is `true`.
 
 **Example**
 
@@ -875,7 +875,7 @@ $server->set(['task_max_request' => 10000]);
 
 ### task_max_request_grace
 
-Used together with [task_max_request](/en/server/setting.html#task-max-request) to stagger [task process](/en/server/process_thread.html#task) restarts. The default is `0`, meaning no limit.
+Used together with [task_max_request](/en/server/setting.html#task-max-request) to stagger [task process](/en/server/process_thread.html#task) restarts. When `task_max_request` exceeds `10`, the default is half that limit rounded down. Otherwise it is `0`.
 
 **Example**
 
@@ -898,7 +898,7 @@ $server->set([
 
 ### task_ipc_mode
 
-- Sets the communication method between [worker processes](/en/server/process_thread.html#worker) and [task processes](/en/server/process_thread.html#task). Default: `SWOOLE_IPC_UNSOCK`.
+- Sets the communication method between [worker processes](/en/server/process_thread.html#worker) and [task processes](/en/server/process_thread.html#task). Default: `SWOOLE_IPC_UNIXSOCK`.
 
 
 **Example**
@@ -906,7 +906,7 @@ $server->set([
 ```php
 <?php
 $server->set([
-  'task_ipc_mode' => SWOOLE_IPC_UNSOCK,
+  'task_ipc_mode' => SWOOLE_IPC_UNIXSOCK,
 ]);
 ```
 
@@ -914,7 +914,7 @@ $server->set([
 
 | Mode                  | Description                                                                                                                                  |
 |:---|:---|
-| SWOOLE_IPC_UNSOCK     | Communicates via Unix Socket; supports targeted dispatch. The target Task process can be specified via `dst_worker_id` in the `task` / `taskwait` methods.<br>If `dst_worker_id` is set to `-1`, the underlying layer automatically picks a currently idle Task process for dispatch. |
+| SWOOLE_IPC_UNIXSOCK     | Communicates via Unix Socket; supports targeted dispatch. The target Task process can be specified via `dst_worker_id` in the `task` / `taskwait` methods.<br>If `dst_worker_id` is set to `-1`, the underlying layer automatically picks a currently idle Task process for dispatch. |
 | SWOOLE_IPC_MSGQUEUE   | Communicates via a sysvmsg message queue; supports targeted dispatch (the target process can be specified via `$task_worker_id`).              |
 | SWOOLE_IPC_PREEMPTIVE | Communicates via a sysvmsg message queue, in **contended mode**. Targeted dispatch is not supported; all task processes compete for tasks in the queue. Specifying `$task_worker_id` has no effect. |
 
@@ -1839,7 +1839,7 @@ $http->set([
 
 ### http_parse_files
 
-Sets whether the underlying layer parses user-uploaded files when parsing `HTTP` messages. The default is `true`. If set to `false`, uploaded files are not parsed.
+Parse upload fields such as `photos[]` as arrays. Defaults to `false`. Files are still received when this option is disabled.
 
 **Example**
 
@@ -2839,7 +2839,7 @@ $server->set([
 
 ### iouring_workers
 
-Sets the number of `io_uring` worker threads. The default is `number of CPU cores * 4`.
+Set the `io_uring` worker count. The default of `0` leaves worker management to the kernel.
 
 **Example**
 

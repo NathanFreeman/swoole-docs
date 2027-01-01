@@ -465,24 +465,41 @@ public function setProtocol(array $settings): bool
 
 **Return value** Returns `true` on success or `false` on failure. Invalid options may throw `Swoole\Exception`.
 
-#### Protocols and framing {#packet-options}
+Read complete packets with [recvPacket()](#recvpacket).
 
-Use [recvPacket()](#recvpacket) to read a complete packet. Choose a delimiter, a length field or a built-in parser to match the protocol.
+#### Protocols and packet framing {#packet-options}
 
-| Category | Options |
-|:---|:---|
-| Delimiter detection | [`open_eof_check`](/en/server/setting.html#open-eof-check), [`open_eof_split`](/en/server/setting.html#open-eof-split), [`package_eof`](/en/server/setting.html#package-eof) |
-| Length field | [`open_length_check`](/en/server/setting.html#open-length-check), [`package_length_type`](/en/server/setting.html#package-length-type), [`package_length_offset`](/en/server/setting.html#package-length-offset), [`package_length_func`](/en/server/setting.html#package-length-func) |
-| Packet limit | [`package_max_length`](/en/server/setting.html#package-max-length) |
-| MQTT | [`open_mqtt_protocol`](/en/server/setting.html#open-mqtt-protocol) |
+Choose one framing method to match the protocol, using a delimiter, a length field or a built-in parser.
 
-| Option | Description |
-|:---|:---|
-| `package_body_offset` | Body offset in bytes. Use this key for sockets. The `package_body_start` alias is specific to server ports. |
-| `open_fastcgi_protocol` | Read the record length from the FastCGI header. |
-| `open_http2_protocol` | Set the socket’s HTTP/2 flag. Use the [HTTP/2 client](/en/client/http2.html) to send HTTP/2 requests. |
+<!-- @include: @/includes/en/settings.md#packet-tcp-udp -->
 
 **Example**
+
+```php
+<?php
+$socket->setProtocol([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS settings {#tls-options}
+
+<!-- @include: @/includes/en/settings.md#tls-http -->
+
+**Example**
+
+```php
+<?php
+$socket->setProtocol([
+    'open_ssl' => true,
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php
@@ -498,45 +515,6 @@ Swoole\Coroutine\run(function () {
         var_dump($socket->recvPacket(2.0));
     }
     $socket->close();
-});
-```
-
-#### TLS options {#tls-options}
-
-Requires an OpenSSL build. Certificate and verification settings are read when TLS is enabled on the socket. Choose options appropriate for the client or server role.
-
-| Option | Description |
-|:---|:---|
-| `open_ssl` | Enable TLS. For HTTP and HTTP/2 clients, pass `true` for the constructor’s `ssl` argument. |
-| `ssl_protocols` | Allowed protocol version mask, for example `SWOOLE_SSL_TLSv1_2`. |
-| `ssl_cert_file` / `ssl_key_file` | Local certificate and private key paths. Supply both together. |
-| `ssl_passphrase` | Passphrase for the encrypted private key. |
-| `ssl_host_name` | Server name for the client TLS handshake. |
-| `ssl_verify_peer` | Verify the peer certificate. |
-| `ssl_verify_host` | Check the certificate hostname on the client with `ssl_verify_peer` and `ssl_host_name`. |
-| `ssl_client_cert_file` | CA file for server-side verification of client certificates. A client supplies its own certificate with `ssl_cert_file`. |
-| `ssl_cafile` / `ssl_capath` | CA file or hashed certificate directory used for peer verification. |
-| `ssl_verify_depth` | Maximum certificate chain verification depth. |
-| `ssl_allow_self_signed` | Whether to allow self-signed certificates. |
-| `ssl_ciphers` / `ssl_ecdh_curve` | Cipher list and elliptic curve name. |
-| `ssl_compress` / `ssl_disable_compression` | Both keys use the same logic. `ssl_compress` takes precedence. Use `ssl_compress = false` to disable TLS compression. |
-| `ssl_grease` | Controls TLS GREASE in BoringSSL builds only. |
-
-**Example**
-
-```php
-<?php
-Swoole\Coroutine\run(function () {
-    $client = new Swoole\Coroutine\Http\Client('example.com', 443, true);
-    $client->set([
-        'ssl_host_name' => 'example.com',
-        'ssl_verify_peer' => true,
-        'ssl_verify_host' => true,
-        'timeout' => 5.0,
-    ]);
-    $client->get('/');
-    var_dump($client->statusCode);
-    $client->close();
 });
 ```
 

@@ -49,13 +49,92 @@ public function set(array $settings): void
 |:---|:---|:---|
 | `$settings` | Configuration array | Required |
 
-| Category | Reference |
-|:---|:---|
-| Coroutine limits, stack size and hooks | [Coroutine scheduling](/en/coroutine/coroutine_api.html#coroutine-options) |
-| DNS cache and `exit_condition` | [DNS cache and event loop](/en/coroutine/coroutine_api.html#scheduler-options) |
-| Logging, networking and HTTP/2 | [Global options](/en/coroutine/coroutine_api.html#global-options) |
+#### Coroutine scheduling {#set-coro}
+
+<!-- @include: @/includes/en/settings.md#coro-max-coroutine -->
 
 **Example**
+
+```php
+<?php
+$scheduler->set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
+
+#### DNS cache and event loop {#set-scheduler}
+
+These three options apply only to `Coroutine::set()` and `Scheduler::set()`.
+
+<!-- @include: @/includes/en/settings.md#scheduler-dns-cache-expire -->
+
+**Example**
+
+```php
+<?php
+$scheduler->set([
+    'dns_cache_expire' => 30,
+    'dns_cache_capacity' => 500,
+]);
+```
+
+#### Global socket and DNS settings {#set-global}
+
+<!-- @include: @/includes/en/settings.md#global-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+$scheduler->set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/en/settings.md#http2-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+$scheduler->set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### Logging and debugging {#set-logs}
+
+<!-- @include: @/includes/en/settings.md#logs-log-file -->
+
+**Example**
+
+```php
+<?php
+$scheduler->set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### Events and signals {#set-events}
+
+<!-- @include: @/includes/en/settings.md#events-enable-signalfd -->
+
+**Example**
+
+```php
+<?php
+$scheduler->set([
+    'enable_signalfd' => true,
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

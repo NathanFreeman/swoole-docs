@@ -124,25 +124,84 @@ public function set(array $settings): bool
 
 **Return value**: Returns `true` on success and `false` on failure.
 
-#### Connections and proxies {#http2-connection}
+Set the third constructor argument to `true` for HTTPS. The client handles HTTP message boundaries without custom TCP framing.
 
-| Category | Reference |
-|:---|:---|
-| Timeouts, binding and buffers | [Connections and timeouts](/en/client/tcp_udp.html#connection-options) |
-| SOCKS5 / HTTP | [Proxy options](/en/client/tcp_udp.html#proxy-options) |
-| Certificates, hostnames and verification | [TLS options](/en/client/socket.html#tls-options) |
+#### Connections and timeouts {#http2-connection}
 
-For HTTPS, pass `true` as the third constructor argument. The client handles HTTP message boundaries automatically. Leave [socket framing](/en/client/socket.html#packet-options) to the client.
+Individual timeouts override `timeout`. Omitted values inherit global socket settings. The table shows their initial values.
 
-#### Response buffering {#http2-buffer}
-
-| Option | Description |
-|:---|:---|
-| `http2_max_buffered_response_bytes` | Maximum response bytes buffered while uploading the request body. Must be positive. Defaults to `64 * 1024 * 1024`. |
-
-`http2_max_concurrent_streams`, `http2_init_window_size` and related [global options](/en/coroutine/coroutine_api.html#global-options) belong in `Swoole\Coroutine::set()` before creating the client.
+<!-- @include: @/includes/en/settings.md#connection-tcp-udp -->
 
 **Example**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### Proxy settings {#set-proxy}
+
+For TCP, specify both the proxy host and port. SOCKS5 takes precedence if both proxies are configured.
+
+<!-- @include: @/includes/en/settings.md#proxy-socks5-host -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS settings {#set-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-http -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### Response buffer {#http2-buffer}
+
+Sizes are in bytes.
+
+<!-- @include: @/includes/en/settings.md#h2-http2-max-buffered-response-bytes -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'http2_max_buffered_response_bytes' => 16777216,
+]);
+```
+
+#### Global HTTP/2 settings {#http2-global}
+
+Options such as `http2_max_concurrent_streams` are global. Call `Swoole\Coroutine::set()` before creating the client.
+
+<!-- @include: @/includes/en/settings.md#http2-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set(['http2_max_concurrent_streams' => 64]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

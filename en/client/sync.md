@@ -120,35 +120,74 @@ public function set(array $settings): bool
 
 Call before `connect()`. Later calls replace earlier values for the same string keys. Options are parsed when a new connection is established and invalid options can raise exceptions at that point.
 
+Pass `SWOOLE_SSL` to the constructor or call `enableSSL()` after connecting to enable TLS.
+
+`buffer_high_watermark` and `buffer_low_watermark` apply only to asynchronous send buffer events.
+
 #### Connections and buffers {#sync-connection}
 
-| Option | Description | Example |
-|:---|:---|:---|
-| `bind_address` | Local IP address | `'127.0.0.1'` |
-| `bind_port` | Local port. Zero lets the OS choose | `0` |
-| `socket_buffer_size` | Socket buffer size in bytes | `1024 * 1024` |
-| `open_tcp_nodelay` | Disable the Nagle algorithm | `true` |
-
-The send buffer options `buffer_high_watermark` and `buffer_low_watermark` are for [asynchronous client](/en/client/async.html#set) watermark events.
-
-#### Protocols and framing {#sync-packets}
-
-| Option | Description | Example |
-|:---|:---|:---|
-| `open_eof_check` | Enable [delimiter framing](#delimiter-framing) | `true` |
-| `open_eof_split` | Enable delimiter detection and split at `package_eof`. Async clients receive one `receive` event per packet. | `true` |
-| `package_eof` | Frame delimiter | `"\r\n"` |
-| `open_length_check` | Enable [length framing](#length-framing) | `true` |
-| `package_length_type` | Length field format. `N` is an unsigned 32-bit integer in network byte order | `'N'` |
-| `package_length_offset` | Byte offset of the length field | `0` |
-| `package_body_offset` | Byte offset of the body | `4` |
-| `package_length_func` | Callback receiving buffered bytes. Return the full frame length, zero for more data or a negative value for malformed input | `$callback` |
-| `package_max_length` | Maximum frame length in bytes including header or delimiter | `1024 * 1024` |
-| `open_mqtt_protocol` | Parse MQTT frames | `true` |
+<!-- @include: @/includes/en/settings.md#connection-sync -->
 
 **Example**
 
 ```php
+<?php
+$client->set([
+    'open_tcp_nodelay' => true,
+    'socket_buffer_size' => 1048576,
+]);
+```
+
+#### Protocols and packet framing {#sync-packets}
+
+Choose one framing method to match the protocol, using a delimiter, a length field or a built-in parser.
+
+<!-- @include: @/includes/en/settings.md#packet-sync -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### Proxy settings {#sync-proxy}
+
+For TCP, specify both the proxy host and port. SOCKS5 takes precedence if both proxies are configured.
+
+<!-- @include: @/includes/en/settings.md#proxy-socks5-host -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS settings {#sync-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-sync -->
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+]);
+```
+
+#### Usage examples {#set-examples}
+
+```php
+<?php
 $client = new Swoole\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'open_eof_check' => true,
@@ -156,12 +195,6 @@ $client->set([
     'package_max_length' => 8192,
 ]);
 ```
-
-#### Proxy options {#sync-proxy}
-
-For SOCKS5 and HTTP proxy settings, see [Proxy options](/en/client/tcp_udp.html#proxy-options).
-
-**Example**
 
 ```php
 <?php
@@ -173,18 +206,6 @@ $client->set([
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
 ```
-
-#### TLS options {#sync-tls}
-
-Pass `SWOOLE_SSL` to the constructor or call [enableSSL()](#enablessl) after connecting. Configure the following subset in advance. See [TLS options](/en/client/socket.html#tls-options) for details.
-
-| Category | Options |
-|:---|:---|
-| Protocols and encryption | `ssl_protocols`, `ssl_ciphers`, `ssl_compress` |
-| Client certificate | `ssl_cert_file`, `ssl_key_file`, `ssl_passphrase` |
-| Server verification | `ssl_host_name`, `ssl_verify_peer`, `ssl_allow_self_signed`, `ssl_verify_depth`, `ssl_cafile`, `ssl_capath` |
-
-**Example**
 
 ```php
 <?php

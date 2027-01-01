@@ -102,6 +102,10 @@ public function set(array $settings): void
 |:---|:---|:---|
 | `$settings` | 配置數組。`enable_coroutine` 控制是否啓用協程，等同於構造函數的第 4 個參數 | 必填 |
 
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `enable_coroutine` | `bool` | 在協程中執行子進程回調，未設置時沿用構造函數的第 4 個參數 | `false` |
+
 **示例**
 
 ```php

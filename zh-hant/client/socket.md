@@ -465,24 +465,41 @@ public function setProtocol(array $settings): bool
 
 **返回值**：設置成功返回 `true`，失敗返回 `false`。無效的配置值可能拋出 `Swoole\Exception`。
 
+使用 [recvPacket()](#recvpacket) 按協議接收完整數據包。
+
 #### 協議與分包 {#packet-options}
 
-使用 [recvPacket()](#recvpacket) 按協議接收完整數據包。結束符、長度字段和內置協議解析器應按實際協議選擇一種。
+按實際協議選擇結束符、長度字段或內置解析器中的一種。
 
-| 分類 | 配置項 |
-|:---|:---|
-| 結束符檢測 | [`open_eof_check`](/zh-hant/server/setting.html#open-eof-check), [`open_eof_split`](/zh-hant/server/setting.html#open-eof-split), [`package_eof`](/zh-hant/server/setting.html#package-eof) |
-| 長度字段 | [`open_length_check`](/zh-hant/server/setting.html#open-length-check), [`package_length_type`](/zh-hant/server/setting.html#package-length-type), [`package_length_offset`](/zh-hant/server/setting.html#package-length-offset), [`package_length_func`](/zh-hant/server/setting.html#package-length-func) |
-| 最大包長 | [`package_max_length`](/zh-hant/server/setting.html#package-max-length) |
-| MQTT | [`open_mqtt_protocol`](/zh-hant/server/setting.html#open-mqtt-protocol) |
-
-| 配置項 | 說明 |
-|:---|:---|
-| `package_body_offset` | 包體起始位置，單位為字節。套接字使用此鍵，`package_body_start` 僅用於服務器端口。 |
-| `open_fastcgi_protocol` | 按 FastCGI 記錄頭解析包長。 |
-| `open_http2_protocol` | 設置底層套接字的 HTTP/2 標志。需要發送 HTTP/2 請求時請使用 [HTTP/2 客戶端](/zh-hant/client/http2.html)。 |
+<!-- @include: @/includes/zh-hant/settings.md#packet-tcp-udp -->
 
 **示例**
+
+```php
+<?php
+$socket->setProtocol([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS 配置 {#tls-options}
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$socket->setProtocol([
+    'open_ssl' => true,
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php
@@ -498,45 +515,6 @@ Swoole\Coroutine\run(function () {
         var_dump($socket->recvPacket(2.0));
     }
     $socket->close();
-});
-```
-
-#### TLS 配置 {#tls-options}
-
-需編譯啟用 OpenSSL。以下證書和驗證選項在套接字已啟用 TLS 時讀取。客戶端和服務端應根據各自的角色選擇參數。
-
-| 配置項 | 說明 |
-|:---|:---|
-| `open_ssl` | 啟用 TLS。使用 HTTP 或 HTTP/2 客戶端時，建議在構造時傳入 `ssl = true`。 |
-| `ssl_protocols` | 允許的協議版本掩碼，例如 `SWOOLE_SSL_TLSv1_2`。 |
-| `ssl_cert_file` / `ssl_key_file` | 本端證書和私鑰的文件路徑，必須配對設置。 |
-| `ssl_passphrase` | 解密私鑰使用的口令。 |
-| `ssl_host_name` | 客戶端握手時使用的服務器主機名。 |
-| `ssl_verify_peer` | 驗證對端證書。 |
-| `ssl_verify_host` | 客戶端校驗證書中的主機名，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用。 |
-| `ssl_client_cert_file` | 服務端驗證客戶端證書時使用的 CA 文件。客戶端提供自身證書請用 `ssl_cert_file`。 |
-| `ssl_cafile` / `ssl_capath` | 驗證對端使用的 CA 文件或哈希證書目錄。 |
-| `ssl_verify_depth` | 證書鏈的最大驗證深度。 |
-| `ssl_allow_self_signed` | 是否允許自簽名證書。 |
-| `ssl_ciphers` / `ssl_ecdh_curve` | 密碼套件列表和橢圓曲線名稱。 |
-| `ssl_compress` / `ssl_disable_compression` | 兩個鍵按相同邏輯解析，優先使用 `ssl_compress`。設置 `ssl_compress = false` 關閉 TLS 壓縮。 |
-| `ssl_grease` | 僅在使用 BoringSSL 時可用，控制 TLS GREASE。 |
-
-**示例**
-
-```php
-<?php
-Swoole\Coroutine\run(function () {
-    $client = new Swoole\Coroutine\Http\Client('example.com', 443, true);
-    $client->set([
-        'ssl_host_name' => 'example.com',
-        'ssl_verify_peer' => true,
-        'ssl_verify_host' => true,
-        'timeout' => 5.0,
-    ]);
-    $client->get('/');
-    var_dump($client->statusCode);
-    $client->close();
 });
 ```
 

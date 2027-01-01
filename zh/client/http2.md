@@ -124,25 +124,84 @@ public function set(array $settings): bool
 
 **返回值**：执行成功返回 `true`，操作失败返回 `false`。
 
-#### 连接与代理 {#http2-connection}
+HTTPS 连接请将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需配置 TCP 分包。
 
-| 分类 | 配置说明 |
-|:---|:---|
-| 超时、地址绑定与缓冲区 | [连接与超时](/zh/client/tcp_udp.html#connection-options) |
-| SOCKS5 / HTTP | [代理配置](/zh/client/tcp_udp.html#proxy-options) |
-| 证书、主机名与验证 | [TLS 配置](/zh/client/socket.html#tls-options) |
+#### 连接与超时 {#http2-connection}
 
-使用 HTTPS 时，将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需设置 [Socket 分包参数](/zh/client/socket.html#packet-options)。
+单项超时优先于 `timeout`。未设置时沿用全局套接字配置，下表列出初始值。
+
+<!-- @include: @/includes/zh/settings.md#connection-tcp-udp -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### 代理配置 {#set-proxy}
+
+仅支持 TCP。请同时设置代理地址和端口。两种代理同时配置时优先使用 SOCKS5。
+
+<!-- @include: @/includes/zh/settings.md#proxy-socks5-host -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
 
 #### 响应缓冲区 {#http2-buffer}
 
-| 配置项 | 说明 |
-|:---|:---|
-| `http2_max_buffered_response_bytes` | 上传请求体期间，客户端为响应暂存的数据量上限，单位为字节。必须大于 `0`，默认为 `64 * 1024 * 1024`。 |
+单位为字节。
 
-`http2_max_concurrent_streams`、`http2_init_window_size` 等属于 [全局配置](/zh/coroutine/coroutine_api.html#global-options)，在创建客户端前通过 `Swoole\Coroutine::set()` 设置。
+<!-- @include: @/includes/zh/settings.md#h2-http2-max-buffered-response-bytes -->
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'http2_max_buffered_response_bytes' => 16777216,
+]);
+```
+
+#### HTTP/2 全局配置 {#http2-global}
+
+`http2_max_concurrent_streams` 等属于全局配置，请在创建客户端前调用 `Swoole\Coroutine::set()`。
+
+<!-- @include: @/includes/zh/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set(['http2_max_concurrent_streams' => 64]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

@@ -35,14 +35,40 @@ public function set(array $setting): void
 
 Call `set()` before `start()`. Later calls override earlier values for the same key. The server passes the merged options to [Socket::setProtocol()](/en/client/socket.html#setprotocol) on the listener and each accepted connection.
 
-| Category | Reference |
-|:---|:---|
-| Delimiters, length fields, MQTT and FastCGI | [Protocols and framing](/en/client/socket.html#packet-options) |
-| `open_ssl`, certificates, keys and client verification | [TLS options](/en/client/socket.html#tls-options) |
+Use `Connection::recv()` to read packets and `recv($timeout)` to specify a read timeout.
 
-Use `Connection::recv()` to read framed packets. Pass a read timeout to `recv($timeout)`.
+#### Protocols and packet framing {#set-packet}
+
+Choose one framing method to match the protocol, using a delimiter, a length field or a built-in parser.
+
+<!-- @include: @/includes/en/settings.md#packet-tcp-udp -->
 
 **Example**
+
+```php
+<?php
+$server->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS settings {#set-tls}
+
+<!-- @include: @/includes/en/settings.md#tls-http -->
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'open_ssl' => true,
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

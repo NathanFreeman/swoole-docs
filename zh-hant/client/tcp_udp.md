@@ -120,31 +120,69 @@ public function set(array $settings): bool
 
 #### 連接與超時 {#connection-options}
 
-以下參數也適用於協程 HTTP 和 HTTP/2 客戶端。超時單位為秒，單項超時優先於 `timeout`。
+單項超時優先於 `timeout`。未設置時沿用全局套接字配置，下表列出初始值。
 
-| 配置項 | 說明 |
-|:---|:---|
-| `timeout` | 統一設置連接、讀取和寫入超時。 |
-| `connect_timeout` | 連接超時。 |
-| `read_timeout` | 讀取超時。 |
-| `write_timeout` | 寫入超時。 |
-| `bind_address` / `bind_port` | 綁定本地地址和端口。指定地址後，端口可省略或設為 `0`，由系統分配。 |
-| `socket_buffer_size` | 設置套接字收發緩沖區，單位為字節，必須大於 `0`。 |
-| `open_tcp_nodelay` | 啟用 `TCP_NODELAY`，禁用 Nagle 算法。 |
+<!-- @include: @/includes/zh-hant/settings.md#connection-tcp-udp -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
 
 #### 代理配置 {#proxy-options}
 
-僅適用於 TCP。配置代理地址時必須提供對應的端口。兩種代理同時配置時優先使用 SOCKS5。
+僅支持 TCP。請同時設置代理地址和端口。兩種代理同時配置時優先使用 SOCKS5。
 
-| 配置項 | 說明 |
-|:---|:---|
-| `socks5_host` / `socks5_port` | SOCKS5 代理地址和端口。 |
-| `socks5_username` / `socks5_password` | SOCKS5 認證用戶名和密碼。 |
-| `http_proxy_host` / `http_proxy_port` | HTTP 代理地址和端口。 |
-| `http_proxy_username` / `http_proxy_user` | HTTP 代理用戶名，同時設置時優先使用 `http_proxy_username`。 |
-| `http_proxy_password` | HTTP 代理密碼。 |
+<!-- @include: @/includes/zh-hant/settings.md#proxy-socks5-host -->
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### 協議與分包 {#client-protocol}
+
+按實際協議選擇結束符、長度字段或內置解析器中的一種。
+
+<!-- @include: @/includes/zh-hant/settings.md#packet-tcp-udp -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_ssl' => true,
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php
@@ -156,15 +194,6 @@ $client->set([
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
 ```
-
-#### 分包與加密 {#client-protocol}
-
-| 分類 | 配置說明 |
-|:---|:---|
-| 結束符、長度字段、MQTT 與 FastCGI | [協議與分包](/zh-hant/client/socket.html#packet-options) |
-| `open_ssl`、證書與驗證 | [TLS 配置](/zh-hant/client/socket.html#tls-options) |
-
-**示例**
 
 ```php
 <?php

@@ -527,41 +527,90 @@ public static function set(array $options): void
 
 #### 协程调度 {#coroutine-options}
 
-| 分类 | 配置项 |
-|:---|:---|
-| 数量与栈大小 | [`max_coroutine / max_coro_num`](/zh/server/setting.html#max-coroutine-max-coro-num), [`c_stack_size / stack_size`](/zh/server/setting.html#c-stack-size-stack-size) |
-| 调度与死锁检测 | [`enable_preemptive_scheduler`](/zh/server/setting.html#enable-preemptive-scheduler), [`enable_deadlock_check`](/zh/server/setting.html#enable-deadlock-check) |
-| 一键协程化 | [`hook_flags`](/zh/server/setting.html#hook-flags) |
-| 名字解析 | [`name_resolver`](/zh/server/setting.html#name-resolver) |
+<!-- @include: @/includes/zh/settings.md#coro-max-coroutine -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
 
 #### DNS 缓存与事件循环 {#scheduler-options}
 
-以下三项通过 `Coroutine::set()` 或 `Scheduler::set()` 设置，`Server::set()` 不处理这三项。
+以下三项仅适用于 `Coroutine::set()` 和 `Scheduler::set()`。
 
-| 配置项 | 说明 |
-|:---|:---|
-| `dns_cache_expire` | DNS 缓存有效期，单位为秒。 |
-| `dns_cache_capacity` | DNS 缓存容量，设为 `0` 可禁用缓存。 |
-| `exit_condition` | 无参数回调。事件循环满足默认退出条件后调用，返回 `false` 可阻止本次退出。 |
-
-#### 全局配置 {#global-options}
-
-以下选项也可通过 [Server::set()](/zh/server/methods.html#set) 或 [swoole_async_set()](/zh/functions.html#swoole-async-set) 设置。点击配置名查看说明和示例。
-
-| 分类 | 配置项 |
-|:---|:---|
-| 日志 | [`log_file`](/zh/server/setting.html#log-file), [`log_level`](/zh/server/setting.html#log-level), [`log_rotation`](/zh/server/setting.html#log-rotation), [`log_date_format`](/zh/server/setting.html#log-date-format), [`log_date_with_microseconds`](/zh/server/setting.html#log-date-with-microseconds) |
-| 调试 | [`debug_mode`](/zh/server/setting.html#debug-mode), [`trace_flags`](/zh/server/setting.html#trace-flags), [`display_errors`](/zh/server/setting.html#display-errors), [`print_backtrace_on_error`](/zh/server/setting.html#print-backtrace-on-error) |
-| 事件驱动 | [`enable_signalfd`](/zh/server/setting.html#enable-signalfd), [`enable_kqueue`](/zh/server/setting.html#enable-kqueue) |
-| DNS | [`dns_server`](/zh/server/setting.html#dns-server), [`dns_edns`](/zh/server/setting.html#dns-edns), [`socket_dns_timeout`](/zh/server/setting.html#socket-dns-timeout) |
-| 套接字 | [`socket_buffer_size`](/zh/server/setting.html#socket-buffer-size), [`socket_connect_timeout`](/zh/server/setting.html#socket-connect-timeout), [`socket_timeout`](/zh/server/setting.html#socket-timeout), [`socket_read_timeout / socket_recv_timeout`](/zh/server/setting.html#socket-read-timeout-socket-recv-timeout), [`socket_write_timeout / socket_send_timeout`](/zh/server/setting.html#socket-write-timeout-socket-send-timeout) |
-| HTTP/2 请求头 | [`http2_max_headers`](/zh/server/setting.html#http2-max-headers), [`http2_header_table_size`](/zh/server/setting.html#http2-header-table-size), [`http2_max_header_list_size`](/zh/server/setting.html#http2-max-header-list-size) |
-| HTTP/2 流与帧 | [`http2_enable_push`](/zh/server/setting.html#http2-enable-push), [`http2_max_concurrent_streams`](/zh/server/setting.html#http2-max-concurrent-streams), [`http2_init_window_size`](/zh/server/setting.html#http2-init-window-size), [`http2_max_frame_size`](/zh/server/setting.html#http2-max-frame-size) |
-
-> [!NOTE]
-> 通过 `Swoole\Coroutine::set(['socket_timeout' => 2.0])` 同时设置套接字默认读写超时，单位为秒。需要不同的超时值时分别使用 `socket_read_timeout` 和 `socket_write_timeout`，不要同时设置 `socket_timeout`。
+<!-- @include: @/includes/zh/settings.md#scheduler-dns-cache-expire -->
 
 **示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'dns_cache_expire' => 30,
+    'dns_cache_capacity' => 500,
+]);
+```
+
+#### 全局套接字与 DNS {#global-options}
+
+<!-- @include: @/includes/zh/settings.md#global-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/zh/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### 日志与调试 {#set-logs}
+
+<!-- @include: @/includes/zh/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### 事件与信号 {#set-events}
+
+<!-- @include: @/includes/zh/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'enable_signalfd' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

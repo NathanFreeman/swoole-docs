@@ -465,50 +465,126 @@ function swoole_async_set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 選項數組，可用的鍵見下表 | 必填 |
 
-同時支持以下選項和 [全局配置](/zh-hant/coroutine/coroutine_api.html#global-options)。請在事件循環創建前設置。
-
-**協程與信號**
-
-| 選項 | 說明 | 默認值 |
-|:---|:---|:---|
-| `enable_coroutine` | 開關內置協程，詳見 [enable_coroutine](/zh-hant/server/setting.html#enable-coroutine) | 無 |
-| `wait_signal` | 存在信號監聽器時 Reactor 不會退出 | 無 |
-
-**異步線程池**
-
-| 選項 | 說明 | 默認值 |
-|:---|:---|:---|
-| `aio_core_worker_num` | 設置 AIO 最小線程數 | 無 |
-| `aio_worker_num` | 設置 AIO 最大線程數 | 無 |
-| `thread_num` / `min_thread_num` | 設置 AIO 最小線程數，與 `aio_core_worker_num` 等價 | 無 |
-| `max_thread_num` | 設置 AIO 最大線程數，與 `aio_worker_num` 等價 | 無 |
-| `aio_max_wait_time` | AIO 任務的最大等待時間 | 無 |
-| `aio_max_idle_time` | AIO 線程的最大空閒時間 | 無 |
-
-**DNS**
-
-| 選項 | 說明 | 默認值 |
-|:---|:---|:---|
-| `dns_cache_refresh_time` | DNS 緩存刷新時間 | 無 |
-| `dns_lookup_random` | DNS 解析存在多個結果時隨機返回其中一個 | 無 |
-| `use_async_resolver` | 使用異步 DNS 解析器 | 無 |
-
-**io_uring**
-
-| 選項 | 說明 | 默認值 |
-|:---|:---|:---|
-| `iouring_entries` | io_uring 提交隊列條目數，需編譯時啓用 [--enable-iouring](/zh-hant/start/install.html#編譯選項詳解) | 無 |
-| `iouring_workers` | io_uring worker 數量，需編譯時啓用 `--enable-iouring` | 無 |
-| `iouring_flag` | io_uring 創建標誌，需編譯時啓用 `--enable-iouring` | 無 |
-
 **返回值**：設置成功返回 `true`；事件循環已創建時拋出 `Swoole\Exception`，提示無法再修改設置。
+
+#### 協程與信號監聽 {#set-async}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `enable_coroutine` | `bool` | 啟用內置協程 | `true` |
+| `wait_signal` | `bool` | 存在信號監聽器時 Reactor 不會退出 | `false` |
 
 **示例**
 
 ```php
+<?php
 swoole_async_set([
-    'thread_num' => 4,
-    'max_thread_num' => 16,
+    'enable_coroutine' => true,
+    'wait_signal' => true,
+]);
+```
+
+#### 異步線程池 {#set-aio}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`aio_core_worker_num` / `min_thread_num` / `thread_num`](/zh-hant/server/setting.html#aio-core-worker-num) | `int` | AIO 核心線程數 | `CPU` |
+| [`aio_worker_num` / `max_thread_num`](/zh-hant/server/setting.html#aio-worker-num) | `int` | AIO 線程數上限 | `CPU×8` |
+<!-- @include: @/includes/zh-hant/settings.md#aio-aio-max-wait-time -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'aio_core_worker_num' => 4,
+    'aio_worker_num' => 16,
+]);
+```
+
+#### io_uring {#set-uring}
+
+<!-- @include: @/includes/zh-hant/settings.md#uring-iouring-entries -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'iouring_entries' => 4096,
+]);
+```
+
+#### 異步 DNS {#set-dns}
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `dns_cache_refresh_time` | `float` | DNS 緩存刷新間隔（秒） | `60` |
+| `dns_lookup_random` | `bool` | DNS 解析存在多個結果時隨機返回其中一個 | `false` |
+| `use_async_resolver` | `bool` | 使用異步 DNS 解析器 | `false` |
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'dns_cache_refresh_time' => 120,
+    'dns_lookup_random' => true,
+]);
+```
+
+#### 全局套接字與 DNS {#set-global}
+
+<!-- @include: @/includes/zh-hant/settings.md#global-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/zh-hant/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### 日志與調試 {#set-logs}
+
+<!-- @include: @/includes/zh-hant/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### 事件與信號 {#set-events}
+
+<!-- @include: @/includes/zh-hant/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+swoole_async_set([
+    'enable_signalfd' => true,
 ]);
 ```
 

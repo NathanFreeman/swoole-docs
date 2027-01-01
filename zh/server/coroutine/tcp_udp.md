@@ -35,14 +35,40 @@ public function set(array $setting): void
 
 在 `start()` 前调用。多次调用时合并配置，同名键以最后一次为准。启动时，服务器会将配置传给监听套接字和已接受连接的 [Socket::setProtocol()](/zh/client/socket.html#setprotocol)。
 
-| 分类 | 配置说明 |
-|:---|:---|
-| 结束符、长度字段、MQTT、FastCGI | [协议与分包](/zh/client/socket.html#packet-options) |
-| `open_ssl`、证书、私钥与客户端验证 | [TLS 配置](/zh/client/socket.html#tls-options) |
+使用 `Connection::recv()` 接收完整的数据包，读取超时通过 `recv($timeout)` 指定。
 
-使用 `Connection::recv()` 读取分包后的数据。读取超时通过 `recv($timeout)` 指定。
+#### 协议与分包 {#set-packet}
+
+按实际协议选择结束符、长度字段或内置解析器中的一种。
+
+<!-- @include: @/includes/zh/settings.md#packet-tcp-udp -->
 
 **示例**
+
+```php
+<?php
+$server->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_ssl' => true,
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

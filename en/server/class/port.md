@@ -124,34 +124,91 @@ Use port settings for the listener, protocols and encryption. Configure workers,
 
 #### Listening and connections {#port-network}
 
-| Category | Options |
-|:---|:---|
-| Backlog and idle time | [`backlog`](/en/server/setting.html#backlog), [`max_idle_time`](/en/server/setting.html#max-idle-time), [`heartbeat_idle_time`](/en/server/setting.html#heartbeat-idle-time) |
-| Kernel buffers | [`kernel_socket_recv_buffer_size`](/en/server/setting.html#kernel-socket-recv-buffer-size), [`kernel_socket_send_buffer_size`](/en/server/setting.html#kernel-socket-send-buffer-size) |
-| Send buffer | [`socket_buffer_size`](/en/server/setting.html#socket-buffer-size), [`buffer_low_watermark`](/en/server/setting.html#buffer-low-watermark), [`buffer_high_watermark`](/en/server/setting.html#buffer-high-watermark) |
-| TCP | [`open_tcp_nodelay`](/en/server/setting.html#open-tcp-nodelay), [`tcp_defer_accept`](/en/server/setting.html#tcp-defer-accept), [`tcp_fastopen`](/en/server/setting.html#tcp-fastopen), [`tcp_user_timeout`](/en/server/setting.html#tcp-user-timeout) |
-| TCP keepalive | [`open_tcp_keepalive`](/en/server/setting.html#open-tcp-keepalive), [`tcp_keepidle`](/en/server/setting.html#tcp-keepidle), [`tcp_keepinterval`](/en/server/setting.html#tcp-keepinterval), [`tcp_keepcount`](/en/server/setting.html#tcp-keepcount) |
-
-#### Protocols and framing {#port-protocol}
-
-| Category | Options |
-|:---|:---|
-| Protocols | [`open_http_protocol`](/en/server/setting.html#open-http-protocol), [`open_http2_protocol`](/en/server/setting.html#open-http2-protocol), [`open_websocket_protocol`](/en/server/setting.html#open-websocket-protocol), [`open_mqtt_protocol`](/en/server/setting.html#open-mqtt-protocol), [`open_redis_protocol`](/en/server/setting.html#open-redis-protocol) |
-| WebSocket handshake and frames | [`websocket_subprotocol`](/en/server/setting.html#websocket-subprotocol), [`websocket_compression`](/en/server/setting.html#websocket-compression), [`websocket_mask`](/en/server/setting.html#websocket-mask) |
-| Control frames | [`open_websocket_ping_frame`](/en/server/setting.html#open-websocket-ping-frame), [`open_websocket_pong_frame`](/en/server/setting.html#open-websocket-pong-frame), [`open_websocket_close_frame`](/en/server/setting.html#open-websocket-close-frame) |
-| Delimiters | [`open_eof_check`](/en/server/setting.html#open-eof-check), [`open_eof_split`](/en/server/setting.html#open-eof-split), [`package_eof`](/en/server/setting.html#package-eof) |
-| Length field | [`open_length_check`](/en/server/setting.html#open-length-check), [`package_length_type`](/en/server/setting.html#package-length-type), [`package_length_offset`](/en/server/setting.html#package-length-offset), [`package_body_offset / package_body_start`](/en/server/setting.html#package-body-offset-package-body-start) |
-| Custom framing and limits | [`package_length_func`](/en/server/setting.html#package-length-func), [`package_max_length`](/en/server/setting.html#package-max-length) |
-
-#### Certificates and encryption {#port-tls}
-
-| Category | Options |
-|:---|:---|
-| Certificate and key | [`ssl_cert_file / ssl_key_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file), [`ssl_sni_certs`](/en/server/setting.html#ssl-sni-certs) |
-| Peer verification | [`ssl_verify_peer`](/en/server/setting.html#ssl-verify-peer), [`ssl_client_cert_file`](/en/server/setting.html#ssl-client-cert-file), [`ssl_allow_self_signed`](/en/server/setting.html#ssl-allow-self-signed), [`ssl_verify_depth`](/en/server/setting.html#ssl-verify-depth), [`ssl_cafile`](/en/server/setting.html#ssl-cafile), [`ssl_capath`](/en/server/setting.html#ssl-capath) |
-| Protocols and algorithms | [`ssl_protocols`](/en/server/setting.html#ssl-protocols), [`ssl_compress`](/en/server/setting.html#ssl-compress), [`ssl_prefer_server_ciphers`](/en/server/setting.html#ssl-prefer-server-ciphers), [`ssl_ciphers`](/en/server/setting.html#ssl-ciphers), [`ssl_ecdh_curve`](/en/server/setting.html#ssl-ecdh-curve), [`ssl_dhparam`](/en/server/setting.html#ssl-dhparam) |
+<!-- @include: @/includes/en/settings.md#network-backlog -->
 
 **Example**
+
+```php
+<?php
+$port->set([
+    'backlog' => 1024,
+    'open_tcp_nodelay' => true,
+]);
+```
+
+#### Send buffer watermarks {#set-buffers}
+
+<!-- @include: @/includes/en/settings.md#buffers-buffer-high-watermark -->
+
+**Example**
+
+```php
+<?php
+$port->set([
+    'buffer_high_watermark' => 524288,
+    'buffer_low_watermark' => 131072,
+]);
+```
+
+#### Application protocols {#set-protocol}
+
+<!-- @include: @/includes/en/settings.md#protocol-open-http-protocol -->
+
+**Example**
+
+```php
+<?php
+$port->set([
+    'open_http_protocol' => true,
+]);
+```
+
+#### Protocols and packet framing {#port-protocol}
+
+Choose one framing method to match the protocol, using a delimiter, a length field or a built-in parser.
+
+<!-- @include: @/includes/en/settings.md#packet-methods -->
+
+**Example**
+
+```php
+<?php
+$port->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### WebSocket {#set-ws}
+
+<!-- @include: @/includes/en/settings.md#ws-websocket-mask -->
+
+**Example**
+
+```php
+<?php
+$port->set([
+    'open_websocket_close_frame' => true,
+]);
+```
+
+#### TLS settings {#port-tls}
+
+Enable `SWOOLE_SSL` on the listening port.
+
+<!-- @include: @/includes/en/settings.md#tls-methods -->
+
+**Example**
+
+```php
+<?php
+$port->set([
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+#### Usage examples {#set-examples}
 
 ```php
 <?php

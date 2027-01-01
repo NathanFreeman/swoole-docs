@@ -268,6 +268,16 @@ public function set(array $settings): void
 | `enable_coroutine` | `bool` | Whether to enable coroutines | `false` |
 | `max_wait_time` | `int` | Seconds to wait for workers to exit during reload or shutdown. `0` disables the forced termination timer. | `3` |
 
+**Example**
+
+```php
+<?php
+$pool->set([
+    'enable_coroutine' => true,
+    'max_wait_time' => 5,
+]);
+```
+
 **Interprocess communication**
 
 | Option | Type | Description | Default |

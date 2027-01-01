@@ -89,19 +89,86 @@ public function set(array $settings): bool
 
 **返回值**：配置合并成功返回 `true`。建立连接时才会解析配置。
 
-| 分类 | 配置说明 |
-|:---|:---|
-| 连接、结束符和长度协议 | [连接与缓冲区](/zh/client/sync.html#sync-connection), [协议与分包](/zh/client/sync.html#sync-packets) |
-| 代理与加密 | [代理配置](/zh/client/tcp_udp.html#proxy-options), [客户端 TLS 配置](/zh/client/sync.html#sync-tls) |
+在构造时传入 `SWOOLE_SSL` 或在连接后调用 `enableSSL()` 启用 TLS。
+
+#### 连接与缓冲区 {#set-connection}
+
+<!-- @include: @/includes/zh/settings.md#connection-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_tcp_nodelay' => true,
+    'socket_buffer_size' => 1048576,
+]);
+```
 
 #### 发送缓冲区水位 {#async-buffers}
 
-| 配置项 | 说明 |
-|:---|:---|
-| `buffer_high_watermark` | 发送缓冲区达到高水位时触发 `bufferFull`，单位为字节。 |
-| `buffer_low_watermark` | 缓冲区回落到低水位时触发 `bufferEmpty`，单位为字节。 |
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `buffer_high_watermark` | `int` | 触发 `BufferFull` 的发送缓冲区字节数 | `0` |
+| `buffer_low_watermark` | `int` | 缓冲区回落后触发 `BufferEmpty` 的阈值（字节） | `0` |
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'buffer_high_watermark' => 524288,
+    'buffer_low_watermark' => 131072,
+]);
+```
+
+#### 协议与分包 {#set-packet}
+
+按实际协议选择结束符、长度字段或内置解析器中的一种。
+
+<!-- @include: @/includes/zh/settings.md#packet-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### 代理配置 {#set-proxy}
+
+仅支持 TCP。请同时设置代理地址和端口。两种代理同时配置时优先使用 SOCKS5。
+
+<!-- @include: @/includes/zh/settings.md#proxy-socks5-host -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh/settings.md#tls-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

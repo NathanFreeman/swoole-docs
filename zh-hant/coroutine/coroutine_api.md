@@ -527,41 +527,90 @@ public static function set(array $options): void
 
 #### 協程調度 {#coroutine-options}
 
-| 分類 | 配置項 |
-|:---|:---|
-| 數量與棧大小 | [`max_coroutine / max_coro_num`](/zh-hant/server/setting.html#max-coroutine-max-coro-num), [`c_stack_size / stack_size`](/zh-hant/server/setting.html#c-stack-size-stack-size) |
-| 調度與死鎖檢測 | [`enable_preemptive_scheduler`](/zh-hant/server/setting.html#enable-preemptive-scheduler), [`enable_deadlock_check`](/zh-hant/server/setting.html#enable-deadlock-check) |
-| 一鍵協程化 | [`hook_flags`](/zh-hant/server/setting.html#hook-flags) |
-| 名字解析 | [`name_resolver`](/zh-hant/server/setting.html#name-resolver) |
+<!-- @include: @/includes/zh-hant/settings.md#coro-max-coroutine -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
 
 #### DNS 緩存與事件循環 {#scheduler-options}
 
-以下三項通過 `Coroutine::set()` 或 `Scheduler::set()` 設置，`Server::set()` 不處理這三項。
+以下三項僅適用於 `Coroutine::set()` 和 `Scheduler::set()`。
 
-| 配置項 | 說明 |
-|:---|:---|
-| `dns_cache_expire` | DNS 緩存有效期，單位為秒。 |
-| `dns_cache_capacity` | DNS 緩存容量，設為 `0` 可禁用緩存。 |
-| `exit_condition` | 無參數回調。事件循環滿足默認退出條件後調用，返回 `false` 可阻止本次退出。 |
-
-#### 全局配置 {#global-options}
-
-以下選項也可通過 [Server::set()](/zh-hant/server/methods.html#set) 或 [swoole_async_set()](/zh-hant/functions.html#swoole-async-set) 設置。點擊配置名查看說明和示例。
-
-| 分類 | 配置項 |
-|:---|:---|
-| 日志 | [`log_file`](/zh-hant/server/setting.html#log-file), [`log_level`](/zh-hant/server/setting.html#log-level), [`log_rotation`](/zh-hant/server/setting.html#log-rotation), [`log_date_format`](/zh-hant/server/setting.html#log-date-format), [`log_date_with_microseconds`](/zh-hant/server/setting.html#log-date-with-microseconds) |
-| 調試 | [`debug_mode`](/zh-hant/server/setting.html#debug-mode), [`trace_flags`](/zh-hant/server/setting.html#trace-flags), [`display_errors`](/zh-hant/server/setting.html#display-errors), [`print_backtrace_on_error`](/zh-hant/server/setting.html#print-backtrace-on-error) |
-| 事件驅動 | [`enable_signalfd`](/zh-hant/server/setting.html#enable-signalfd), [`enable_kqueue`](/zh-hant/server/setting.html#enable-kqueue) |
-| DNS | [`dns_server`](/zh-hant/server/setting.html#dns-server), [`dns_edns`](/zh-hant/server/setting.html#dns-edns), [`socket_dns_timeout`](/zh-hant/server/setting.html#socket-dns-timeout) |
-| 套接字 | [`socket_buffer_size`](/zh-hant/server/setting.html#socket-buffer-size), [`socket_connect_timeout`](/zh-hant/server/setting.html#socket-connect-timeout), [`socket_timeout`](/zh-hant/server/setting.html#socket-timeout), [`socket_read_timeout / socket_recv_timeout`](/zh-hant/server/setting.html#socket-read-timeout-socket-recv-timeout), [`socket_write_timeout / socket_send_timeout`](/zh-hant/server/setting.html#socket-write-timeout-socket-send-timeout) |
-| HTTP/2 請求頭 | [`http2_max_headers`](/zh-hant/server/setting.html#http2-max-headers), [`http2_header_table_size`](/zh-hant/server/setting.html#http2-header-table-size), [`http2_max_header_list_size`](/zh-hant/server/setting.html#http2-max-header-list-size) |
-| HTTP/2 流與幀 | [`http2_enable_push`](/zh-hant/server/setting.html#http2-enable-push), [`http2_max_concurrent_streams`](/zh-hant/server/setting.html#http2-max-concurrent-streams), [`http2_init_window_size`](/zh-hant/server/setting.html#http2-init-window-size), [`http2_max_frame_size`](/zh-hant/server/setting.html#http2-max-frame-size) |
-
-> [!NOTE]
-> 通過 `Swoole\Coroutine::set(['socket_timeout' => 2.0])` 同時設置套接字默認讀寫超時，單位為秒。需要不同的超時值時分別使用 `socket_read_timeout` 和 `socket_write_timeout`，不要同時設置 `socket_timeout`。
+<!-- @include: @/includes/zh-hant/settings.md#scheduler-dns-cache-expire -->
 
 **示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'dns_cache_expire' => 30,
+    'dns_cache_capacity' => 500,
+]);
+```
+
+#### 全局套接字與 DNS {#global-options}
+
+<!-- @include: @/includes/zh-hant/settings.md#global-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/zh-hant/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### 日志與調試 {#set-logs}
+
+<!-- @include: @/includes/zh-hant/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### 事件與信號 {#set-events}
+
+<!-- @include: @/includes/zh-hant/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set([
+    'enable_signalfd' => true,
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

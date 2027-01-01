@@ -35,14 +35,40 @@ public function set(array $setting): void
 
 在 `start()` 前調用。多次調用時合並配置，同名鍵以最後一次為準。啟動時，服務器會將配置傳給監聽套接字和已接受連接的 [Socket::setProtocol()](/zh-hant/client/socket.html#setprotocol)。
 
-| 分類 | 配置說明 |
-|:---|:---|
-| 結束符、長度字段、MQTT、FastCGI | [協議與分包](/zh-hant/client/socket.html#packet-options) |
-| `open_ssl`、證書、私鑰與客戶端驗證 | [TLS 配置](/zh-hant/client/socket.html#tls-options) |
+使用 `Connection::recv()` 接收完整的數據包，讀取超時通過 `recv($timeout)` 指定。
 
-使用 `Connection::recv()` 讀取分包後的數據。讀取超時通過 `recv($timeout)` 指定。
+#### 協議與分包 {#set-packet}
+
+按實際協議選擇結束符、長度字段或內置解析器中的一種。
+
+<!-- @include: @/includes/zh-hant/settings.md#packet-tcp-udp -->
 
 **示例**
+
+```php
+<?php
+$server->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'open_ssl' => true,
+    'ssl_cert_file' => __DIR__ . '/server.crt',
+    'ssl_key_file' => __DIR__ . '/server.key',
+]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php

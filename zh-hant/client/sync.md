@@ -120,35 +120,74 @@ public function set(array $settings): bool
 
 在 `connect()` 前調用。多次調用時，同名字符串鍵以最后一次為準。新建連接時才會解析配置，無效配置可能在此時拋出異常。
 
+在構造時傳入 `SWOOLE_SSL` 或在連接後調用 `enableSSL()` 啟用 TLS。
+
+`buffer_high_watermark` 和 `buffer_low_watermark` 僅用於異步客戶端的發送緩沖區事件。
+
 #### 連接與緩沖區 {#sync-connection}
 
-| 配置項 | 說明 | 示例值 |
-|:---|:---|:---|
-| `bind_address` | 綁定本地 IP 地址 | `'127.0.0.1'` |
-| `bind_port` | 綁定本地端口，`0` 表示由系統分配 | `0` |
-| `socket_buffer_size` | 設置套接字緩沖區大小，單位為字節 | `1024 * 1024` |
-| `open_tcp_nodelay` | 啟用 TCP_NODELAY，關閉 Nagle 算法 | `true` |
-
-發送緩沖區的 `buffer_high_watermark` 和 `buffer_low_watermark` 用於[異步客戶端](/zh-hant/client/async.html#set)的水位事件。
-
-#### 協議與分包 {#sync-packets}
-
-| 配置項 | 說明 | 示例值 |
-|:---|:---|:---|
-| `open_eof_check` | 啟用結束符檢查，見[按結束符收包](#按結束符收包) | `true` |
-| `open_eof_split` | 啟用結束符檢測並按 `package_eof` 分包。異步客戶端每包觸發一次 `receive` | `true` |
-| `package_eof` | 指定包結束符 | `"\r\n"` |
-| `open_length_check` | 啟用長度檢查，見[按長度收包](#按長度收包) | `true` |
-| `package_length_type` | 長度字段的格式，`N` 表示網絡字節序的 32 位無符號整數 | `'N'` |
-| `package_length_offset` | 長度字段相對包頭的偏移量，單位為字節 | `0` |
-| `package_body_offset` | 正文相對包頭的偏移量，單位為字節 | `4` |
-| `package_length_func` | 自定義長度解析函數，接收已緩沖的字節串，返回完整包長。返回 `0` 表示還需數據，負數表示格式錯誤 | `$callback` |
-| `package_max_length` | 協議允許的最大包長，單位為字節，包含包頭或結束符 | `1024 * 1024` |
-| `open_mqtt_protocol` | 按 MQTT 報文長度收包 | `true` |
+<!-- @include: @/includes/zh-hant/settings.md#connection-sync -->
 
 **示例**
 
 ```php
+<?php
+$client->set([
+    'open_tcp_nodelay' => true,
+    'socket_buffer_size' => 1048576,
+]);
+```
+
+#### 協議與分包 {#sync-packets}
+
+按實際協議選擇結束符、長度字段或內置解析器中的一種。
+
+<!-- @include: @/includes/zh-hant/settings.md#packet-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+]);
+```
+
+#### 代理配置 {#sync-proxy}
+
+僅支持 TCP。請同時設置代理地址和端口。兩種代理同時配置時優先使用 SOCKS5。
+
+<!-- @include: @/includes/zh-hant/settings.md#proxy-socks5-host -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS 配置 {#sync-tls}
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-sync -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+]);
+```
+
+#### 使用示例 {#set-examples}
+
+```php
+<?php
 $client = new Swoole\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'open_eof_check' => true,
@@ -156,12 +195,6 @@ $client->set([
     'package_max_length' => 8192,
 ]);
 ```
-
-#### 代理配置 {#sync-proxy}
-
-[代理配置](/zh-hant/client/tcp_udp.html#proxy-options)中列出的 SOCKS5 和 HTTP 代理參數也適用於同步客戶端。
-
-**示例**
 
 ```php
 <?php
@@ -173,18 +206,6 @@ $client->set([
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
 ```
-
-#### TLS 配置 {#sync-tls}
-
-構造客戶端時傳入 `SWOOLE_SSL`，或在連接後調用 [enableSSL()](#enablessl)。請提前設置以下選項，具體含義見 [TLS 配置](/zh-hant/client/socket.html#tls-options)。
-
-| 分類 | 配置項 |
-|:---|:---|
-| 協議與加密 | `ssl_protocols`, `ssl_ciphers`, `ssl_compress` |
-| 客戶端證書 | `ssl_cert_file`, `ssl_key_file`, `ssl_passphrase` |
-| 服務端驗證 | `ssl_host_name`, `ssl_verify_peer`, `ssl_allow_self_signed`, `ssl_verify_depth`, `ssl_cafile`, `ssl_capath` |
-
-**示例**
 
 ```php
 <?php

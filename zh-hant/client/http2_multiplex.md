@@ -28,16 +28,107 @@ public function request(Swoole\Http2\Request $request, float $timeout = -1): Swo
 public function set(array $settings): bool
 ```
 
-#### 空閑連接檢測 {#idle-options}
-
-| 配置項 | 說明 | 默認值 |
+| 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `heartbeat_check_interval` | 檢查空閑連接的間隔，單位為秒。非正值使用默認值 | `3` |
-| `heartbeat_idle_time` | 無在途請求時的空閑關閉時間，非正值禁用自動關閉 | `10` 秒 |
+| `$settings` | 客戶端配置數組 | 必填 |
 
-檢查協程啟動后修改這兩項，要到連接關閉并重新建立時生效。
+HTTPS 連接請將構造函數的第三個參數設為 `true`。客戶端自行處理 HTTP 消息邊界，無需配置 TCP 分包。
+
+#### 連接與超時 {#set-connection}
+
+單項超時優先於 `timeout`。未設置時沿用全局套接字配置，下表列出初始值。
+
+<!-- @include: @/includes/zh-hant/settings.md#connection-tcp-udp -->
 
 **示例**
+
+```php
+<?php
+$client->set([
+    'connect_timeout' => 2.0,
+    'read_timeout' => 5.0,
+]);
+```
+
+#### 代理配置 {#set-proxy}
+
+僅支持 TCP。請同時設置代理地址和端口。兩種代理同時配置時優先使用 SOCKS5。
+
+<!-- @include: @/includes/zh-hant/settings.md#proxy-socks5-host -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'socks5_host' => '127.0.0.1',
+    'socks5_port' => 1080,
+]);
+```
+
+#### TLS 配置 {#set-tls}
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-http -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'ssl_verify_peer' => true,
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_host' => true,
+]);
+```
+
+#### 響應緩沖區 {#set-h2}
+
+單位為字節。
+
+<!-- @include: @/includes/zh-hant/settings.md#h2-http2-max-buffered-response-bytes -->
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'http2_max_buffered_response_bytes' => 16777216,
+]);
+```
+
+#### 空閑連接檢測 {#idle-options}
+
+檢查協程啟動後修改這兩項，需要重新連接才會生效。
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `heartbeat_check_interval` | `int` | 檢查空閑連接的間隔，單位為秒。非正值使用默認值 | `3` |
+| `heartbeat_idle_time` | `int` | 無在途請求時的空閑關閉時間，非正值禁用自動關閉 | `10` |
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'heartbeat_check_interval' => 5,
+    'heartbeat_idle_time' => 30,
+]);
+```
+
+#### HTTP/2 全局配置 {#http2-global}
+
+`http2_max_concurrent_streams` 等屬於全局配置，請在創建客戶端前調用 `Swoole\Coroutine::set()`。
+
+<!-- @include: @/includes/zh-hant/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set(['http2_max_concurrent_streams' => 64]);
+```
+
+#### 使用示例 {#set-examples}
 
 ```php
 <?php
