@@ -160,9 +160,12 @@ $server->set([
 
 #### WebSocket {#ws-server}
 
-通過 `upgrade()` 升級連接。服務端發送幀時保持默認的無掩碼行為。
+協程服務器通過 `upgrade()` 升級連接。`websocket_subprotocol` 不會自動協商子協議。請先檢查客戶端提供的協議，再在 `upgrade()` 前通過 `header()` 返回選定的 `Sec-WebSocket-Protocol`。服務端發送幀不使用 `websocket_mask`。
 
-<!-- @include: @/includes/zh-hant/settings.md#ws-websocket-mask -->
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`websocket_compression`](/zh-hant/server/setting.html#websocket-compression) | `bool` | 協商 WebSocket 消息壓縮，需編譯啟用 zlib。 | `false` |
+<!-- @include: @/includes/zh-hant/settings.md#ws-control-frames -->
 
 **示例**
 
@@ -210,6 +213,12 @@ $server->set([
     'ssl_key_file' => __DIR__ . '/server.key',
 ]);
 ```
+
+#### 服務注冊與心跳 {#service-registration}
+
+設置 `service_name` 後，服務器在 `start()` 時注冊服務，在退出監聽循環時停止續約。
+
+<!-- @include: @/includes/zh-hant/settings.md#service-registration -->
 
 #### 使用示例 {#set-examples}
 

@@ -1259,28 +1259,7 @@ $server->set(['name_resolver' => [$resolver]]);
 
 ### 服務注冊與心跳 {#service-registration}
 
-監聽通配地址時請指定可訪問的地址。詳見[服務注冊與心跳](/zh-hant/name_resolver/registration.html)。
-
-| 配置項 | 類型 | 說明 | 默認值 |
-|:---|:---|:---|:---|
-| `service_name` | `string` | 注冊的服務名稱 | 未設置 |
-| `service_resolver` | `object` | 注冊使用的名字解析器，省略時需唯一匹配 | 未設置 |
-| `service_address` | `string` | 客戶端可訪問的服務地址 | 監聽值 |
-| `service_port` | `int` | 注冊的服務端口 | 監聽值 |
-| `service_options` | `array` | 傳給解析器的注冊選項 | `[]` |
-| `service_heartbeat_interval` | `float` | 服務續約間隔（秒） | `5.0` |
-
-**示例**
-
-```php
-<?php
-$server->set([
-    'service_name' => 'orders',
-    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
-    'service_address' => '127.0.0.1',
-    'service_port' => 9501,
-]);
-```
+<!-- @include: @/includes/zh-hant/settings.md#service-registration -->
 
 ### dns_server
 
@@ -2199,6 +2178,15 @@ $http->start();
 
 限制 HTTP/2 請求頭字段數量。該值是字段個數，不能用頭部的字節數代替。可在啟動前通過 `Swoole\Coroutine::set()` 設置。
 
+**示例**
+
+```php
+<?php
+$server->set([
+    'http2_max_headers' => 200,
+]);
+```
+
 ### http2_max_header_list_size
 
 配置 `HTTP/2` 連接中允許接收的最大頭部列表大小的參數。
@@ -2207,7 +2195,7 @@ $http->start();
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_max_header_list_size' => '32K'
 ]);
 ```
@@ -2220,7 +2208,7 @@ $http2->set([
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_header_table_size' => 0x1
 ]);
 ```
@@ -2233,7 +2221,7 @@ $http2->set([
 
 ```php
 <?php
-Swoole\Coroutine::set([
+$server->set([
   'http2_enable_push' => 1
 ]);
 ```
@@ -2246,7 +2234,7 @@ Swoole\Coroutine::set([
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_max_concurrent_streams' => 256
 ]);
 ```
@@ -2259,7 +2247,7 @@ $http2->set([
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_init_window_size' => '256K'
 ]);
 ```
@@ -2272,7 +2260,7 @@ $http2->set([
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_max_frame_size' => '256K'
 ]);
 ```
@@ -2289,12 +2277,12 @@ $http2->set([
 <?php
 use Swoole\Coroutine\CanceledException;
 
-$http2->set([
+$server->set([
     'open_http2_protocol' => true,
     'http2_cancel_on_stream_reset' => true,
 ]);
 
-$http2->on('request', function (Swoole\Http\Request $request, Swoole\Http\Response $response) {
+$server->on('request', function (Swoole\Http\Request $request, Swoole\Http\Response $response) {
     try {
         Swoole\Coroutine::sleep(10); // 模擬耗時操作
         $response->end('done');
@@ -2376,12 +2364,12 @@ $server->set([
 > [!NOTE]
 > **說明**
 >
-> - 設置後握手響應的 HTTP 頭會增加 `Sec-WebSocket-Protocol: {$websocket_subprotocol}`。具體使用方法請參考 `WebSocket` 協議相關 `RFC` 文檔。
+> - 只有客戶端在 `Sec-WebSocket-Protocol` 請求頭中提供了所配置的子協議，異步服務器才會在握手響應中返回該協議。
 > - `WebSocket` 只提供了一個"全雙工通信的管道"，但不管管道里傳輸的數據長什麼樣（是 JSON、是 XML、還是自定義二進制格式）。`Subprotocol` 就是告訴對方："我發的消息是按某某協議組織的，你能理解嗎？"。
 
 ### websocket_mask
 
-控制 `WebSocket` 發送幀的掩碼。客戶端默認啟用，服務端默認關閉。端口與協程服務器共用此配置的解析邏輯，服務端發送的幀應保持無掩碼。
+`websocket_mask` 控制協程 WebSocket 客戶端發送幀時是否使用掩碼，默認值為 `true`。服務端不會使用此項為發送幀添加掩碼。
 
 **示例**
 

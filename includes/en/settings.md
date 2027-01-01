@@ -130,16 +130,11 @@
 | [`http_index_files`](/en/server/setting.html#http-index-files) | `array` | Index filenames in lookup order | `[]` |
 <!-- #endregion static-enable-static-handler -->
 
-<!-- #region ws-websocket-mask -->
-| Option | Type | Description | Default |
-|:---|:---|:---|:---|
-| [`websocket_mask`](/en/server/setting.html#websocket-mask) | `bool` | Mask outgoing frames. Leave disabled on servers | `false` |
-| [`websocket_compression`](/en/server/setting.html#websocket-compression) | `bool` | Negotiate WebSocket compression. Requires zlib. | `false` |
-| [`websocket_subprotocol`](/en/server/setting.html#websocket-subprotocol) | `string` | Subprotocol negotiated during the handshake | Unset |
+<!-- #region ws-control-frames -->
 | [`open_websocket_ping_frame`](/en/server/setting.html#open-websocket-ping-frame) | `bool` | Deliver Ping frames to the application | `false` |
 | [`open_websocket_pong_frame`](/en/server/setting.html#open-websocket-pong-frame) | `bool` | Deliver Pong frames to the application | `false` |
 | [`open_websocket_close_frame`](/en/server/setting.html#open-websocket-close-frame) | `bool` | Deliver Close frames to the application | `false` |
-<!-- #endregion ws-websocket-mask -->
+<!-- #endregion ws-control-frames -->
 
 <!-- #region global-dns-server -->
 | [`dns_server`](/en/server/setting.html#dns-server) | `string` | DNS server address | System default |
@@ -453,3 +448,30 @@
 <!-- @include: @/includes/en/settings.md#tls-ssl-ecdh-curve -->
 <!-- @include: @/includes/en/settings.md#tls-ssl-compress-http -->
 <!-- #endregion tls-socket -->
+
+<!-- #region service-registration -->
+For wildcard listeners, specify a reachable address. See [Service registration and heartbeats](/en/name_resolver/registration.html).
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `service_name` | `string` | Nonempty service name. Enables registration when set | Unset |
+| `service_resolver` | `Swoole\NameResolver` | Resolver to use. If omitted, exactly one entry in `name_resolver` must match | Unset |
+| `name_resolver` | `array` | Candidate resolvers when `service_resolver` is omitted | Coroutine settings |
+| `service_address` | `string` | Client-accessible address | Listener value |
+| `service_port` | `int` | Advertised port from `1` to `65535` | Listening port |
+| `service_options` | `array` | Registration options passed to the resolver | `[]` |
+| `service_heartbeat_interval` | `float` | Renewal interval in seconds, greater than `0` and at most `86400` | `5.0` |
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+    'service_heartbeat_interval' => 5.0,
+]);
+```
+<!-- #endregion service-registration -->

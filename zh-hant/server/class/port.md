@@ -183,7 +183,10 @@ $port->set([
 
 #### WebSocket {#set-ws}
 
-<!-- @include: @/includes/zh-hant/settings.md#ws-websocket-mask -->
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| [`websocket_subprotocol`](/zh-hant/server/setting.html#websocket-subprotocol) | `string` | 握手時協商的子協議 | 未設置 |
+<!-- @include: @/includes/zh-hant/settings.md#ws-control-frames -->
 
 **示例**
 

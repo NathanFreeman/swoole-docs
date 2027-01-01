@@ -130,16 +130,11 @@
 | [`http_index_files`](/zh/server/setting.html#http-index-files) | `array` | 按顺序查找的目录首页文件名 | `[]` |
 <!-- #endregion static-enable-static-handler -->
 
-<!-- #region ws-websocket-mask -->
-| 配置项 | 类型 | 说明 | 默认值 |
-|:---|:---|:---|:---|
-| [`websocket_mask`](/zh/server/setting.html#websocket-mask) | `bool` | 发送帧时添加掩码，服务端应保持关闭 | `false` |
-| [`websocket_compression`](/zh/server/setting.html#websocket-compression) | `bool` | 协商 WebSocket 消息压缩，需编译启用 zlib。 | `false` |
-| [`websocket_subprotocol`](/zh/server/setting.html#websocket-subprotocol) | `string` | 握手时协商的子协议 | 未设置 |
+<!-- #region ws-control-frames -->
 | [`open_websocket_ping_frame`](/zh/server/setting.html#open-websocket-ping-frame) | `bool` | 将 Ping 帧交给应用处理 | `false` |
 | [`open_websocket_pong_frame`](/zh/server/setting.html#open-websocket-pong-frame) | `bool` | 将 Pong 帧交给应用处理 | `false` |
 | [`open_websocket_close_frame`](/zh/server/setting.html#open-websocket-close-frame) | `bool` | 将 Close 帧交给应用处理 | `false` |
-<!-- #endregion ws-websocket-mask -->
+<!-- #endregion ws-control-frames -->
 
 <!-- #region global-dns-server -->
 | [`dns_server`](/zh/server/setting.html#dns-server) | `string` | DNS 服务器地址 | 系统默认 |
@@ -453,3 +448,30 @@
 <!-- @include: @/includes/zh/settings.md#tls-ssl-ecdh-curve -->
 <!-- @include: @/includes/zh/settings.md#tls-ssl-compress-http -->
 <!-- #endregion tls-socket -->
+
+<!-- #region service-registration -->
+监听通配地址时请指定可访问的地址。详见[服务注册与心跳](/zh/name_resolver/registration.html)。
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `service_name` | `string` | 非空服务名，设置后启用注册 | 未设置 |
+| `service_resolver` | `Swoole\NameResolver` | 注册使用的解析器。省略时 `name_resolver` 中必须恰好有一个匹配项 | 未设置 |
+| `name_resolver` | `array` | 未指定 `service_resolver` 时用于匹配服务名的解析器列表 | 协程配置 |
+| `service_address` | `string` | 客户端可访问的服务地址 | 监听值 |
+| `service_port` | `int` | 注册端口，范围为 `1` 至 `65535` | 监听端口 |
+| `service_options` | `array` | 传给解析器的注册选项 | `[]` |
+| `service_heartbeat_interval` | `float` | 续约间隔（秒），大于 `0` 且不超过 `86400` | `5.0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+    'service_heartbeat_interval' => 5.0,
+]);
+```
+<!-- #endregion service-registration -->

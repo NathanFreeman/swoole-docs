@@ -325,12 +325,13 @@ $client->set([
 
 #### WebSocket {#ws-options}
 
+Send `Sec-WebSocket-Protocol` with `setHeaders()` during the client handshake. Setting `websocket_subprotocol` alone does not send this header.
+
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
 | `package_max_length` | `int` | Receive limit in bytes for WebSocket frames. Does not limit regular HTTP response bodies | `2097152` |
 | `websocket_mask` | `bool` | Mask outgoing frames. Defaults to `true` on clients. | `true` |
 | `websocket_compression` | `bool` | Negotiate WebSocket compression. Requires zlib. | `false` |
-| `websocket_subprotocol` | `string` | The shared parser accepts this key. Send `Sec-WebSocket-Protocol` explicitly with `setHeaders()` for the client handshake. | Unset |
 | `open_websocket_ping_frame` | `bool` | Deliver Ping frames to `recv()` so the application can reply with Pong. | `false` |
 | `open_websocket_pong_frame` | `bool` | Deliver Pong frames to `recv()`. | `false` |
 | `open_websocket_close_frame` | `bool` | Deliver Close frames to `recv()` so the application can inspect the close code and reason. | `false` |

@@ -183,7 +183,10 @@ $port->set([
 
 #### WebSocket {#set-ws}
 
-<!-- @include: @/includes/en/settings.md#ws-websocket-mask -->
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| [`websocket_subprotocol`](/en/server/setting.html#websocket-subprotocol) | `string` | Subprotocol negotiated during the handshake | Unset |
+<!-- @include: @/includes/en/settings.md#ws-control-frames -->
 
 **Example**
 

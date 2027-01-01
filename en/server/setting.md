@@ -1259,28 +1259,7 @@ $server->set(['name_resolver' => [$resolver]]);
 
 ### Service registration and heartbeats {#service-registration}
 
-For wildcard listeners, specify a reachable address. See [Service registration and heartbeats](/en/name_resolver/registration.html).
-
-| Option | Type | Description | Default |
-|:---|:---|:---|:---|
-| `service_name` | `string` | Service name to register | Unset |
-| `service_resolver` | `object` | Resolver for registration, requires a unique match if omitted | Unset |
-| `service_address` | `string` | Client-accessible address | Listener value |
-| `service_port` | `int` | Advertised service port | Listener value |
-| `service_options` | `array` | Registration options passed to the resolver | `[]` |
-| `service_heartbeat_interval` | `float` | Seconds between registration renewals | `5.0` |
-
-**Example**
-
-```php
-<?php
-$server->set([
-    'service_name' => 'orders',
-    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
-    'service_address' => '127.0.0.1',
-    'service_port' => 9501,
-]);
-```
+<!-- @include: @/includes/en/settings.md#service-registration -->
 
 ### dns_server
 
@@ -2197,6 +2176,15 @@ $http->start();
 
 Limit the number of HTTP/2 header fields. This is a field count, not a byte limit. Set it before startup with `Swoole\Coroutine::set()`.
 
+**Example**
+
+```php
+<?php
+$server->set([
+    'http2_max_headers' => 200,
+]);
+```
+
 ### http2_max_header_list_size
 
 Configures the maximum header list size the `HTTP/2` connection is allowed to receive.
@@ -2205,7 +2193,7 @@ Configures the maximum header list size the `HTTP/2` connection is allowed to re
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_max_header_list_size' => '32K'
 ]);
 ```
@@ -2218,7 +2206,7 @@ Sets the maximum size of the `HPACK` compression dynamic table in the `HTTP/2` s
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_header_table_size' => 0x1
 ]);
 ```
@@ -2231,7 +2219,7 @@ The switch controlling whether the `HTTP/2` server enables `Server Push`.
 
 ```php
 <?php
-Swoole\Coroutine::set([
+$server->set([
   'http2_enable_push' => 1
 ]);
 ```
@@ -2244,7 +2232,7 @@ Limits the maximum number of simultaneously active streams (`Stream`) on a singl
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_max_concurrent_streams' => 256
 ]);
 ```
@@ -2257,7 +2245,7 @@ Configures the initial window size for `HTTP/2` server flow control.
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_init_window_size' => '256K'
 ]);
 ```
@@ -2270,7 +2258,7 @@ Configures the maximum payload (`Payload`) size of a single frame (`Frame`) in t
 
 ```php
 <?php
-$http2->set([
+$server->set([
   'http2_max_frame_size' => '256K'
 ]);
 ```
@@ -2287,12 +2275,12 @@ When enabled, each `HTTP/2` request callback runs in its own coroutine. When the
 <?php
 use Swoole\Coroutine\CanceledException;
 
-$http2->set([
+$server->set([
     'open_http2_protocol' => true,
     'http2_cancel_on_stream_reset' => true,
 ]);
 
-$http2->on('request', function (Swoole\Http\Request $request, Swoole\Http\Response $response) {
+$server->on('request', function (Swoole\Http\Request $request, Swoole\Http\Response $response) {
     try {
         Swoole\Coroutine::sleep(10); // Simulate a time-consuming operation
         $response->end('done');
@@ -2374,12 +2362,12 @@ $server->set([
 > [!NOTE]
 > **Description**
 >
-> - Once set, the handshake response gains the HTTP header `Sec-WebSocket-Protocol: {$websocket_subprotocol}`. For usage details, refer to the `WebSocket` protocol `RFC` documents.
+> - The asynchronous server selects the configured subprotocol only if the client offered it in the `Sec-WebSocket-Protocol` request header.
 > - `WebSocket` only provides a "full-duplex communication pipe" and does not care what the data inside looks like (JSON, XML, or a custom binary format). The `Subprotocol` tells the other side: "my messages are organized according to a certain protocol — can you understand them?".
 
 ### websocket_mask
 
-Controls WebSocket frame masking. The default is enabled on clients and disabled on servers. Ports and coroutine servers share the option parser. Keep outgoing server frames unmasked.
+`websocket_mask` controls masking of outgoing frames on the coroutine WebSocket client. It defaults to `true`. Servers do not use this option to mask outgoing frames.
 
 **Example**
 

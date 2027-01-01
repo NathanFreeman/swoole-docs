@@ -183,7 +183,10 @@ $port->set([
 
 #### WebSocket {#set-ws}
 
-<!-- @include: @/includes/zh/settings.md#ws-websocket-mask -->
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`websocket_subprotocol`](/zh/server/setting.html#websocket-subprotocol) | `string` | 握手时协商的子协议 | 未设置 |
+<!-- @include: @/includes/zh/settings.md#ws-control-frames -->
 
 **示例**
 

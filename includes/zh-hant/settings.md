@@ -130,16 +130,11 @@
 | [`http_index_files`](/zh-hant/server/setting.html#http-index-files) | `array` | 按順序查找的目錄首頁文件名 | `[]` |
 <!-- #endregion static-enable-static-handler -->
 
-<!-- #region ws-websocket-mask -->
-| 配置項 | 類型 | 說明 | 默認值 |
-|:---|:---|:---|:---|
-| [`websocket_mask`](/zh-hant/server/setting.html#websocket-mask) | `bool` | 發送幀時添加掩碼，服務端應保持關閉 | `false` |
-| [`websocket_compression`](/zh-hant/server/setting.html#websocket-compression) | `bool` | 協商 WebSocket 消息壓縮，需編譯啟用 zlib。 | `false` |
-| [`websocket_subprotocol`](/zh-hant/server/setting.html#websocket-subprotocol) | `string` | 握手時協商的子協議 | 未設置 |
+<!-- #region ws-control-frames -->
 | [`open_websocket_ping_frame`](/zh-hant/server/setting.html#open-websocket-ping-frame) | `bool` | 將 Ping 幀交給應用處理 | `false` |
 | [`open_websocket_pong_frame`](/zh-hant/server/setting.html#open-websocket-pong-frame) | `bool` | 將 Pong 幀交給應用處理 | `false` |
 | [`open_websocket_close_frame`](/zh-hant/server/setting.html#open-websocket-close-frame) | `bool` | 將 Close 幀交給應用處理 | `false` |
-<!-- #endregion ws-websocket-mask -->
+<!-- #endregion ws-control-frames -->
 
 <!-- #region global-dns-server -->
 | [`dns_server`](/zh-hant/server/setting.html#dns-server) | `string` | DNS 服務器地址 | 系統默認 |
@@ -453,3 +448,30 @@
 <!-- @include: @/includes/zh-hant/settings.md#tls-ssl-ecdh-curve -->
 <!-- @include: @/includes/zh-hant/settings.md#tls-ssl-compress-http -->
 <!-- #endregion tls-socket -->
+
+<!-- #region service-registration -->
+監聽通配地址時請指定可訪問的地址。詳見[服務注冊與心跳](/zh-hant/name_resolver/registration.html)。
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `service_name` | `string` | 非空服務名，設置後啟用注冊 | 未設置 |
+| `service_resolver` | `Swoole\NameResolver` | 注冊使用的解析器。省略時 `name_resolver` 中必須恰好有一個匹配項 | 未設置 |
+| `name_resolver` | `array` | 未指定 `service_resolver` 時用於匹配服務名的解析器列表 | 協程配置 |
+| `service_address` | `string` | 客戶端可訪問的服務地址 | 監聽值 |
+| `service_port` | `int` | 注冊端口，范圍為 `1` 至 `65535` | 監聽端口 |
+| `service_options` | `array` | 傳給解析器的注冊選項 | `[]` |
+| `service_heartbeat_interval` | `float` | 續約間隔（秒），大於 `0` 且不超過 `86400` | `5.0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+    'service_heartbeat_interval' => 5.0,
+]);
+```
+<!-- #endregion service-registration -->

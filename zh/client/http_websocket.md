@@ -325,12 +325,13 @@ $client->set([
 
 #### WebSocket {#ws-options}
 
+客户端握手时通过 `setHeaders()` 发送 `Sec-WebSocket-Protocol`。仅设置 `websocket_subprotocol` 不会发送该请求头。
+
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
 | `package_max_length` | `int` | 接收 WebSocket 帧的长度上限（字节），不限制普通 HTTP 响应体 | `2097152` |
 | `websocket_mask` | `bool` | 发送帧时使用掩码，客户端默认 `true`。 | `true` |
 | `websocket_compression` | `bool` | 协商 WebSocket 消息压缩，需编译启用 zlib。 | `false` |
-| `websocket_subprotocol` | `string` | 共用解析器接收此键。客户端发起握手时请通过 `setHeaders()` 显式发送 `Sec-WebSocket-Protocol`。 | 未设置 |
 | `open_websocket_ping_frame` | `bool` | 将 Ping 帧交给 `recv()`，由应用回复 Pong。 | `false` |
 | `open_websocket_pong_frame` | `bool` | 将 Pong 帧交给 `recv()`。 | `false` |
 | `open_websocket_close_frame` | `bool` | 将 Close 帧交给 `recv()`，便于读取关闭码和原因。 | `false` |

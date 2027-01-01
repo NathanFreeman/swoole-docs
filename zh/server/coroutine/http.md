@@ -160,9 +160,12 @@ $server->set([
 
 #### WebSocket {#ws-server}
 
-通过 `upgrade()` 升级连接。服务端发送帧时保持默认的无掩码行为。
+协程服务器通过 `upgrade()` 升级连接。`websocket_subprotocol` 不会自动协商子协议。请先检查客户端提供的协议，再在 `upgrade()` 前通过 `header()` 返回选定的 `Sec-WebSocket-Protocol`。服务端发送帧不使用 `websocket_mask`。
 
-<!-- @include: @/includes/zh/settings.md#ws-websocket-mask -->
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`websocket_compression`](/zh/server/setting.html#websocket-compression) | `bool` | 协商 WebSocket 消息压缩，需编译启用 zlib。 | `false` |
+<!-- @include: @/includes/zh/settings.md#ws-control-frames -->
 
 **示例**
 
@@ -210,6 +213,12 @@ $server->set([
     'ssl_key_file' => __DIR__ . '/server.key',
 ]);
 ```
+
+#### 服务注册与心跳 {#service-registration}
+
+设置 `service_name` 后，服务器在 `start()` 时注册服务，在退出监听循环时停止续约。
+
+<!-- @include: @/includes/zh/settings.md#service-registration -->
 
 #### 使用示例 {#set-examples}
 

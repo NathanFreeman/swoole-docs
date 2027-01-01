@@ -160,9 +160,12 @@ $server->set([
 
 #### WebSocket {#ws-server}
 
-Upgrade the connection with `upgrade()`. Leave outgoing server frames unmasked.
+The coroutine server upgrades connections with `upgrade()`. It does not negotiate `websocket_subprotocol` automatically. Check the protocols offered by the client and use `header()` to set the selected `Sec-WebSocket-Protocol` before `upgrade()`. Server frames do not use `websocket_mask`.
 
-<!-- @include: @/includes/en/settings.md#ws-websocket-mask -->
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| [`websocket_compression`](/en/server/setting.html#websocket-compression) | `bool` | Negotiate WebSocket compression. Requires zlib. | `false` |
+<!-- @include: @/includes/en/settings.md#ws-control-frames -->
 
 **Example**
 
@@ -210,6 +213,12 @@ $server->set([
     'ssl_key_file' => __DIR__ . '/server.key',
 ]);
 ```
+
+#### Service registration and heartbeats {#service-registration}
+
+With `service_name` set, the server registers the service in `start()` and stops renewal when the accept loop exits.
+
+<!-- @include: @/includes/en/settings.md#service-registration -->
 
 #### Usage examples {#set-examples}
 
