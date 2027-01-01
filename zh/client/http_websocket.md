@@ -250,7 +250,7 @@ public function set(array $settings): bool
 
 **返回值**：操作成功返回 `true`，操作失败返回 `false`。
 
-HTTPS 连接请将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需配置 TCP 分包。
+使用 HTTPS 时，将构造函数的第三个参数设为 `true`。
 
 #### 连接与超时 {#http-connection}
 
@@ -286,7 +286,7 @@ $client->set([
 
 #### TLS 配置 {#set-tls}
 
-`ssl_client_cert_file` 用于服务端验证客户端。客户端需要提供自己的证书时，请设置 `ssl_cert_file` 和 `ssl_key_file`。
+使用客户端证书时，请同时设置 `ssl_cert_file` 和 `ssl_key_file`。
 
 <!-- @include: @/includes/zh/settings.md#tls-http -->
 
@@ -325,8 +325,6 @@ $client->set([
 
 #### WebSocket {#ws-options}
 
-客户端握手时通过 `setHeaders()` 发送 `Sec-WebSocket-Protocol`。仅设置 `websocket_subprotocol` 不会发送该请求头。
-
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
 | `package_max_length` | `int` | 接收 WebSocket 帧的长度上限（字节），不限制普通 HTTP 响应体 | `2097152` |
@@ -341,6 +339,7 @@ $client->set([
 ```php
 <?php
 $client->set([
+    'websocket_mask' => true,
     'open_websocket_close_frame' => true,
     'package_max_length' => 4 * 1024 * 1024,
 ]);
@@ -370,7 +369,6 @@ Swoole\Coroutine\run(function () {
 Swoole\Coroutine\run(function () {
     $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
     $client->set(['open_websocket_close_frame' => true]);
-    $client->setHeaders(['Sec-WebSocket-Protocol' => 'chat']);
     if ($client->upgrade('/chat')) {
         var_dump($client->recv(3.0));
     }

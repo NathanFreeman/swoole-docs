@@ -55,7 +55,7 @@ $server->set([
 
 #### TLS settings {#set-tls}
 
-`ssl_host_name` and `ssl_verify_host` are client hostname checks. Use `ssl_verify_peer` and `ssl_client_cert_file` for server-side client certificate verification.
+Use `ssl_verify_peer` and `ssl_client_cert_file` to verify client certificates.
 
 <!-- @include: @/includes/en/settings.md#tls-coroutine-server -->
 

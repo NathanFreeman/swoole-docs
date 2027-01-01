@@ -120,8 +120,6 @@ public function set(array $settings): bool
 
 **Return value** Returns `true` on success or `false` on failure.
 
-Use port settings for the listener, protocols and encryption. Configure workers, tasks and logging through [Server::set()](/en/server/methods.html#set).
-
 #### Listening and connections {#port-network}
 
 <!-- @include: @/includes/en/settings.md#network-backlog -->

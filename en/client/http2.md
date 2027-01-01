@@ -124,7 +124,7 @@ public function set(array $settings): bool
 
 **Return value**: Returns `true` on success and `false` on failure.
 
-Set the third constructor argument to `true` for HTTPS. The client handles HTTP message boundaries without custom TCP framing.
+Set the third constructor argument to `true` for HTTPS.
 
 #### Connections and timeouts {#http2-connection}
 
@@ -160,7 +160,7 @@ $client->set([
 
 #### TLS settings {#set-tls}
 
-`ssl_client_cert_file` is for server-side verification. To present a client certificate, set `ssl_cert_file` and `ssl_key_file`.
+To present a client certificate, set both `ssl_cert_file` and `ssl_key_file`.
 
 <!-- @include: @/includes/en/settings.md#tls-http -->
 
@@ -188,19 +188,6 @@ Sizes are in bytes.
 $client->set([
     'http2_max_buffered_response_bytes' => 16777216,
 ]);
-```
-
-#### Global HTTP/2 settings {#http2-global}
-
-Options such as `http2_max_concurrent_streams` are global. Call `Swoole\Coroutine::set()` before creating the client.
-
-<!-- @include: @/includes/en/settings.md#http2-coroutine-api -->
-
-**Example**
-
-```php
-<?php
-Swoole\Coroutine::set(['http2_max_concurrent_streams' => 64]);
 ```
 
 #### Usage examples {#set-examples}

@@ -108,11 +108,9 @@ public function set(array $settings): bool
 
 **返回值**：配置合並成功返回 `true`。在 `start()` 時應用配置，部分無效參數會在啟動時拋出 `Swoole\Exception`。
 
-啟動前可以多次調用 `set()`，同名配置以最後一次為準。協程服務器沒有 `worker_num` 或 `task_worker_num` 等進程管理選項。
+在 `start()` 前可以多次調用 `set()`，同名配置以最後一次為準。
 
 #### 請求解析與上傳 {#http-parsing}
-
-協程 HTTP 服務器不讀取 `upload_max_filesize`。
 
 | 配置項 | 類型 | 說明 | 默認值 |
 |:---|:---|:---|:---|
@@ -160,8 +158,6 @@ $server->set([
 
 #### WebSocket {#ws-server}
 
-協程服務器通過 `upgrade()` 升級連接。`websocket_subprotocol` 不會自動協商子協議。請先檢查客戶端提供的協議，再在 `upgrade()` 前通過 `header()` 返回選定的 `Sec-WebSocket-Protocol`。服務端發送幀不使用 `websocket_mask`。
-
 | 配置項 | 類型 | 說明 | 默認值 |
 |:---|:---|:---|:---|
 | [`websocket_compression`](/zh-hant/server/setting.html#websocket-compression) | `bool` | 協商 WebSocket 消息壓縮，需編譯啟用 zlib。 | `false` |
@@ -178,13 +174,10 @@ $server->set([
 
 #### 套接字 {#http-socket}
 
-監聽地址和端口由構造函數指定。服務器自行解析 HTTP 消息，客戶端代理、連接超時和自定義分包設置不適用於監聽端口。
-
 | 配置項 | 類型 | 說明 | 默認值 |
 |:---|:---|:---|:---|
 <!-- @include: @/includes/zh-hant/settings.md#connection-timeout -->
 <!-- @include: @/includes/zh-hant/settings.md#connection-socket-buffer-size -->
-| `open_tcp_nodelay` | `bool` | 設置監聽套接字的 TCP_NODELAY，新連接初始化時會啟用此選項 | `true` |
 | `package_max_length` | `int` | HTTP/1 請求頭與請求體的總長度上限，也用於限制 HTTP/2 請求體（字節） | `2097152` |
 | `open_http2_protocol` | `bool` | 啟用 TLS 時設置 HTTP/2 協商標志。明文連接通過 HTTP/2 前言識別 | `false` |
 
@@ -199,7 +192,7 @@ $server->set([
 
 #### TLS 配置 {#set-tls}
 
-`ssl_host_name` 和 `ssl_verify_host` 用於客戶端校驗服務器主機名。服務端驗證客戶端證書時使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
+服務端驗證客戶端證書時使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
 
 <!-- @include: @/includes/zh-hant/settings.md#tls-coroutine-server -->
 

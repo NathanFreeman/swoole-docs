@@ -289,13 +289,10 @@ $pool->set([
 | 配置項 | 類型 | 說明 | 默認值 |
 |:---|:---|:---|:---|
 | `enable_message_bus` | `bool` | 啓用消息總線。爲 `true` 時底層將大數據切分爲小塊逐塊發送 | `false` |
-| `max_package_size` | `int` | 進程可接收的最大數據量，單位爲字節 | `2 * 1024 * 1024` |
+| `max_package_size` | `int` | 關閉消息總線時，設置 `SWOOLE_IPC_SOCKET` 或 `SWOOLE_IPC_UNIXSOCK` 模式下單次接收的最大字節數 | `2 * 1024 * 1024` |
 
-- `enable_message_bus` 爲 `true` 時 `max_package_size` 無效，底層拆分發送、合併接收。
-- `SWOOLE_IPC_MSGQUEUE` 模式下 `max_package_size` 無效，底層單次最多接收 `65536`。
 - `SWOOLE_IPC_SOCKET` 模式下 `enable_message_bus` 爲 `false` 時，數據量超過 `max_package_size` 會直接中斷連接。
 - `SWOOLE_IPC_UNIXSOCK` 模式下 `enable_message_bus` 爲 `false` 時，超過 `max_package_size` 的數據被截斷。
-- 協程模式下 `enable_message_bus` 爲 `true` 時 `max_package_size` 同樣無效，底層負責拆分（發送）與合併（接收）；爲 `false` 時按 `max_package_size` 限制接收量。
 
 > [!WARNING]
 > Swoole 版本 >= `v4.4.4` 可用
@@ -312,12 +309,11 @@ $pool = new Process\Pool(2, SWOOLE_IPC_UNIXSOCK);
 $pool->set([
     'enable_coroutine' => false,
     'enable_message_bus' => true,
-    'max_package_size' => 2 * 1024,
 ]);
 
 $pool->on('WorkerStart', function (Process\Pool $pool, int $workerId) {
     if ($workerId == 0) {
-        // 開啓消息總線後，6000 字節被拆分發送、合併接收，不會截斷爲 2048
+        // 消息總線負責拆分和重組消息
         $pool->sendMessage(str_repeat('a', 6000), 1);
     }
 });
@@ -332,7 +328,7 @@ $pool->start();
 
 #### 共用運行時配置 {#pool-runtime}
 
-以下配置也會影響當前進程的運行環境。`dns_cache_expire`、`dns_cache_capacity` 和 `exit_condition` 僅由 `Coroutine::set()` 或 `Scheduler::set()` 讀取。
+以下配置也會影響當前進程的運行環境。
 
 #### 協程調度 {#set-coro}
 

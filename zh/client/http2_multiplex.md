@@ -32,7 +32,7 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 客户端配置数组 | 必填 |
 
-HTTPS 连接请将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需配置 TCP 分包。
+使用 HTTPS 时，将构造函数的第三个参数设为 `true`。
 
 #### 连接与超时 {#set-connection}
 
@@ -68,7 +68,7 @@ $client->set([
 
 #### TLS 配置 {#set-tls}
 
-`ssl_client_cert_file` 用于服务端验证客户端。客户端需要提供自己的证书时，请设置 `ssl_cert_file` 和 `ssl_key_file`。
+使用客户端证书时，请同时设置 `ssl_cert_file` 和 `ssl_key_file`。
 
 <!-- @include: @/includes/zh/settings.md#tls-http -->
 
@@ -117,19 +117,6 @@ $client->set([
     'heartbeat_check_interval' => 5,
     'heartbeat_idle_time' => 30,
 ]);
-```
-
-#### HTTP/2 全局配置 {#http2-global}
-
-`http2_max_concurrent_streams` 等属于全局配置，请在创建客户端前调用 `Swoole\Coroutine::set()`。
-
-<!-- @include: @/includes/zh/settings.md#http2-coroutine-api -->
-
-**示例**
-
-```php
-<?php
-Swoole\Coroutine::set(['http2_max_concurrent_streams' => 64]);
 ```
 
 #### 使用示例 {#set-examples}

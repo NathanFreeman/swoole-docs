@@ -2367,24 +2367,6 @@ $server->set([
 > - 只有客户端在 `Sec-WebSocket-Protocol` 请求头中提供了所配置的子协议，异步服务器才会在握手响应中返回该协议。
 > - `WebSocket` 只提供了一个"全双工通信的管道"，但不管管道里传输的数据长什么样（是 JSON、是 XML、还是自定义二进制格式）。`Subprotocol` 就是告诉对方："我发的消息是按某某协议组织的，你能理解吗？"。
 
-### websocket_mask
-
-`websocket_mask` 控制协程 WebSocket 客户端发送帧时是否使用掩码，默认值为 `true`。服务端不会使用此项为发送帧添加掩码。
-
-**示例**
-
-```php
-<?php
-Swoole\Coroutine\run(function () {
-    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
-    $client->set(['websocket_mask' => true]);
-    if ($client->upgrade('/')) {
-        $client->push('hello');
-    }
-    $client->close();
-});
-```
-
 ### websocket_compression
 
 是否启用 `WebSocket` 帧数据的压缩功能。启用后，仍需配合 `SWOOLE_WEBSOCKET_FLAG_COMPRESS` 标志位，对具体的帧单独进行压缩。

@@ -521,7 +521,6 @@ swoole_async_set([
 |:---|:---|:---|:---|
 | `dns_cache_refresh_time` | `float` | DNS 緩存刷新間隔（秒） | `60` |
 | `dns_lookup_random` | `bool` | DNS 解析存在多個結果時隨機返回其中一個 | `false` |
-| `use_async_resolver` | `bool` | 使用異步 DNS 解析器 | `false` |
 
 **示例**
 

@@ -521,7 +521,6 @@ swoole_async_set([
 |:---|:---|:---|:---|
 | `dns_cache_refresh_time` | `float` | DNS cache refresh interval in seconds | `60` |
 | `dns_lookup_random` | `bool` | Returns a random result when DNS resolution yields multiple results | `false` |
-| `use_async_resolver` | `bool` | Uses the async DNS resolver | `false` |
 
 **Example**
 

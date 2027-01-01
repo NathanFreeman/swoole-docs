@@ -108,11 +108,9 @@ public function set(array $settings): bool
 
 **返回值**：配置合并成功返回 `true`。在 `start()` 时应用配置，部分无效参数会在启动时抛出 `Swoole\Exception`。
 
-启动前可以多次调用 `set()`，同名配置以最后一次为准。协程服务器没有 `worker_num` 或 `task_worker_num` 等进程管理选项。
+在 `start()` 前可以多次调用 `set()`，同名配置以最后一次为准。
 
 #### 请求解析与上传 {#http-parsing}
-
-协程 HTTP 服务器不读取 `upload_max_filesize`。
 
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
@@ -160,8 +158,6 @@ $server->set([
 
 #### WebSocket {#ws-server}
 
-协程服务器通过 `upgrade()` 升级连接。`websocket_subprotocol` 不会自动协商子协议。请先检查客户端提供的协议，再在 `upgrade()` 前通过 `header()` 返回选定的 `Sec-WebSocket-Protocol`。服务端发送帧不使用 `websocket_mask`。
-
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
 | [`websocket_compression`](/zh/server/setting.html#websocket-compression) | `bool` | 协商 WebSocket 消息压缩，需编译启用 zlib。 | `false` |
@@ -178,13 +174,10 @@ $server->set([
 
 #### 套接字 {#http-socket}
 
-监听地址和端口由构造函数指定。服务器自行解析 HTTP 消息，客户端代理、连接超时和自定义分包设置不适用于监听端口。
-
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
 <!-- @include: @/includes/zh/settings.md#connection-timeout -->
 <!-- @include: @/includes/zh/settings.md#connection-socket-buffer-size -->
-| `open_tcp_nodelay` | `bool` | 设置监听套接字的 TCP_NODELAY，新连接初始化时会启用此选项 | `true` |
 | `package_max_length` | `int` | HTTP/1 请求头与请求体的总长度上限，也用于限制 HTTP/2 请求体（字节） | `2097152` |
 | `open_http2_protocol` | `bool` | 启用 TLS 时设置 HTTP/2 协商标志。明文连接通过 HTTP/2 前言识别 | `false` |
 
@@ -199,7 +192,7 @@ $server->set([
 
 #### TLS 配置 {#set-tls}
 
-`ssl_host_name` 和 `ssl_verify_host` 用于客户端校验服务器主机名。服务端验证客户端证书时使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
+服务端验证客户端证书时使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
 
 <!-- @include: @/includes/zh/settings.md#tls-coroutine-server -->
 

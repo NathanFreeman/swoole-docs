@@ -120,8 +120,6 @@ public function set(array $settings): bool
 
 **返回值**：成功返回 `true`，失败返回 `false`。
 
-端口只接收与监听、协议和加密相关的配置。进程数、任务和日志等选项请用 [Server::set()](/zh/server/methods.html#set) 设置。
-
 #### 监听与连接 {#port-network}
 
 <!-- @include: @/includes/zh/settings.md#network-backlog -->

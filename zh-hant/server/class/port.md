@@ -120,8 +120,6 @@ public function set(array $settings): bool
 
 **返回值**：成功返回 `true`，失敗返回 `false`。
 
-端口只接收與監聽、協議和加密相關的配置。進程數、任務和日志等選項請用 [Server::set()](/zh-hant/server/methods.html#set) 設置。
-
 #### 監聽與連接 {#port-network}
 
 <!-- @include: @/includes/zh-hant/settings.md#network-backlog -->

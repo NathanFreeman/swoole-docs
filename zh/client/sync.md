@@ -122,8 +122,6 @@ public function set(array $settings): bool
 
 在构造时传入 `SWOOLE_SSL` 或在连接后调用 `enableSSL()` 启用 TLS。
 
-`buffer_high_watermark` 和 `buffer_low_watermark` 仅用于异步客户端的发送缓冲区事件。
-
 #### 连接与缓冲区 {#sync-connection}
 
 <!-- @include: @/includes/zh/settings.md#connection-sync -->

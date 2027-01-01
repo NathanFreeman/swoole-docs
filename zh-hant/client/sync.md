@@ -122,8 +122,6 @@ public function set(array $settings): bool
 
 在構造時傳入 `SWOOLE_SSL` 或在連接後調用 `enableSSL()` 啟用 TLS。
 
-`buffer_high_watermark` 和 `buffer_low_watermark` 僅用於異步客戶端的發送緩沖區事件。
-
 #### 連接與緩沖區 {#sync-connection}
 
 <!-- @include: @/includes/zh-hant/settings.md#connection-sync -->

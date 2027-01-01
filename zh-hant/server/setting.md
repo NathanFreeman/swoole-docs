@@ -2367,24 +2367,6 @@ $server->set([
 > - 只有客戶端在 `Sec-WebSocket-Protocol` 請求頭中提供了所配置的子協議，異步服務器才會在握手響應中返回該協議。
 > - `WebSocket` 只提供了一個"全雙工通信的管道"，但不管管道里傳輸的數據長什麼樣（是 JSON、是 XML、還是自定義二進制格式）。`Subprotocol` 就是告訴對方："我發的消息是按某某協議組織的，你能理解嗎？"。
 
-### websocket_mask
-
-`websocket_mask` 控制協程 WebSocket 客戶端發送幀時是否使用掩碼，默認值為 `true`。服務端不會使用此項為發送幀添加掩碼。
-
-**示例**
-
-```php
-<?php
-Swoole\Coroutine\run(function () {
-    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
-    $client->set(['websocket_mask' => true]);
-    if ($client->upgrade('/')) {
-        $client->push('hello');
-    }
-    $client->close();
-});
-```
-
 ### websocket_compression
 
 是否啓用 `WebSocket` 幀數據的壓縮功能。啓用後，仍需配合 `SWOOLE_WEBSOCKET_FLAG_COMPRESS` 標誌位，對具體的幀單獨進行壓縮。

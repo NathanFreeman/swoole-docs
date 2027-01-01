@@ -124,7 +124,7 @@ public function set(array $settings): bool
 
 **返回值**：執行成功返回 `true`，操作失敗返回 `false`。
 
-HTTPS 連接請將構造函數的第三個參數設為 `true`。客戶端自行處理 HTTP 消息邊界，無需配置 TCP 分包。
+使用 HTTPS 時，將構造函數的第三個參數設為 `true`。
 
 #### 連接與超時 {#http2-connection}
 
@@ -160,7 +160,7 @@ $client->set([
 
 #### TLS 配置 {#set-tls}
 
-`ssl_client_cert_file` 用於服務端驗證客戶端。客戶端需要提供自己的證書時，請設置 `ssl_cert_file` 和 `ssl_key_file`。
+使用客戶端證書時，請同時設置 `ssl_cert_file` 和 `ssl_key_file`。
 
 <!-- @include: @/includes/zh-hant/settings.md#tls-http -->
 
@@ -188,19 +188,6 @@ $client->set([
 $client->set([
     'http2_max_buffered_response_bytes' => 16777216,
 ]);
-```
-
-#### HTTP/2 全局配置 {#http2-global}
-
-`http2_max_concurrent_streams` 等屬於全局配置，請在創建客戶端前調用 `Swoole\Coroutine::set()`。
-
-<!-- @include: @/includes/zh-hant/settings.md#http2-coroutine-api -->
-
-**示例**
-
-```php
-<?php
-Swoole\Coroutine::set(['http2_max_concurrent_streams' => 64]);
 ```
 
 #### 使用示例 {#set-examples}

@@ -250,7 +250,7 @@ public function set(array $settings): bool
 
 **Return value**: Returns `true` on success, `false` on failure.
 
-Set the third constructor argument to `true` for HTTPS. The client handles HTTP message boundaries without custom TCP framing.
+Set the third constructor argument to `true` for HTTPS.
 
 #### Connections and timeouts {#http-connection}
 
@@ -286,7 +286,7 @@ $client->set([
 
 #### TLS settings {#set-tls}
 
-`ssl_client_cert_file` is for server-side verification. To present a client certificate, set `ssl_cert_file` and `ssl_key_file`.
+To present a client certificate, set both `ssl_cert_file` and `ssl_key_file`.
 
 <!-- @include: @/includes/en/settings.md#tls-http -->
 
@@ -325,8 +325,6 @@ $client->set([
 
 #### WebSocket {#ws-options}
 
-Send `Sec-WebSocket-Protocol` with `setHeaders()` during the client handshake. Setting `websocket_subprotocol` alone does not send this header.
-
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
 | `package_max_length` | `int` | Receive limit in bytes for WebSocket frames. Does not limit regular HTTP response bodies | `2097152` |
@@ -341,6 +339,7 @@ Send `Sec-WebSocket-Protocol` with `setHeaders()` during the client handshake. S
 ```php
 <?php
 $client->set([
+    'websocket_mask' => true,
     'open_websocket_close_frame' => true,
     'package_max_length' => 4 * 1024 * 1024,
 ]);
@@ -370,7 +369,6 @@ Swoole\Coroutine\run(function () {
 Swoole\Coroutine\run(function () {
     $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
     $client->set(['open_websocket_close_frame' => true]);
-    $client->setHeaders(['Sec-WebSocket-Protocol' => 'chat']);
     if ($client->upgrade('/chat')) {
         var_dump($client->recv(3.0));
     }

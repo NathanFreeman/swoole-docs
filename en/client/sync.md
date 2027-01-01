@@ -122,8 +122,6 @@ Call before `connect()`. Later calls replace earlier values for the same string 
 
 Pass `SWOOLE_SSL` to the constructor or call `enableSSL()` after connecting to enable TLS.
 
-`buffer_high_watermark` and `buffer_low_watermark` apply only to asynchronous send buffer events.
-
 #### Connections and buffers {#sync-connection}
 
 <!-- @include: @/includes/en/settings.md#connection-sync -->

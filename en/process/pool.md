@@ -289,13 +289,10 @@ $pool->set([
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
 | `enable_message_bus` | `bool` | Enables the message bus. When `true`, the underlying layer splits large data into small chunks and sends them one by one | `false` |
-| `max_package_size` | `int` | The maximum amount of data a process can receive, in bytes | `2 * 1024 * 1024` |
+| `max_package_size` | `int` | Maximum bytes per receive in `SWOOLE_IPC_SOCKET` or `SWOOLE_IPC_UNIXSOCK` mode with the message bus disabled | `2 * 1024 * 1024` |
 
-- When `enable_message_bus` is `true`, `max_package_size` has no effect; the underlying layer splits on send and merges on receive.
-- In `SWOOLE_IPC_MSGQUEUE` mode, `max_package_size` has no effect; the underlying layer receives at most `65536` bytes at a time.
 - In `SWOOLE_IPC_SOCKET` mode, when `enable_message_bus` is `false`, data exceeding `max_package_size` causes the connection to be closed immediately.
 - In `SWOOLE_IPC_UNIXSOCK` mode, when `enable_message_bus` is `false`, data exceeding `max_package_size` is truncated.
-- In coroutine mode, when `enable_message_bus` is `true`, `max_package_size` likewise has no effect; the underlying layer handles splitting (send) and merging (receive). When `false`, the received amount is limited by `max_package_size`.
 
 > [!WARNING]
 > Available in Swoole version >= `v4.4.4`
@@ -312,12 +309,11 @@ $pool = new Process\Pool(2, SWOOLE_IPC_UNIXSOCK);
 $pool->set([
     'enable_coroutine' => false,
     'enable_message_bus' => true,
-    'max_package_size' => 2 * 1024,
 ]);
 
 $pool->on('WorkerStart', function (Process\Pool $pool, int $workerId) {
     if ($workerId == 0) {
-        // With the message bus enabled, 6000 bytes are split on send and merged on receive, not truncated to 2048
+        // The message bus splits and reassembles the message
         $pool->sendMessage(str_repeat('a', 6000), 1);
     }
 });
@@ -332,7 +328,7 @@ $pool->start();
 
 #### Shared runtime settings {#pool-runtime}
 
-The following settings also affect the current process. Only `Coroutine::set()` and `Scheduler::set()` read `dns_cache_expire`, `dns_cache_capacity` and `exit_condition`.
+These settings also affect the current process.
 
 #### Coroutine scheduling {#set-coro}
 

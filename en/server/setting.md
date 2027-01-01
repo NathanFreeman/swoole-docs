@@ -2365,24 +2365,6 @@ $server->set([
 > - The asynchronous server selects the configured subprotocol only if the client offered it in the `Sec-WebSocket-Protocol` request header.
 > - `WebSocket` only provides a "full-duplex communication pipe" and does not care what the data inside looks like (JSON, XML, or a custom binary format). The `Subprotocol` tells the other side: "my messages are organized according to a certain protocol — can you understand them?".
 
-### websocket_mask
-
-`websocket_mask` controls masking of outgoing frames on the coroutine WebSocket client. It defaults to `true`. Servers do not use this option to mask outgoing frames.
-
-**Example**
-
-```php
-<?php
-Swoole\Coroutine\run(function () {
-    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
-    $client->set(['websocket_mask' => true]);
-    if ($client->upgrade('/')) {
-        $client->push('hello');
-    }
-    $client->close();
-});
-```
-
 ### websocket_compression
 
 Whether to enable compression of `WebSocket` frame data. Even when enabled, individual frames are compressed only in combination with the `SWOOLE_WEBSOCKET_FLAG_COMPRESS` flag.

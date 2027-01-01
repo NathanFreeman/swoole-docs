@@ -55,7 +55,7 @@ $server->set([
 
 #### TLS 配置 {#set-tls}
 
-`ssl_host_name` 和 `ssl_verify_host` 用於客戶端校驗服務器主機名。服務端驗證客戶端證書時使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
+服務端驗證客戶端證書時使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
 
 <!-- @include: @/includes/zh-hant/settings.md#tls-coroutine-server -->
 

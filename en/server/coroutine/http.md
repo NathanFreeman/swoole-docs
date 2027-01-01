@@ -108,11 +108,9 @@ public function set(array $settings): bool
 
 **Return value** Returns `true` after merging the settings. The server applies them in `start()`, where invalid values may throw `Swoole\Exception`.
 
-Call `set()` before startup. Later calls replace earlier values for the same key. Coroutine servers do not manage worker processes through `worker_num` or `task_worker_num`.
+You can call `set()` multiple times before `start()`. The last value for each key takes precedence.
 
 #### Request parsing and uploads {#http-parsing}
-
-The coroutine HTTP server does not read `upload_max_filesize`.
 
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
@@ -160,8 +158,6 @@ $server->set([
 
 #### WebSocket {#ws-server}
 
-The coroutine server upgrades connections with `upgrade()`. It does not negotiate `websocket_subprotocol` automatically. Check the protocols offered by the client and use `header()` to set the selected `Sec-WebSocket-Protocol` before `upgrade()`. Server frames do not use `websocket_mask`.
-
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
 | [`websocket_compression`](/en/server/setting.html#websocket-compression) | `bool` | Negotiate WebSocket compression. Requires zlib. | `false` |
@@ -178,13 +174,10 @@ $server->set([
 
 #### Socket settings {#http-socket}
 
-The constructor sets the listening address and port. The server parses HTTP messages. Client proxies, connect timeouts and custom framing do not apply to the listener.
-
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
 <!-- @include: @/includes/en/settings.md#connection-timeout -->
 <!-- @include: @/includes/en/settings.md#connection-socket-buffer-size -->
-| `open_tcp_nodelay` | `bool` | Set TCP_NODELAY on the listener. Accepted sockets enable it during initialization | `true` |
 | `package_max_length` | `int` | Maximum combined HTTP/1 header and body size. Also limits HTTP/2 request bodies in bytes | `2097152` |
 | `open_http2_protocol` | `bool` | Set the HTTP/2 negotiation flag for TLS. Cleartext HTTP/2 is detected by its connection preface | `false` |
 
@@ -199,7 +192,7 @@ $server->set([
 
 #### TLS settings {#set-tls}
 
-`ssl_host_name` and `ssl_verify_host` are client hostname checks. Use `ssl_verify_peer` and `ssl_client_cert_file` for server-side client certificate verification.
+Use `ssl_verify_peer` and `ssl_client_cert_file` to verify client certificates.
 
 <!-- @include: @/includes/en/settings.md#tls-coroutine-server -->
 
