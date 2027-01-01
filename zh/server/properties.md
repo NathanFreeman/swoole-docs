@@ -35,47 +35,45 @@ $server->start();
 
 ### connections
 
-这是一个由连接的文件描述符（fd）组成的数组迭代器。你可以使用 `foreach` 遍历服务器当前所有的连接。此属性的功能与 [Swoole\Server->getClientList()](/zh/server/methods.html#getclientlist) 是一致的，但是更加友好。
+`$server->connections` 是由服务器创建的 `Swoole\Connection\Iterator` 对象，不能直接实例化。遍历时，键是迭代序号，值是连接编号 `$fd`。需要分页获取连接编号时，可使用 [getClientList()](/zh/server/methods.html#getclientlist)。
 
 ```php
-public Iterator $connections
+public \Swoole\Connection\Iterator $connections;
 ```
+
+**常用操作**
+
+| 用法 | 对应方法 | 说明 |
+|:---|:---|:---|
+| `foreach` | `rewind()`、`valid()`、`current()`、`key()`、`next()` | 遍历连接，使用迭代值作为连接编号 |
+| `count($connections)` | `count()` | 获取连接数量 |
+| `isset($connections[$fd])` | `offsetExists()` | 调用 [`Server::exists()`](/zh/server/methods.html#exists) |
+| `$connections[$fd]` | `offsetGet()` | 调用 [`Server::getClientInfo()`](/zh/server/methods.html#getclientinfo)，失败返回 `false` |
+
+> [!TIP]
+> `offsetSet()` 和 `offsetUnset()` 不修改连接。需要断开连接时请调用 `$server->close($fd)`。
+
+`SWOOLE_PROCESS` 模式下可以遍历所有 Worker 的连接。`SWOOLE_BASE` 模式下只能遍历当前 Worker 的连接。连接可能在遍历期间关闭，读取连接信息时应检查返回值。
 
 **示例**
 
 ```php
 <?php
 use Swoole\Server;
-$server = new Server('127.0.0.1', 9501);
-$server->on('receive', function(Server $server, int $fd, int $reactorId, string $data) {
-  foreach($server->connections as $fd) {  // 遍历当前连接
-    echo "当前文件描述符：" . $fd . PHP_EOL;
-  }
-});
 
-$server->start();
-```
-
-> [!TIP]
-> `$connections` 属性是一个迭代器对象，不是 PHP 数组，所以不能用 `var_dump` 或者数组下标来访问，只能通过 `foreach` 进行遍历操作。
-
-> [!TIP]
-> 只有在 `SWOOLE_PROCESS` 模式下，该属性会保存所有 `worker` 进程的连接；在其他模式下，该属性为每个 `worker` 进程独立持有，互不干扰。
-
-> [!TIP]
-> 自 `Swoole 5.0+` 起，默认运行模式已由 `SWOOLE_PROCESS` 调整为 `SWOOLE_BASE`。
-
-**示例**
-
-```php
-<?php
-use Swoole\Server;
 $server = new Server('127.0.0.1', 9501, SWOOLE_PROCESS);
-$server->on('receive', function(Server $server, int $fd, int $reactorId, string $data) {
-  foreach($server->connections as $fd) {  // SWOOLE_PROCESS模式下，$server->connections保存了所有`worker`进程的连接（fd），其他进程可以访问彼此的连接（fd）。
-    var_dump($fd);
-  }
+$server->on('receive', function (Server $server, int $fd, int $reactorId, string $data) {
+    $connections = $server->connections;
+    echo count($connections), PHP_EOL;
+
+    foreach ($connections as $id) {
+        $info = $connections[$id];
+        if ($info !== false) {
+            var_dump($id, $info['remote_ip'] ?? null);
+        }
+    }
 });
+$server->start();
 ```
 
 ### host

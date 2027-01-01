@@ -2,6 +2,8 @@
 
 `Swoole\Coroutine\Http2\Client` is a high-performance, coroutine-driven `HTTP/2` client provided by the `Swoole` extension. It lets you connect to `HTTP/2` servers in `PHP` through coroutines, in a non-blocking, synchronous coding style.
 
+Use [MultiplexClient](/en/client/http2_multiplex.html) to share a connection across coroutines.
+
 ## Properties
 
 ### errCode
@@ -132,6 +134,7 @@ public function set(array $settings): bool
 | `write_timeout`         | **Write timeout** (seconds), controlling only the timeout of `send()` sending data.                                                  | `0.5`                                                                 |
 | `bind_address`          | In multi-NIC environments, forces binding to a local IP address. Must be used together with `bind_port`.                                              | `'192.168.1.100'`                                                     |
 | `bind_port`             | Forces binding to a local port number. Must be used together with `bind_address`.                                                     | `9501`                                                                |
+| `http2_max_buffered_response_bytes` | Positive byte limit for response buffering while uploading. Defaults to 64 MiB | `64 * 1024 * 1024` |
 | [`socket_buffer_size`](/en/server/setting.html#socket-buffer-size)    | Total send buffer size (bytes).                                                                         | `1024 * 1024 * 2`                                                     |
 | [`open_tcp_nodelay`](/en/server/setting.html#open-tcp-nodelay)      | Disables the Nagle algorithm so small packets are sent immediately without waiting to be merged.                                                           | `true`                                                                |
 | `socks5_host`           | SOCKS5 proxy server IP or domain name.                                                                  | `'192.168.1.1'`                                                       |
@@ -156,6 +159,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/en/server/setting.html#package-length-func)   | A custom length-parsing function that returns the length of a complete packet.                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/en/server/setting.html#package-max-length)    | The maximum receivable packet size (bytes).                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/en/server/setting.html#ssl-protocols)         | The allowed SSL/TLS protocol versions.                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | Hostname verification with `ssl_verify_peer` and `ssl_host_name` | `true` |
+| `ssl_disable_compression` | In `v6.3.2` this uses the same logic as `ssl_compress`, which takes precedence. To disable compression set `ssl_compress = false` explicitly | `false` |
 | [`ssl_compress`](/en/server/setting.html#ssl-compress)          | Whether to enable SSL/TLS compression.                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file)         | The client certificate file path (used for mutual authentication).                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file)          | The client private key file path (used for mutual authentication).                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -185,26 +190,26 @@ public function connect(): bool
 Gets stream statistics.
 
 ```php
-public function stats(string $key = ''): array|int
+public function stats(string $key = ''): array|int|null
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$key` | The specified key | `''` |
 
-**Return value**: Returns a specific value if `$key` is given, otherwise returns an array.
+**Return value** Omitting the key returns all statistics. `local_settings` and `remote_settings` return arrays, stream IDs and counts return integers, and unknown keys return `null`.
 
 ### isStreamExist
 
 Checks whether the specified stream exists.
 
 ```php
-public function isStreamExist(int $streamId): bool
+public function isStreamExist(int $stream_id): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$streamId` | The specified stream id. | Required |
+| `$stream_id` | The specified stream id. | Required |
 
 **Return value**: Returns `true` if the stream exists, `false` if it does not.
 
@@ -213,12 +218,12 @@ public function isStreamExist(int $streamId): bool
 Sends a request to the server; an `Http2` `stream` is automatically created under the hood. Multiple requests can be initiated simultaneously.
 
 ```php
-public function send(\Swoole\Coroutine\Http2\Request $request): int|false
+public function send(\Swoole\Http2\Request $request): int|false
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$request` | The [Swoole\Coroutine\Http2\Request](/en/client/request.html) object to send | Required |
+| `$request` | The [Swoole\Http2\Request](/en/client/request.html) object to send | Required |
 
 **Return value**: On success, returns the stream number, an auto-incrementing odd number starting from `1`; on failure, returns `false`.
 
@@ -227,14 +232,14 @@ public function send(\Swoole\Coroutine\Http2\Request $request): int|false
 Sends additional data frames to the server. It can be called multiple times to write data frames to the same `stream`.
 
 ```php
-public function write(int $streamId, mixed $data, bool $end = false): bool
+public function write(int $stream_id, mixed $data, bool $end_stream = false): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$streamId` | The stream number, returned by the `send` method | Required |
+| `$stream_id` | The stream number, returned by the `send` method | Required |
 | `$data` | The content of the data frame; can be a string or an array | Required |
-| `$end` | Whether to close the stream; other values: `true` | `false` |
+| `$end_stream` | Whether to close the stream; other values: `true` | `false` |
 
 **Return value**: Returns `true` on success and `false` on failure.
 
@@ -247,28 +252,28 @@ public function write(int $streamId, mixed $data, bool $end = false): bool
 Receives a response.
 
 ```php
-public function recv(float $timeout = 0): \Swoole\Coroutine\Http2\Response|false
+public function recv(float $timeout = 0): \Swoole\Http2\Response|false
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$timeout` | Sets the timeout; unit: seconds [floating point supported, e.g. `1.5` means `1s`+`500ms`] | `0` |
 
-**Return value**: On success, returns a [Swoole\Coroutine\Http2\Response](/en/client/response.html) object.
+**Return value**: On success, returns a [Swoole\Http2\Response](/en/client/response.html) object.
 
 ### read
 
 Basically the same as `recv()`, except that for `pipeline`-type responses, `read` can read in multiple passes, receiving partial content each time to save memory or receive pushed messages as soon as possible, whereas `recv` always concatenates all frames into one complete response before returning.
 
 ```php
-public function read(float $timeout = 0): \Swoole\Coroutine\Http2\Response|false
+public function read(float $timeout = 0): \Swoole\Http2\Response|false
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$timeout` | Sets the timeout; see the client timeout rules; unit: seconds [floating point supported, e.g. `1.5` means `1s`+`500ms`] | `0` |
 
-**Return value**: On success, returns a [Swoole\Coroutine\Http2\Response](/en/client/response.html) object.
+**Return value**: On success, returns a [Swoole\Http2\Response](/en/client/response.html) object.
 
 ### ping
 
@@ -326,7 +331,7 @@ public function close(): bool
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 

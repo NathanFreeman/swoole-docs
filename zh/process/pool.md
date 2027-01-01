@@ -422,7 +422,7 @@ $pool->start();
 启动工作进程。
 
 ```php
-public function start(): bool
+public function start(): null|false
 ```
 
 > [!NOTE]
@@ -495,7 +495,7 @@ $pool->start();
 将当前进程的套接字移出事件循环，仅协程模式下有效。
 
 ```php
-public function stop(): bool
+public function stop(): void
 ```
 
 **示例**
@@ -561,12 +561,14 @@ $pool->start();
 获取工作进程对象，返回 [Swoole\Process](/zh/process/process.html)。
 
 ```php
-public function getProcess(int $worker_id = -1): Swoole\Process
+public function getProcess(int $work_id = -1): \Swoole\Process|false
 ```
+
+无法取得工作进程时返回 `false`。
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$worker_id` | 目标 `worker` 编号 | 当前 `worker` |
+| `$work_id` | 目标 `worker` 编号 | 当前 `worker` |
 
 > [!WARNING]
 > 须在 `start` 之后、工作进程的 `WorkerStart` 或其他回调中调用。返回的 `Process` 对象为单例，同一工作进程内重复调用 `getProcess()` 返回同一对象。

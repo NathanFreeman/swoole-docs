@@ -2,6 +2,8 @@
 
 `Swoole\Coroutine\Http2\Client` 是 `Swoole` 擴展提供的一個高性能、協程驅動的 `HTTP/2` 客戶端。它讓你能在 `PHP` 中通過協程，以非阻塞、同步代碼的方式連接 `HTTP/2` 服務器。
 
+多個協程共享一條連接時，請使用 [MultiplexClient](/zh-hant/client/http2_multiplex.html)。
+
 ## 屬性
 
 ### errCode
@@ -132,6 +134,7 @@ public function set(array $settings): bool
 | `write_timeout`         | **寫入超時**（秒），單獨控制 `send()` 發送數據的超時時間。                                                  | `0.5`                                                                 |
 | `bind_address`          | 多網卡環境下，強制綁定本地 IP 地址。需與 `bind_port` 同時使用。                                              | `'192.168.1.100'`                                                     |
 | `bind_port`             | 強制綁定本地端口號。需與 `bind_address` 同時使用。                                                     | `9501`                                                                |
+| `http2_max_buffered_response_bytes` | 上傳期間讀取響應時允許緩沖的字節數上限，必須為正數，默認 64 MiB | `64 * 1024 * 1024` |
 | [`socket_buffer_size`](/zh-hant/server/setting.html#socket-buffer-size)    | 發送緩衝區總大小（字節）。                                                                         | `1024 * 1024 * 2`                                                     |
 | [`open_tcp_nodelay`](/zh-hant/server/setting.html#open-tcp-nodelay)      | 關閉 Nagle 算法，小數據包立即發送，不等待合併。                                                           | `true`                                                                |
 | `socks5_host`           | SOCKS5 代理服務器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
@@ -156,6 +159,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/zh-hant/server/setting.html#package-length-func)   | 自定義長度解析函數，返回完整數據包的長度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/zh-hant/server/setting.html#package-max-length)    | 最大可接收數據包大小（字節）。                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/zh-hant/server/setting.html#ssl-protocols)         | 允許的 SSL/TLS 協議版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | 控制 TLS 主機名驗證，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
+| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同邏輯解析，后者優先。禁用壓縮建議直接設置 `ssl_compress = false` | `false` |
 | [`ssl_compress`](/zh-hant/server/setting.html#ssl-compress)          | 是否啓用 SSL/TLS 壓縮。                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)         | 客戶端證書文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)          | 客戶端私鑰文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -185,26 +190,26 @@ public function connect(): bool
 獲取流狀態。
 
 ```php
-public function stats(string $key = ''): array|int
+public function stats(string $key = ''): array|int|null
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$key` | 指定的 key | `''` |
 
-**返回值**：指定 `$key` 則返回特定值，否則返回數組。
+**返回值**：省略鍵名時返回全部統計。`local_settings` 和 `remote_settings` 返回數組，流編號及數量返回整數，未知鍵返回 `null`。
 
 ### isStreamExist
 
 判斷指定的流是否存在。
 
 ```php
-public function isStreamExist(int $streamId): bool
+public function isStreamExist(int $stream_id): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$streamId` | 指定的流 id。 | 必填 |
+| `$stream_id` | 指定的流 id。 | 必填 |
 
 **返回值**：流存在返回 `true`，不存在返回 `false`。
 
@@ -213,12 +218,12 @@ public function isStreamExist(int $streamId): bool
 向服務器發送請求，底層會自動建立一個 `Http2` 的 `stream`。可以同時發起多個請求。
 
 ```php
-public function send(\Swoole\Coroutine\Http2\Request $request): int|false
+public function send(\Swoole\Http2\Request $request): int|false
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$request` | 發送 [Swoole\Coroutine\Http2\Request](/zh-hant/client/request.html) 對象 | 必填 |
+| `$request` | 發送 [Swoole\Http2\Request](/zh-hant/client/request.html) 對象 | 必填 |
 
 **返回值**：成功返回流的編號，編號爲從 `1` 開始自增的奇數；失敗返回 `false`。
 
@@ -227,14 +232,14 @@ public function send(\Swoole\Coroutine\Http2\Request $request): int|false
 向服務器發送更多數據幀，可以多次調用向同一個 `stream` 寫入數據幀。
 
 ```php
-public function write(int $streamId, mixed $data, bool $end = false): bool
+public function write(int $stream_id, mixed $data, bool $end_stream = false): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$streamId` | 流編號，由 `send` 方法返回 | 必填 |
+| `$stream_id` | 流編號，由 `send` 方法返回 | 必填 |
 | `$data` | 數據幀的內容，可以爲字符串或數組 | 必填 |
-| `$end` | 是否關閉流；其它值：`true` | `false` |
+| `$end_stream` | 是否關閉流；其它值：`true` | `false` |
 
 **返回值**：執行成功返回 `true`，操作失敗返回 `false`。
 
@@ -247,28 +252,28 @@ public function write(int $streamId, mixed $data, bool $end = false): bool
 接收請求。
 
 ```php
-public function recv(float $timeout = 0): \Swoole\Coroutine\Http2\Response|false
+public function recv(float $timeout = 0): \Swoole\Http2\Response|false
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$timeout` | 設置超時時間；值單位：秒【支持浮點型，如 `1.5` 表示 `1s`+`500ms`】 | `0` |
 
-**返回值**：成功後返回 [Swoole\Coroutine\Http2\Response](/zh-hant/client/response.html) 對象。
+**返回值**：成功後返回 [Swoole\Http2\Response](/zh-hant/client/response.html) 對象。
 
 ### read
 
 和 `recv()` 基本一致, 區別在於對於 `pipeline` 類型的響應, `read` 可以分多次讀取, 每次讀取到部分的內容以節省內存或是儘快地接收到推送信息，而 `recv` 總是將所有幀拼接成一個完整響應後纔會返回。
 
 ```php
-public function read(float $timeout = 0): \Swoole\Coroutine\Http2\Response|false
+public function read(float $timeout = 0): \Swoole\Http2\Response|false
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$timeout` | 設置超時時間，參考客戶端超時規則；值單位：秒【支持浮點型，如 `1.5` 表示 `1s`+`500ms`】 | `0` |
 
-**返回值**：成功後返回 [Swoole\Coroutine\Http2\Response](/zh-hant/client/response.html) 對象。
+**返回值**：成功後返回 [Swoole\Http2\Response](/zh-hant/client/response.html) 對象。
 
 ### ping
 
@@ -326,7 +331,7 @@ public function close(): bool
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 
@@ -354,4 +359,3 @@ run(function () {
     $cli->close();
 });
 ```
-

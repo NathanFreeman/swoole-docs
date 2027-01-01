@@ -1,9 +1,9 @@
-# Swoole\Coroutine\Http2\Request
+# Swoole\Http2\Request
 
-`Swoole\Coroutine\Http2\Request` is a request builder in `Swoole` designed specifically for the `HTTP/2 client`. Its core purpose is to let you define each part of a request (such as the URL path, headers, body, etc.) by setting its properties before calling the [send](/en/client/http2.html#send) method.
+`Swoole\Http2\Request` is a request builder in `Swoole` designed specifically for the `HTTP/2 client`. Its core purpose is to let you define each part of a request (such as the URL path, headers, body, etc.) by setting its properties before calling the [send](/en/client/http2.html#send) method.
 
 > [!TIP]
-> This object is passed as the argument to the [send](/en/client/http2.html#send) method of the [HTTP2 Coroutine Client](/en/client/http2.html); for the corresponding object on the response side, see [Swoole\Coroutine\Http2\Response](/en/client/response.html).
+> This object is passed as the argument to the [send](/en/client/http2.html#send) method of the [HTTP2 Coroutine Client](/en/client/http2.html); for the corresponding object on the response side, see [Swoole\Http2\Response](/en/client/response.html).
 
 ## Properties
 
@@ -67,7 +67,7 @@ public bool $usePipelineRead = false;
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 

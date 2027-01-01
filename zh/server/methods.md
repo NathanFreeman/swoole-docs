@@ -5,12 +5,12 @@
 创建一个异步风格的服务器。
 
 ```php
-public function __construct(string $host = '0.0.0.0', int $port = 0, int $mode = SWOOLE_BASE, int $sock_type = SWOOLE_SOCK_TCP)
+public function __construct(string $host, int $port = 0, int $mode = SWOOLE_BASE, int $sock_type = SWOOLE_SOCK_TCP)
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$host` | 指定监听的 IP 地址。IPv4 使用 `127.0.0.1` 表示监听本机，`0.0.0.0` 表示监听所有地址。IPv6 使用 `::1` 表示监听本机，`::`（相当于 `0:0:0:0:0:0:0:0`）表示监听所有地址 | `'0.0.0.0'` |
+| `$host` | 指定监听的 IP 地址。IPv4 使用 `127.0.0.1` 表示监听本机，`0.0.0.0` 表示监听所有地址。IPv6 使用 `::1` 表示监听本机，`::`（相当于 `0:0:0:0:0:0:0:0`）表示监听所有地址 | 必填 |
 | `$port` | 指定监听的端口，如 `9501`。监听小于 `1024` 端口需要 `root` 权限。如果此端口被占用，启动服务器时会失败 | `0` |
 | `$mode` | 指定运行模式。其它值：[SWOOLE_PROCESS](/zh/server/process_thread.html#工作模式) 多进程模式，[SWOOLE_THREAD](/zh/server/process_thread.html#工作模式) 多线程模式（Swoole 6.0 可用） | [SWOOLE_BASE](/zh/server/process_thread.html#工作模式) 基本模式（默认） |
 | `$sock_type` | 指定这组服务器的类型。其它值：<br>`SWOOLE_SOCK_TCP`：tcp ipv4 socket<br>`SWOOLE_SOCK_TCP6`：tcp ipv6 socket<br>`SWOOLE_SOCK_UDP`：udp ipv4 socket<br>`SWOOLE_SOCK_UDP6`：udp ipv6 socket<br>[SWOOLE_UNIX_DGRAM](https://github.com/swoole/swoole-src/blob/master/examples/unixsock/dgram_server.php)：unix socket dgram<br>[SWOOLE_UNIX_STREAM](https://github.com/swoole/swoole-src/blob/master/examples/unixsock/stream_server.php)：unix socket stream | `SWOOLE_SOCK_TCP` |
@@ -85,7 +85,7 @@ $server->start();
 根据事件名，获取对应的回调函数。
 
 ```php
-public function getCallback(string $event_name): \Closure|string|null|array
+public function getCallback(string $event_name): object|array|string|null
 ```
 
 | 参数 | 说明 | 默认值 |
@@ -348,16 +348,15 @@ $server->start();
 
 ## stop
 
-使指定的[worker进程](/zh/server/process_thread.html#进程-线程)停止运行，并立即触发[workerStop事件](/zh/server/events.html#workerstop)。
+停止指定的工作进程。退出策略由 `reload_async` 配置控制。
 
 ```php
-public function stop(int $workerId = -1, bool $waitEvent = false): bool
+public function stop(int $workerId = -1): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$workerId` | 指定 `worker` [进程编号](/zh/server/properties.html#worker-id) | `-1`，表示当前进程 |
-| `$waitEvent` | 控制退出策略。<br>`false`：表示立即退出，可能仍然有事件在等待。比如使用了发送了 `SQL` 语句，但还在等待 `MySQL` 服务器返回结果。这时如果进程强制退出，`SQL` 的执行结果就会丢失了。<br>`true`：表示底层将采用异步安全重启策略先通知[manager进程](/zh/server/process_thread.html#进程-线程)，重新启动一个新的 `worker` 来处理新的请求。当前旧的 `worker` 会等待事件，直到事件循环为空或者超过 `max_wait_time` 后，退出进程，最大限度的保证异步事件的安全性。<br>在 `v6.1.0` 版本之后，此参数已被移除，退出逻辑由 [reload_async](/zh/server/setting.html#reload-async) 选项控制 | `false` |
 
 **返回值**：返回 `true` 表示操作成功，返回 `false` 表示操作失败。
 
@@ -464,8 +463,11 @@ $server->start();
 得到当前服务器的活动 `TCP` 连接数，启动时间等信息，`accept/close`(建立连接/关闭连接)的总次数等信息。
 
 ```php
-public function stats(): array
+public function stats(): array|false
 ```
+
+> [!NOTE]
+> 服务器尚未启动时返回 `false`。
 
 **示例**
 
@@ -1081,14 +1083,14 @@ $server->start();
 开启心跳探测，检查当前进程维持的连接是否有效。
 
 ```php
-public function heartbeat(bool $ifCloseConnection = true): false|array
+public function heartbeat(bool $ifCloseConnection = false): false|array
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$ifCloseConnection` | 发现无效的连接是否强制关闭，其它值：`false` | `true` |
+| `$ifCloseConnection` | 传入 `true` 时同时关闭过期连接 | `false` |
 
-**返回值**：如果没有设置 [heartbeat_check_interval](/zh/server/setting.html#heartbeat-check-interval) 返回 `false`，否则返回被关闭的连接数组。
+**返回值**：返回过期连接的编号数组。服务器未启动或未启用 `heartbeat_check_interval` 时返回 `false`。
 
 **示例**
 
@@ -1100,7 +1102,7 @@ $server = new Server('127.0.0.1', 9501, SWOOLE_BASE, SWOOLE_SOCK_TCP);
 $server->set(['heartbeat_check_interval' => 1]);
 $server->on('workerStart', function(Server $server, int $workerId) {
     Timer::tick(1000, function($timerId) use ($server) {
-        $server->heartbeat();
+        var_dump($server->heartbeat(false));
     });
 });
 
@@ -1562,7 +1564,7 @@ $ws->start();
 解析 `webSocket` 数据帧。
 
 ```php
-public static function unpack(string $data): Swoole\WebSocket\Frame
+public static function unpack(string $data): \Swoole\WebSocket\Frame|false
 ```
 
 | 参数 | 说明 | 默认值 |
@@ -1727,14 +1729,14 @@ $server->start();
 获取 `Redis` 服务器指定命令的处理逻辑。
 
 ```php
-public function getHandler(string $command): \Closure
+public function getHandler(string $command): ?callable
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$command` | 命令的名称 | 必填 |
 
-**返回值**：成功返回对应的回调函数。
+**返回值**：返回已注册的回调，找不到时返回 `null`。
 
 > [!NOTE]
 > `getHandler` 方法是 `Swoole\Redis\Server` 类的专属方法。

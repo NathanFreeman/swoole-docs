@@ -1,9 +1,9 @@
-# Swoole\Coroutine\Http2\Request
+# Swoole\Http2\Request
 
-`Swoole\Coroutine\Http2\Request` 是 `Swoole` 中专门为 `HTTP/2 客户端` 设计的请求构建器。它的核心作用是让你在调用 [send](/zh/client/http2.html#send) 方法前，通过设置它的属性来定义请求的各个部分（如 URL 路径、Header、Body 等）。
+`Swoole\Http2\Request` 是 `Swoole` 中专门为 `HTTP/2 客户端` 设计的请求构建器。它的核心作用是让你在调用 [send](/zh/client/http2.html#send) 方法前，通过设置它的属性来定义请求的各个部分（如 URL 路径、Header、Body 等）。
 
 > [!TIP]
-> 本对象作为参数传给 [HTTP2协程客户端](/zh/client/http2.html) 的 [send](/zh/client/http2.html#send) 方法；响应侧的对应对象见 [Swoole\Coroutine\Http2\Response](/zh/client/response.html)。
+> 本对象作为参数传给 [HTTP2协程客户端](/zh/client/http2.html) 的 [send](/zh/client/http2.html#send) 方法；响应侧的对应对象见 [Swoole\Http2\Response](/zh/client/response.html)。
 
 ## 属性
 
@@ -67,7 +67,7 @@ public bool $usePipelineRead = false;
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 

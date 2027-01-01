@@ -127,6 +127,9 @@ public int $statusCode;
 
 ### headers
 
+> [!TIP]
+> Since `v6.3.0`, response header keys are lowercase. For example, use `$client->headers['content-type']`.
+
 The response headers from the `HTTP` server.
 
 ```php
@@ -225,7 +228,6 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `max_retries` | Sets the maximum number of retries when a connection fails. | `3` |
 | `defer` | Enables defer mode. After a request is sent, the response is not awaited immediately; the coroutine can handle other tasks and later retrieve the result via `recv()`, improving concurrency. | `true` |
-| `lowercase_header` | Converts all HTTP response header names to lowercase. | `true` |
 | `keep_alive` | Enables HTTP persistent connections, reusing the same TCP connection for multiple requests to improve efficiency. | `true` |
 | [`http_compression`](/en/server/setting.html#http-compression) | Enables HTTP request compression (such as gzip) to reduce the amount of transferred data. | `true` |
 | `body_decompression` | When enabled, automatically decompresses compressed response bodies returned by the server (such as gzip content). | `true` |
@@ -241,6 +243,7 @@ public function set(array $settings): bool
 | `write_timeout` | **Write timeout** (seconds), separately controlling the timeout while sending data. | `0.5` |
 | `bind_address` | In multi-NIC environments, forces binding to a local IP address. Must be used together with `bind_port`. | `'192.168.1.100'` |
 | `bind_port` | Forces binding to a local port number. Must be used together with `bind_address`. | `9501` |
+| `collect_stats` | Collect request metrics in `$client->stats`. Disabled by default | `true` |
 | [`socket_buffer_size`](/en/server/setting.html#socket-buffer-size) | Total size of the send buffer (bytes). | `1024 * 1024 * 2` |
 | [`open_tcp_nodelay`](/en/server/setting.html#open-tcp-nodelay) | Disables the Nagle algorithm so small packets are sent immediately without waiting to be merged. | `true` |
 | `socks5_host` | IP or domain name of the SOCKS5 proxy server. | `'192.168.1.1'` |
@@ -264,6 +267,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/en/server/setting.html#package-length-func) | Custom length-parsing function that returns the length of a complete packet. | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/en/server/setting.html#package-max-length) | Maximum receivable packet size (bytes). | `8192` |
 | [`ssl_protocols`](/en/server/setting.html#ssl-protocols) | Allowed SSL/TLS protocol versions. | `SWOOLE_SSLv23_METHOD` |
+| `ssl_verify_host` | Hostname verification with `ssl_verify_peer` and `ssl_host_name` | `true` |
+| `ssl_disable_compression` | In `v6.3.2` this uses the same logic as `ssl_compress`, which takes precedence. To disable compression set `ssl_compress = false` explicitly | `false` |
 | [`ssl_compress`](/en/server/setting.html#ssl-compress) | Whether to enable SSL/TLS compression. | `false` |
 | [`ssl_cert_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file) | Path to the client certificate file (used for mutual authentication). | `'/etc/ssl/client.crt'` |
 | [`ssl_key_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file) | Path to the client private key file (used for mutual authentication). | `'/etc/ssl/client.key'` |
@@ -439,12 +444,13 @@ public function setCookies(array $cookies): bool
 Sets the `HTTP` request body `(body)` data.
 
 ```php
-public function setData(array|string $data): bool
+public function setData($data, ?int $length = null): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$data` | Sets the request body | Required |
+| `$data` | Array, string or readable stream. A stream cannot be combined with `addFile()` or `addData()`. | Required |
+| `$length` | Nonnegative body size in bytes. Specify only for streams. | `null` |
 
 **Example**
 
@@ -542,6 +548,9 @@ A method in the `HTTP` client for uploading in-memory data. Similar to `addFile`
 ```php
 public function addData(string $data, string $name, ?string $type = null, ?string $filename = null): bool
 ```
+
+> [!NOTE]
+> In `v6.3.2` reflection calls the first parameter `$path`. Pass the file contents. The development branch names it `$data`.
 
 | Parameter | Description | Default |
 |:---|:---|:---|

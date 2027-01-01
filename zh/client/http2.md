@@ -2,6 +2,8 @@
 
 `Swoole\Coroutine\Http2\Client` 是 `Swoole` 扩展提供的一个高性能、协程驱动的 `HTTP/2` 客户端。它让你能在 `PHP` 中通过协程，以非阻塞、同步代码的方式连接 `HTTP/2` 服务器。
 
+多个协程共享一条连接时，请使用 [MultiplexClient](/zh/client/http2_multiplex.html)。
+
 ## 属性
 
 ### errCode
@@ -132,6 +134,7 @@ public function set(array $settings): bool
 | `write_timeout`         | **写入超时**（秒），单独控制 `send()` 发送数据的超时时间。                                                  | `0.5`                                                                 |
 | `bind_address`          | 多网卡环境下，强制绑定本地 IP 地址。需与 `bind_port` 同时使用。                                              | `'192.168.1.100'`                                                     |
 | `bind_port`             | 强制绑定本地端口号。需与 `bind_address` 同时使用。                                                     | `9501`                                                                |
+| `http2_max_buffered_response_bytes` | 上传期间读取响应时允许缓冲的字节数上限，必须为正数，默认 64 MiB | `64 * 1024 * 1024` |
 | [`socket_buffer_size`](/zh/server/setting.html#socket-buffer-size)    | 发送缓冲区总大小（字节）。                                                                         | `1024 * 1024 * 2`                                                     |
 | [`open_tcp_nodelay`](/zh/server/setting.html#open-tcp-nodelay)      | 关闭 Nagle 算法，小数据包立即发送，不等待合并。                                                           | `true`                                                                |
 | `socks5_host`           | SOCKS5 代理服务器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
@@ -156,6 +159,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/zh/server/setting.html#package-length-func)   | 自定义长度解析函数，返回完整数据包的长度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/zh/server/setting.html#package-max-length)    | 最大可接收数据包大小（字节）。                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/zh/server/setting.html#ssl-protocols)         | 允许的 SSL/TLS 协议版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | 控制 TLS 主机名验证，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
+| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同逻辑解析，后者优先。禁用压缩建议直接设置 `ssl_compress = false` | `false` |
 | [`ssl_compress`](/zh/server/setting.html#ssl-compress)          | 是否启用 SSL/TLS 压缩。                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)         | 客户端证书文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)          | 客户端私钥文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -185,26 +190,26 @@ public function connect(): bool
 获取流状态。
 
 ```php
-public function stats(string $key = ''): array|int
+public function stats(string $key = ''): array|int|null
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$key` | 指定的 key | `''` |
 
-**返回值**：指定 `$key` 则返回特定值，否则返回数组。
+**返回值**：省略键名时返回全部统计。`local_settings` 和 `remote_settings` 返回数组，流编号及数量返回整数，未知键返回 `null`。
 
 ### isStreamExist
 
 判断指定的流是否存在。
 
 ```php
-public function isStreamExist(int $streamId): bool
+public function isStreamExist(int $stream_id): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$streamId` | 指定的流 id。 | 必填 |
+| `$stream_id` | 指定的流 id。 | 必填 |
 
 **返回值**：流存在返回 `true`，不存在返回 `false`。
 
@@ -213,12 +218,12 @@ public function isStreamExist(int $streamId): bool
 向服务器发送请求，底层会自动建立一个 `Http2` 的 `stream`。可以同时发起多个请求。
 
 ```php
-public function send(\Swoole\Coroutine\Http2\Request $request): int|false
+public function send(\Swoole\Http2\Request $request): int|false
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$request` | 发送 [Swoole\Coroutine\Http2\Request](/zh/client/request.html) 对象 | 必填 |
+| `$request` | 发送 [Swoole\Http2\Request](/zh/client/request.html) 对象 | 必填 |
 
 **返回值**：成功返回流的编号，编号为从 `1` 开始自增的奇数；失败返回 `false`。
 
@@ -227,14 +232,14 @@ public function send(\Swoole\Coroutine\Http2\Request $request): int|false
 向服务器发送更多数据帧，可以多次调用向同一个 `stream` 写入数据帧。
 
 ```php
-public function write(int $streamId, mixed $data, bool $end = false): bool
+public function write(int $stream_id, mixed $data, bool $end_stream = false): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$streamId` | 流编号，由 `send` 方法返回 | 必填 |
+| `$stream_id` | 流编号，由 `send` 方法返回 | 必填 |
 | `$data` | 数据帧的内容，可以为字符串或数组 | 必填 |
-| `$end` | 是否关闭流；其它值：`true` | `false` |
+| `$end_stream` | 是否关闭流；其它值：`true` | `false` |
 
 **返回值**：执行成功返回 `true`，操作失败返回 `false`。
 
@@ -247,28 +252,28 @@ public function write(int $streamId, mixed $data, bool $end = false): bool
 接收请求。
 
 ```php
-public function recv(float $timeout = 0): \Swoole\Coroutine\Http2\Response|false
+public function recv(float $timeout = 0): \Swoole\Http2\Response|false
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$timeout` | 设置超时时间；值单位：秒【支持浮点型，如 `1.5` 表示 `1s`+`500ms`】 | `0` |
 
-**返回值**：成功后返回 [Swoole\Coroutine\Http2\Response](/zh/client/response.html) 对象。
+**返回值**：成功后返回 [Swoole\Http2\Response](/zh/client/response.html) 对象。
 
 ### read
 
 和 `recv()` 基本一致, 区别在于对于 `pipeline` 类型的响应, `read` 可以分多次读取, 每次读取到部分的内容以节省内存或是尽快地接收到推送信息，而 `recv` 总是将所有帧拼接成一个完整响应后才会返回。
 
 ```php
-public function read(float $timeout = 0): \Swoole\Coroutine\Http2\Response|false
+public function read(float $timeout = 0): \Swoole\Http2\Response|false
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$timeout` | 设置超时时间，参考客户端超时规则；值单位：秒【支持浮点型，如 `1.5` 表示 `1s`+`500ms`】 | `0` |
 
-**返回值**：成功后返回 [Swoole\Coroutine\Http2\Response](/zh/client/response.html) 对象。
+**返回值**：成功后返回 [Swoole\Http2\Response](/zh/client/response.html) 对象。
 
 ### ping
 
@@ -326,7 +331,7 @@ public function close(): bool
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 
@@ -354,4 +359,3 @@ run(function () {
     $cli->close();
 });
 ```
-

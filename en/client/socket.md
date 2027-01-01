@@ -110,12 +110,14 @@ public function getBoundCid(int $event): int
 Previews the data in the kernel receive buffer without removing it from the buffer.
 
 ```php
-public function peek(int $length = 65536): string|false
+public function peek(int $length = 65536, float $timeout = 0, int $flags = 0): string|false
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$length` | Size of the memory used to copy the previewed data (note: memory is allocated here; an excessively large length may exhaust memory); unit: bytes | `65536` |
+| `$timeout` | Read timeout in seconds. Zero uses the socket setting. | `0` |
+| `$flags` | Additional receive flags | `0` |
 
 **Return value**: Returns the data on a successful preview; returns `false` on failure and sets the `errCode` property.
 

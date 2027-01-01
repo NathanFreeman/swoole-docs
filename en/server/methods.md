@@ -5,12 +5,12 @@
 Creates an async-style server.
 
 ```php
-public function __construct(string $host = '0.0.0.0', int $port = 0, int $mode = SWOOLE_BASE, int $sock_type = SWOOLE_SOCK_TCP)
+public function __construct(string $host, int $port = 0, int $mode = SWOOLE_BASE, int $sock_type = SWOOLE_SOCK_TCP)
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$host` | Specifies the IP address to listen on. For IPv4, `127.0.0.1` listens on the local machine and `0.0.0.0` listens on all addresses. For IPv6, `::1` listens on the local machine and `::` (equivalent to `0:0:0:0:0:0:0:0`) listens on all addresses | `'0.0.0.0'` |
+| `$host` | Specifies the IP address to listen on. For IPv4, `127.0.0.1` listens on the local machine and `0.0.0.0` listens on all addresses. For IPv6, `::1` listens on the local machine and `::` (equivalent to `0:0:0:0:0:0:0:0`) listens on all addresses | Required |
 | `$port` | Specifies the port to listen on, such as `9501`. Listening on ports below `1024` requires `root` privileges. If this port is already in use, starting the server will fail | `0` |
 | `$mode` | Specifies the running mode. Other values: [SWOOLE_PROCESS](/en/server/process_thread.html#working-modes) multi-process mode, [SWOOLE_THREAD](/en/server/process_thread.html#working-modes) multi-thread mode (available in Swoole 6.0) | [SWOOLE_BASE](/en/server/process_thread.html#working-modes) base mode (default) |
 | `$sock_type` | Specifies the type of this group of servers. Other values:<br>`SWOOLE_SOCK_TCP`: tcp ipv4 socket<br>`SWOOLE_SOCK_TCP6`: tcp ipv6 socket<br>`SWOOLE_SOCK_UDP`: udp ipv4 socket<br>`SWOOLE_SOCK_UDP6`: udp ipv6 socket<br>[SWOOLE_UNIX_DGRAM](https://github.com/swoole/swoole-src/blob/master/examples/unixsock/dgram_server.php): unix socket dgram<br>[SWOOLE_UNIX_STREAM](https://github.com/swoole/swoole-src/blob/master/examples/unixsock/stream_server.php): unix socket stream | `SWOOLE_SOCK_TCP` |
@@ -85,7 +85,7 @@ $server->start();
 Gets the callback function corresponding to an event name.
 
 ```php
-public function getCallback(string $event_name): \Closure|string|null|array
+public function getCallback(string $event_name): object|array|string|null
 ```
 
 | Parameter | Description | Default |
@@ -348,16 +348,15 @@ $server->start();
 
 ## stop
 
-Stops the specified [worker process](/en/server/process_thread.html#processes-threads) and immediately triggers the [workerStop event](/en/server/events.html#workerstop).
+Stop the specified worker. The `reload_async` setting controls how it exits.
 
 ```php
-public function stop(int $workerId = -1, bool $waitEvent = false): bool
+public function stop(int $workerId = -1): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$workerId` | Specifies the `worker` [process number](/en/server/properties.html#worker-id) | `-1`, meaning the current process |
-| `$waitEvent` | Controls the exit strategy.<br>`false`: exit immediately, even if events are still pending. For example, an `SQL` statement has been sent but the result from the `MySQL` server has not yet been received. If the process exits forcibly at this point, the `SQL` execution result is lost.<br>`true`: the underlying layer uses an async-safe restart strategy: it first notifies the [manager process](/en/server/process_thread.html#processes-threads) to start a new `worker` to handle new requests. The old `worker` waits for events until the event loop is empty or `max_wait_time` is exceeded, then exits, maximizing the safety of async events.<br>Since `v6.1.0`, this parameter has been removed; the exit logic is controlled by the [reload_async](/en/server/setting.html#reload-async) option | `false` |
 
 **Return value**: Returns `true` on success, `false` on failure.
 
@@ -464,8 +463,11 @@ $server->start();
 Gets information such as the number of active `TCP` connections on the current server, the start time, and the total counts of `accept/close` (connections established/closed).
 
 ```php
-public function stats(): array
+public function stats(): array|false
 ```
+
+> [!NOTE]
+> Returns `false` if the server has not started.
 
 **Example**
 
@@ -1081,14 +1083,14 @@ $server->start();
 Enables heartbeat probing to check whether the connections maintained by the current process are still valid.
 
 ```php
-public function heartbeat(bool $ifCloseConnection = true): false|array
+public function heartbeat(bool $ifCloseConnection = false): false|array
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$ifCloseConnection` | Whether to forcibly close invalid connections when found. Other value: `false` | `true` |
+| `$ifCloseConnection` | Pass `true` to close expired connections as well | `false` |
 
-**Return value**: Returns `false` if [heartbeat_check_interval](/en/server/setting.html#heartbeat-check-interval) is not set; otherwise returns an array of the closed connections.
+**Return value** Returns the expired session IDs or `false` if the server is stopped or `heartbeat_check_interval` is disabled.
 
 **Example**
 
@@ -1100,7 +1102,7 @@ $server = new Server('127.0.0.1', 9501, SWOOLE_BASE, SWOOLE_SOCK_TCP);
 $server->set(['heartbeat_check_interval' => 1]);
 $server->on('workerStart', function(Server $server, int $workerId) {
     Timer::tick(1000, function($timerId) use ($server) {
-        $server->heartbeat();
+        var_dump($server->heartbeat(false));
     });
 });
 
@@ -1562,7 +1564,7 @@ $ws->start();
 Parses a `webSocket` data frame.
 
 ```php
-public static function unpack(string $data): Swoole\WebSocket\Frame
+public static function unpack(string $data): \Swoole\WebSocket\Frame|false
 ```
 
 | Parameter | Description | Default |
@@ -1727,14 +1729,14 @@ $server->start();
 Gets the handling logic of the specified `Redis` server command.
 
 ```php
-public function getHandler(string $command): \Closure
+public function getHandler(string $command): ?callable
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$command` | The name of the command | Required |
 
-**Return value**: On success, returns the corresponding callback function.
+**Return value** Returns the registered callback or `null` if none exists.
 
 > [!NOTE]
 > The `getHandler` method is exclusive to the `Swoole\Redis\Server` class.

@@ -93,7 +93,7 @@ public function set(array $settings): void
 根據事件名，獲取對應的回調函數。
 
 ```php
-public function getCallback(string $event_name): \Closure|string|null|array
+public function getCallback(string $event_name): object|array|string|null
 ```
 
 | 參數 | 說明 | 默認值 |

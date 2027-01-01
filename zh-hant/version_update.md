@@ -17,6 +17,97 @@ outline: 2
 php --ri swoole
 ```
 
+## v6.3.2
+### 更新要點
+- 修復異步客戶端在連接建立前關閉時未釋放連接的問題，清理事件循環遺留的描述符和回調。
+- 修復 `Cookie::toArray()` 與原對象共享字符串及 `getProcess()` 修改共享工作進程數組的問題。
+- 統一 Windows 原生客戶端的錯誤屬性，優化 HTTP 請求邊界檢測和小幀掩碼處理。
+- 改進任務結果數據報的獨立處理以及發送受阻時的隊列清理。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.3.2/package.xml#L63)
+
+## v6.3.1
+### 更新要點
+- 修復 HTTP 響應 gzip 解碼器的初始化問題，修正客戶端上傳流量控制。
+- 修復 SFTP 先讀后寫時的預讀狀態、文件定位和追加模式，正確報告遠端拒絕關閉文件的錯誤。
+- 修復共享 DNS 緩存同步、讀取超時后 EOF 數據包保留及主進程關閉期限問題。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.3.1/package.xml#L63)
+
+## v6.3.0
+### 更新要點
+- 新增原生 Windows 支持，涵蓋事件循環、協程、Runtime Hook 和 IOCP 網絡。經典多進程服務器不可用。
+- `Coroutine::cancel()` 可傳入取消原因。協程 Socket 可通過 `export()` 導出流，`sendfile()` 支持 `Swoole\SendFile`。
+- 線程支持內部函數入口和序列化返回值。修復協程鎖的重入計數和解鎖時的所有者檢查。
+- 升級注意：移除 `stdext` 模塊。協程 HTTP 客戶端的響應頭鍵名統一為小寫，請使用 `$client->headers['content-type']`。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.3.0/package.xml#L63)
+
+## v6.3.0-rc2
+### 更新要點
+- 支持 HTTP `QUERY` 請求和協程 HTTP 服務器發送 `100 Continue`。
+- 支持對基于套接字的標準流進行 Hook，線程構建支持搶占式協程調度。
+- 增加協程取消原因和文件對象發送支持。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.3.0-rc2/package.xml#L63)
+
+## v6.3.0-rc1
+### 更新要點
+- 引入 Windows 支持，增加 ARM64 BTI 支持。
+- `Swoole\Table` 新增 `add()`、`update()`、`cmpset()`、`cmpdel()` 和 `getdel()`，支持條件寫入和讀取后刪除。
+- 支持 PHP 8.4 的 PDO 驅動專用子類。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.3.0-rc1/package.xml#L63)
+
+## v6.2.7
+### 更新要點
+- WebSocket 握手響應發送完成后才分發數據幀。修復 HTTP/2 服務器內存泄漏。
+- 拒絕缺失請求行的協程 HTTP 請求，修復默認包長解析中的有符號溢出。
+- 限制解壓后的消息大小不超過 `package_max_length`，修復 BASE 模式回調關閉連接時的重復釋放。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.2.7/package.xml#L63)
+
+## v6.2.6
+### 更新要點
+- 修復協程套接字描述符泄漏、定時器釋放后殘留指針和子線程誤清理主線程信號的問題。
+- 修復關聯數組任務引發的崩潰，HTTP 客戶端現在會拒絕在 EOF 處截斷的響應。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.2.6/package.xml#L63)
+
+## v6.2.5
+### 更新要點
+- 修復請求結束時掛起的 cURL 句柄釋放問題，修正 `curl_reset()` 對 `CURLOPT_PRIVATE` 的清理。
+- 修復 HTTP/2 流結束后的寫入停滯，使 PDO PostgreSQL 連接超時生效。
+- 修正工作線程的信號繼承和進程池的數據包邊界檢查。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.2.5/package.xml#L63)
+
+## v6.2.4
+### 更新要點
+- 修復無 futex 平臺的編譯問題以及線程退出時標準流描述符泄漏的問題。
+- 加強 WebSocket 控制幀的編碼和解碼檢查，禁止將控制幀分片。
+- 查詢未注冊的事件描述符時返回空值，修正 SOCKS5 目標主機名長度檢查。
+- 響應解壓后再交給 `write_func`，修復遠程對象服務路徑包含空格時無法啟動的問題。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.2.4/package.xml#L63)
+
+## v6.2.3
+### 更新要點
+- 修復 `SWOOLE_THREAD` 模式未調用 `set()` 時無法啟動服務器的問題。
+- 修復查詢端口屬性時的空指針錯誤，修正已完成 TLS 握手的 Hook 流處理。
+- 修復協程 Socket 設置 `SO_LINGER` 和讀寫超時選項的問題。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.2.3/package.xml#L63)
+
+## v6.2.2
+### 更新要點
+- 線程池間通信由管道改為 Unix 套接字。
+- 修復工作進程解析 HTTP 參數時偶發的崩潰和請求結束時的 `Error::__toString` 錯誤。
+- 修復協程化 `pdo_pgsql` 后 Poll 事件初始化異常。
+- 修復 PHP 8.5 下 `ArrayObject::valid()` 處理空鍵的問題。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.2.2/package.xml#L63)
+
 ## v6.2.1
 ### Bug修復
 - 修復超時配置錯誤：解決了當設置 `max_idle_time` 時，寫超時誤用了讀超時時間的問題。
@@ -157,6 +248,61 @@ php --ri swoole
 - `--enable-uring-socket`需要明確指定`--enable-iouring`或者`--with-liburing-dir`其中一個
 - 不再支持`PHP8.1`
 - `Swoole6.2.0RC1`目前是測試版本，只能在測試環境使用，禁止在生產環境使用
+
+## v6.1.15
+### 更新要點
+- 靜態文件處理拒絕不以斜杠開頭的請求目標。解析后的文件只有仍位于匹配目錄內才保留原路徑匹配。
+- 改進 multipart 上傳處理，修復 WebSocket 關閉時的競態問題。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.1.15/package.xml#L63)
+
+## v6.1.14
+### 更新要點
+- WebSocket 握手響應發送完成后才分發數據幀。修復 HTTP/2 服務器內存泄漏。
+- 拒絕缺失請求行的協程 HTTP 請求，修復默認包長解析中的有符號溢出。
+- 限制 Redis 批量字符串長度，檢查 RESP 數字邊界。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.1.14/package.xml#L63)
+
+## v6.1.13
+### 更新要點
+- 修復協程套接字描述符泄漏、定時器釋放后殘留指針和子線程誤清理主線程信號的問題。
+- 修復關聯數組任務引發的崩潰，HTTP 客戶端現在會拒絕在 EOF 處截斷的響應。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.1.13/package.xml#L63)
+
+## v6.1.12
+### 更新要點
+- 修復請求結束時掛起的 cURL 句柄釋放問題，修正 `curl_reset()` 對 `CURLOPT_PRIVATE` 的清理。
+- 修復 HTTP/2 流結束后的寫入停滯，使 PDO PostgreSQL 連接超時生效。
+- 修正工作線程的信號繼承和進程池的數據包邊界檢查。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.1.12/package.xml#L63)
+
+## v6.1.11
+### 更新要點
+- 修復無 futex 平臺的編譯問題以及線程退出時標準流描述符泄漏的問題。
+- 加強 WebSocket 控制幀的編碼和解碼檢查，禁止將控制幀分片。
+- 查詢未注冊的事件描述符時返回空值，修正 SOCKS5 目標主機名長度檢查。
+- 保留工作進程回調中發起的重載請求。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.1.11/package.xml#L63)
+
+## v6.1.10
+### 更新要點
+- 修復 `SWOOLE_THREAD` 模式未調用 `set()` 時無法啟動服務器的問題。
+- 修復查詢端口屬性時的空指針錯誤，修正已完成 TLS 握手的 Hook 流處理。
+- 對端關閉時恢復在 `send_yield` 中等待的協程。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.1.10/package.xml#L63)
+
+## v6.1.9
+### 更新要點
+- 線程池間通信由管道改為 Unix 套接字。
+- 修復工作進程解析 HTTP 參數時偶發的崩潰和請求結束時的 `Error::__toString` 錯誤。
+- 修復協程化 `pdo_pgsql` 后 Poll 事件初始化異常。
+
+[完整發布說明](https://github.com/swoole/swoole-src/blob/v6.1.9/package.xml#L63)
 
 ## v6.1.8
 ### Bug 修復

@@ -28,6 +28,8 @@ $server->start();
 PHP Warning:  unsupported option [foo] in @swoole-src/library/core/Server/Helper.php
 ```
 
+See [service registration](/en/name_resolver/registration.html) for `service_name` and `service_resolver`.
+
 ## worker_num
 
 Sets the number of [worker processes](/en/server/process_thread.html#worker) to start. The default is the number of `CPU` cores.
@@ -1008,8 +1010,9 @@ The function receives the partial data received so far (stored in a buffer), and
 **Callback signature**
 
 ```php
-<?php
-function(string $data): int {}
+$getLength = function (string $data): int {
+    return strlen($data) < 4 ? 0 : 4 + unpack('Nlength', $data)['length'];
+};
 ```
 
 **Parameters**
@@ -1764,6 +1767,10 @@ $http->set([
 ]);
 ```
 
+## http2_max_headers
+
+Limit the number of HTTP/2 header fields. This is a field count, not a byte limit. Set it before startup with `Swoole\Coroutine::set()`.
+
 ## http2_header_table_size
 
 Sets the maximum size of the `HPACK` compression dynamic table in the `HTTP/2` server.
@@ -2235,6 +2242,17 @@ Enables `mqtt` protocol message parsing.
 
 Enables `redis` protocol message parsing.
 
+## kernel_socket_recv_buffer_size
+
+Kernel receive buffer size in bytes.
+
+## kernel_socket_send_buffer_size
+
+Kernel send buffer size in bytes.
+
+> [!WARNING]
+> Both kernel settings are marked for tests only. Keep system defaults in production. Use `socket_buffer_size` for the application buffer.
+
 ## socket_buffer_size
 
 Controls the size of the buffer for data the server sends to clients. Default: `8M`.
@@ -2301,6 +2319,10 @@ $server->set([
   'socket_dns_timeout' => 10
 ]);
 ```
+
+## socket_timeout
+
+Use `Swoole\Coroutine::set(['socket_timeout' => 2.0])` for a shared default read and write timeout in seconds. For different values, set `socket_read_timeout` and `socket_write_timeout` separately and omit `socket_timeout`.
 
 ## socket_connect_timeout
 

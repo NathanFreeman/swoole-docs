@@ -14,6 +14,7 @@
 | `6.0` | PHP `8.1` |
 | `6.1` | PHP `8.1` |
 | `6.2` | PHP `8.2` |
+| `6.3` | PHP `8.2` |
 
 ## 安裝 PHP
 
@@ -181,6 +182,7 @@ PECL/PIE 或源碼安裝執行 `./configure` 時，可添加以下參數以開�
 | `--enable-swoole-pgsql` | 啓用 PostgreSQL 數據庫的協程化支持。 | 依賴 `libpq` 庫。 |
 | `--with-swoole-odbc` | 啓用 `pdo_odbc` 的協程化支持。 | 依賴 `unixodbc-dev`。示例：`--with-swoole-odbc="unixODBC,/usr"` |
 | `--with-swoole-oracle` | 啓用 `pdo_oci` 的協程化支持，用於 Oracle 數據庫。 | 依賴 `oracle-client-sdk` 庫。示例：`--with-swoole-oracle=instantclient,/usr/local/instantclient` |
+| `--with-swoole-firebird[=DIR]` | 協程化 `pdo_firebird` | 需要 Firebird 客戶端庫 |
 | `--enable-swoole-sqlite` | 啓用 `pdo_sqlite` 的協程化支持。 | 依賴 `sqlite3`、`libsqlite3-dev` 庫。 |
 | `--enable-swoole-thread` | 開啓[多線程模式](/zh-hant/thread/create.html)，將進程模型變爲單進程多線程。 | 要求 PHP 爲 ZTS 版本，Swoole 6.0+。 |
 | `--enable-iouring` | 使用 `io_uring` 替代線程池處理[文件異步 I/O](/zh-hant/file_async.html)。 | 需高版本 Linux 內核及 `liburing >= 2.6`（Swoole 6.2+ 需 `>= 2.8`）。 |
@@ -211,6 +213,8 @@ PECL/PIE 或源碼安裝執行 `./configure` 時，可添加以下參數以開�
 |:---|:---|:---|
 | **ARM** | 樹莓派等 | 編譯 Swoole 時，建議手動修改 `Makefile`，**移除 `-O2` 優化參數**。 |
 | **MIPS** | OpenWrt 路由器等 | 直接使用 GCC 進行交叉編譯。 |
+
+使用 Windows 原生 PHP 時，請參閱 [Windows 原生安裝](/zh-hant/start/windows.html)。加載擴展后可以檢查 [PHP INI 配置](/zh-hant/start/ini.html)。
 
 ### Windows 平臺（WSL）
 

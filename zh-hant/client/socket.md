@@ -110,12 +110,14 @@ public function getBoundCid(int $event): int
 預覽內核接收緩衝區中的數據，而不會從緩衝區中移除這些數據。
 
 ```php
-public function peek(int $length = 65536): string|false
+public function peek(int $length = 65536, float $timeout = 0, int $flags = 0): string|false
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$length` | 指定用於拷貝預覽到的數據的內存大小 (注意：這裏會分配內存, 過大的長度可能會導致內存耗盡)；值單位：字節 | `65536` |
+| `$timeout` | 讀取超時（秒），`0` 沿用套接字配置 | `0` |
+| `$flags` | 附加接收標志 | `0` |
 
 **返回值**：預覽成功返回數據；預覽失敗返回 `false`，並設置 `errCode` 屬性
 

@@ -28,6 +28,8 @@ $server->start();
 PHP Warning:  unsupported option [foo] in @swoole-src/library/core/Server/Helper.php
 ```
 
+服务发现相关的 `service_name`、`service_resolver` 等配置见[服务注册](/zh/name_resolver/registration.html)。
+
 ## worker_num
 
 设置启动的 [worker 进程](/zh/server/process_thread.html#worker) 数。默认值为 `CPU` 核数。
@@ -1008,8 +1010,9 @@ $server->set([
 **回调签名**
 
 ```php
-<?php
-function(string $data): int {}
+$getLength = function (string $data): int {
+    return strlen($data) < 4 ? 0 : 4 + unpack('Nlength', $data)['length'];
+};
 ```
 
 **参数**
@@ -1764,6 +1767,10 @@ $http->set([
 ]);
 ```
 
+## http2_max_headers
+
+限制 HTTP/2 请求头字段数量。该值是字段个数，不能用头部的字节数代替。可在启动前通过 `Swoole\Coroutine::set()` 设置。
+
 ## http2_header_table_size
 
 设置 `HTTP/2` 服务器中 `HPACK` 压缩动态表的最大大小的参数。
@@ -2235,6 +2242,17 @@ $http->start();
 
 启用 `redis` 协议报文解析。
 
+## kernel_socket_recv_buffer_size
+
+设置内核接收缓冲区大小，单位为字节。
+
+## kernel_socket_send_buffer_size
+
+设置内核发送缓冲区大小，单位为字节。
+
+> [!WARNING]
+> 源码将以上两项标记为仅供测试。生产环境请保留系统默认值，应用层缓冲区使用 `socket_buffer_size`。
+
 ## socket_buffer_size
 
 该配置控制着服务端向客户端发送数据的缓冲区大小，默认值为：`8M`。
@@ -2301,6 +2319,10 @@ $server->set([
   'socket_dns_timeout' => 10
 ]);
 ```
+
+## socket_timeout
+
+通过 `Swoole\Coroutine::set(['socket_timeout' => 2.0])` 同时设置套接字默认读写超时，单位为秒。需要不同的超时值时分别使用 `socket_read_timeout` 和 `socket_write_timeout`，不要同时设置 `socket_timeout`。
 
 ## socket_connect_timeout
 

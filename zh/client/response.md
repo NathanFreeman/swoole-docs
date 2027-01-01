@@ -1,9 +1,9 @@
-# Swoole\Coroutine\Http2\Response
+# Swoole\Http2\Response
 
-`Swoole\Coroutine\Http2\Response` 是 `Swoole` 协程 `HTTP/2` 客户端在成功收到服务器的响应后，返回的一个用于承载和解析响应数据的对象。
+`Swoole\Http2\Response` 是 `Swoole` 协程 `HTTP/2` 客户端在成功收到服务器的响应后，返回的一个用于承载和解析响应数据的对象。
 
 > [!TIP]
-> 本对象由 [HTTP2协程客户端](/zh/client/http2.html) 的 [recv](/zh/client/http2.html#recv) 和 [read](/zh/client/http2.html#read) 方法返回；请求侧的对应对象见 [Swoole\Coroutine\Http2\Request](/zh/client/request.html)。
+> 本对象由 [HTTP2协程客户端](/zh/client/http2.html) 的 [recv](/zh/client/http2.html#recv) 和 [read](/zh/client/http2.html#read) 方法返回；请求侧的对应对象见 [Swoole\Http2\Request](/zh/client/request.html)。
 
 ## 属性
 
@@ -75,7 +75,7 @@ public string $data = '';
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 

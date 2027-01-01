@@ -78,6 +78,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/zh-hant/server/setting.html#package-length-func)   | 自定義長度解析函數，返回完整數據包的長度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/zh-hant/server/setting.html#package-max-length)    | 最大可接收數據包大小（字節）。                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/zh-hant/server/setting.html#ssl-protocols)         | 允許的 SSL/TLS 協議版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | 控制 TLS 主機名驗證，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
+| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同邏輯解析，后者優先。禁用壓縮建議直接設置 `ssl_compress = false` | `false` |
 | [`ssl_compress`](/zh-hant/server/setting.html#ssl-compress)          | 是否啓用 SSL/TLS 壓縮。                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)         | 客戶端證書文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)          | 客戶端私鑰文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -222,7 +224,7 @@ public function enableSSL(): bool
 獲取服務器端證書信息。
 
 ```php
-public function getPeerCert(): string|bool
+public function getPeerCert(): string|false
 ```
 
 **返回值**：成功返回一個 `X509` 證書字符串信息，失敗返回 `false`。
@@ -252,10 +254,10 @@ public function verifyPeerCert(bool $allow_self_signed = false): bool
 將當前連接導出爲 [`Swoole\Coroutine\Socket`](/zh-hant/client/socket.html) 對象，可調用更底層的方法。
 
 ```php
-public function exportSocket(): Swoole\Coroutine\Socket
+public function exportSocket(): \Swoole\Coroutine\Socket|false
 ```
 
-**返回值**：返回當前連接的 `Coroutine\Socket` 對象。
+**返回值**：成功返回協程套接字，失敗返回 `false`。
 
 ### isConnected
 

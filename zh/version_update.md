@@ -17,6 +17,97 @@ outline: 2
 php --ri swoole
 ```
 
+## v6.3.2
+### 更新要点
+- 修复异步客户端在连接建立前关闭时未释放连接的问题，清理事件循环遗留的描述符和回调。
+- 修复 `Cookie::toArray()` 与原对象共享字符串及 `getProcess()` 修改共享工作进程数组的问题。
+- 统一 Windows 原生客户端的错误属性，优化 HTTP 请求边界检测和小帧掩码处理。
+- 改进任务结果数据报的独立处理以及发送受阻时的队列清理。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.3.2/package.xml#L63)
+
+## v6.3.1
+### 更新要点
+- 修复 HTTP 响应 gzip 解码器的初始化问题，修正客户端上传流量控制。
+- 修复 SFTP 先读后写时的预读状态、文件定位和追加模式，正确报告远端拒绝关闭文件的错误。
+- 修复共享 DNS 缓存同步、读取超时后 EOF 数据包保留及主进程关闭期限问题。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.3.1/package.xml#L63)
+
+## v6.3.0
+### 更新要点
+- 新增原生 Windows 支持，涵盖事件循环、协程、Runtime Hook 和 IOCP 网络。经典多进程服务器不可用。
+- `Coroutine::cancel()` 可传入取消原因。协程 Socket 可通过 `export()` 导出流，`sendfile()` 支持 `Swoole\SendFile`。
+- 线程支持内部函数入口和序列化返回值。修复协程锁的重入计数和解锁时的所有者检查。
+- 升级注意：移除 `stdext` 模块。协程 HTTP 客户端的响应头键名统一为小写，请使用 `$client->headers['content-type']`。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.3.0/package.xml#L63)
+
+## v6.3.0-rc2
+### 更新要点
+- 支持 HTTP `QUERY` 请求和协程 HTTP 服务器发送 `100 Continue`。
+- 支持对基于套接字的标准流进行 Hook，线程构建支持抢占式协程调度。
+- 增加协程取消原因和文件对象发送支持。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.3.0-rc2/package.xml#L63)
+
+## v6.3.0-rc1
+### 更新要点
+- 引入 Windows 支持，增加 ARM64 BTI 支持。
+- `Swoole\Table` 新增 `add()`、`update()`、`cmpset()`、`cmpdel()` 和 `getdel()`，支持条件写入和读取后删除。
+- 支持 PHP 8.4 的 PDO 驱动专用子类。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.3.0-rc1/package.xml#L63)
+
+## v6.2.7
+### 更新要点
+- WebSocket 握手响应发送完成后才分发数据帧。修复 HTTP/2 服务器内存泄漏。
+- 拒绝缺失请求行的协程 HTTP 请求，修复默认包长解析中的有符号溢出。
+- 限制解压后的消息大小不超过 `package_max_length`，修复 BASE 模式回调关闭连接时的重复释放。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.2.7/package.xml#L63)
+
+## v6.2.6
+### 更新要点
+- 修复协程套接字描述符泄漏、定时器释放后残留指针和子线程误清理主线程信号的问题。
+- 修复关联数组任务引发的崩溃，HTTP 客户端现在会拒绝在 EOF 处截断的响应。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.2.6/package.xml#L63)
+
+## v6.2.5
+### 更新要点
+- 修复请求结束时挂起的 cURL 句柄释放问题，修正 `curl_reset()` 对 `CURLOPT_PRIVATE` 的清理。
+- 修复 HTTP/2 流结束后的写入停滞，使 PDO PostgreSQL 连接超时生效。
+- 修正工作线程的信号继承和进程池的数据包边界检查。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.2.5/package.xml#L63)
+
+## v6.2.4
+### 更新要点
+- 修复无 futex 平台的编译问题以及线程退出时标准流描述符泄漏的问题。
+- 加强 WebSocket 控制帧的编码和解码检查，禁止将控制帧分片。
+- 查询未注册的事件描述符时返回空值，修正 SOCKS5 目标主机名长度检查。
+- 响应解压后再交给 `write_func`，修复远程对象服务路径包含空格时无法启动的问题。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.2.4/package.xml#L63)
+
+## v6.2.3
+### 更新要点
+- 修复 `SWOOLE_THREAD` 模式未调用 `set()` 时无法启动服务器的问题。
+- 修复查询端口属性时的空指针错误，修正已完成 TLS 握手的 Hook 流处理。
+- 修复协程 Socket 设置 `SO_LINGER` 和读写超时选项的问题。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.2.3/package.xml#L63)
+
+## v6.2.2
+### 更新要点
+- 线程池间通信由管道改为 Unix 套接字。
+- 修复工作进程解析 HTTP 参数时偶发的崩溃和请求结束时的 `Error::__toString` 错误。
+- 修复协程化 `pdo_pgsql` 后 Poll 事件初始化异常。
+- 修复 PHP 8.5 下 `ArrayObject::valid()` 处理空键的问题。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.2.2/package.xml#L63)
+
 ## v6.2.1
 ### Bug修复
 - 修复超时配置错误：解决了当设置 `max_idle_time` 时，写超时误用了读超时时间的问题。
@@ -157,6 +248,61 @@ php --ri swoole
 - `--enable-uring-socket`需要明确指定`--enable-iouring`或者`--with-liburing-dir`其中一个
 - 不再支持`PHP8.1`
 - `Swoole6.2.0RC1`目前是测试版本，只能在测试环境使用，禁止在生产环境使用
+
+## v6.1.15
+### 更新要点
+- 静态文件处理拒绝不以斜杠开头的请求目标。解析后的文件只有仍位于匹配目录内才保留原路径匹配。
+- 改进 multipart 上传处理，修复 WebSocket 关闭时的竞态问题。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.1.15/package.xml#L63)
+
+## v6.1.14
+### 更新要点
+- WebSocket 握手响应发送完成后才分发数据帧。修复 HTTP/2 服务器内存泄漏。
+- 拒绝缺失请求行的协程 HTTP 请求，修复默认包长解析中的有符号溢出。
+- 限制 Redis 批量字符串长度，检查 RESP 数字边界。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.1.14/package.xml#L63)
+
+## v6.1.13
+### 更新要点
+- 修复协程套接字描述符泄漏、定时器释放后残留指针和子线程误清理主线程信号的问题。
+- 修复关联数组任务引发的崩溃，HTTP 客户端现在会拒绝在 EOF 处截断的响应。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.1.13/package.xml#L63)
+
+## v6.1.12
+### 更新要点
+- 修复请求结束时挂起的 cURL 句柄释放问题，修正 `curl_reset()` 对 `CURLOPT_PRIVATE` 的清理。
+- 修复 HTTP/2 流结束后的写入停滞，使 PDO PostgreSQL 连接超时生效。
+- 修正工作线程的信号继承和进程池的数据包边界检查。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.1.12/package.xml#L63)
+
+## v6.1.11
+### 更新要点
+- 修复无 futex 平台的编译问题以及线程退出时标准流描述符泄漏的问题。
+- 加强 WebSocket 控制帧的编码和解码检查，禁止将控制帧分片。
+- 查询未注册的事件描述符时返回空值，修正 SOCKS5 目标主机名长度检查。
+- 保留工作进程回调中发起的重载请求。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.1.11/package.xml#L63)
+
+## v6.1.10
+### 更新要点
+- 修复 `SWOOLE_THREAD` 模式未调用 `set()` 时无法启动服务器的问题。
+- 修复查询端口属性时的空指针错误，修正已完成 TLS 握手的 Hook 流处理。
+- 对端关闭时恢复在 `send_yield` 中等待的协程。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.1.10/package.xml#L63)
+
+## v6.1.9
+### 更新要点
+- 线程池间通信由管道改为 Unix 套接字。
+- 修复工作进程解析 HTTP 参数时偶发的崩溃和请求结束时的 `Error::__toString` 错误。
+- 修复协程化 `pdo_pgsql` 后 Poll 事件初始化异常。
+
+[完整发布说明](https://github.com/swoole/swoole-src/blob/v6.1.9/package.xml#L63)
 
 ## v6.1.8
 ### Bug 修复

@@ -1,9 +1,9 @@
-# Swoole\Coroutine\Http2\Response
+# Swoole\Http2\Response
 
-`Swoole\Coroutine\Http2\Response` 是 `Swoole` 協程 `HTTP/2` 客戶端在成功收到服務器的響應後，返回的一個用於承載和解析響應數據的對象。
+`Swoole\Http2\Response` 是 `Swoole` 協程 `HTTP/2` 客戶端在成功收到服務器的響應後，返回的一個用於承載和解析響應數據的對象。
 
 > [!TIP]
-> 本對象由 [HTTP2協程客戶端](/zh-hant/client/http2.html) 的 [recv](/zh-hant/client/http2.html#recv) 和 [read](/zh-hant/client/http2.html#read) 方法返回；請求側的對應對象見 [Swoole\Coroutine\Http2\Request](/zh-hant/client/request.html)。
+> 本對象由 [HTTP2協程客戶端](/zh-hant/client/http2.html) 的 [recv](/zh-hant/client/http2.html#recv) 和 [read](/zh-hant/client/http2.html#read) 方法返回；請求側的對應對象見 [Swoole\Http2\Request](/zh-hant/client/request.html)。
 
 ## 屬性
 
@@ -75,7 +75,7 @@ public string $data = '';
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 

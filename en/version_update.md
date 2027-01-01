@@ -17,6 +17,97 @@ outline: 2
 php --ri swoole
 ```
 
+## v6.3.2
+### Highlights
+- Release pending connections when an async client closes and clean up registered descriptors and callbacks when releasing the reactor.
+- Copy strings returned by `Cookie::toArray()` and separate the worker array before assigning workers in `getProcess()`.
+- Align error properties across native Windows clients and optimize HTTP request boundary detection and masking of small frames.
+- Handle task result datagrams independently and improve queue cleanup under backpressure.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.3.2/package.xml#L63)
+
+## v6.3.1
+### Highlights
+- Fix gzip decoder initialization for HTTP responses and enforce client upload flow control.
+- Reset SFTP read-ahead before writes, fix absolute seeks and append mode, and report rejected close requests.
+- Synchronize the shared DNS cache, preserve EOF packets across read timeouts and enforce the master shutdown deadline.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.3.1/package.xml#L63)
+
+## v6.3.0
+### Highlights
+- Add native Windows support for the event loop, coroutines, runtime hooks and IOCP networking. Classic multi-process servers are unavailable there.
+- Allow cancellation reasons in `Coroutine::cancel()`, stream export through coroutine socket `export()`, and `Swoole\SendFile` arguments to `sendfile()`.
+- Support internal functions as thread entry points and serialized return values. Fix coroutine lock recursion counts and ownership checks.
+- Upgrade note. The `stdext` module was removed. Coroutine HTTP client response header keys are lowercase. Read `$client->headers['content-type']`.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.3.0/package.xml#L63)
+
+## v6.3.0-rc2
+### Highlights
+- Support HTTP `QUERY` and allow coroutine HTTP servers to send `100 Continue`.
+- Hook socket-backed standard streams and enable coroutine preemption in threaded builds.
+- Add coroutine cancellation reasons and support file objects in `sendfile()`.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.3.0-rc2/package.xml#L63)
+
+## v6.3.0-rc1
+### Highlights
+- Introduce Windows support and ARM64 BTI support.
+- Add `add()`, `update()`, `cmpset()`, `cmpdel()` and `getdel()` to `Swoole\Table` for conditional writes and retrieval with deletion.
+- Support driver-specific PDO subclasses in PHP 8.4.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.3.0-rc1/package.xml#L63)
+
+## v6.2.7
+### Highlights
+- Dispatch WebSocket frames only after sending the handshake response and fix an HTTP/2 server memory leak.
+- Reject coroutine HTTP requests missing the request line and avoid signed overflow in the default frame length parser.
+- Limit inflated messages to `package_max_length` and fix double frees when callbacks close connections in BASE mode.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.2.7/package.xml#L63)
+
+## v6.2.6
+### Highlights
+- Fix leaked coroutine socket descriptors, stale timer pointers and signal cleanup by child threads affecting the main thread.
+- Fix crashes on associative task arrays and reject HTTP client responses truncated at EOF.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.2.6/package.xml#L63)
+
+## v6.2.5
+### Highlights
+- Release suspended cURL handles at request shutdown and clear `CURLOPT_PRIVATE` correctly in `curl_reset()`.
+- Fix stalled writes after HTTP/2 stream termination and enforce PDO PostgreSQL connection timeouts.
+- Correct worker signal inheritance and process pool packet boundary checks.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.2.5/package.xml#L63)
+
+## v6.2.4
+### Highlights
+- Fix builds on platforms without futex and release standard stream descriptors on thread exit.
+- Validate WebSocket control frames during encoding and decoding and reject fragmented control frames.
+- Return a null result for unregistered reactor descriptors and validate SOCKS5 destination hostname lengths.
+- Decompress responses before calling `write_func` and handle spaces in the remote object server path.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.2.4/package.xml#L63)
+
+## v6.2.3
+### Highlights
+- Allow servers to start in `SWOOLE_THREAD` mode without calling `set()` first.
+- Fix a null dereference during port property queries and correct handling of hooked streams after a TLS handshake.
+- Correct handling of `SO_LINGER` and I/O timeout options on coroutine sockets.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.2.3/package.xml#L63)
+
+## v6.2.2
+### Highlights
+- Use Unix sockets instead of pipes for communication between thread pools.
+- Fix sporadic worker crashes during HTTP parameter parsing and `Error::__toString` failures at request shutdown.
+- Correct poll event initialization in coroutine-enabled `pdo_pgsql`.
+- Correct null key handling in `ArrayObject::valid()` on PHP 8.5.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.2.2/package.xml#L63)
+
 ## v6.2.1
 ### Bug Fixes
 - Fixed a timeout configuration error: resolved the issue where the write timeout incorrectly used the read timeout value when `max_idle_time` was set.
@@ -157,6 +248,61 @@ php --ri swoole
 - `--enable-uring-socket` requires explicitly specifying either `--enable-iouring` or `--with-liburing-dir`
 - `PHP8.1` is no longer supported
 - `Swoole6.2.0RC1` is currently a testing release; it may only be used in testing environments and must not be used in production
+
+## v6.1.15
+### Highlights
+- Reject static request targets without a leading slash and retain a location match only when the resolved file remains inside that location.
+- Improve multipart upload handling and fix a WebSocket close race.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.1.15/package.xml#L63)
+
+## v6.1.14
+### Highlights
+- Dispatch WebSocket frames only after sending the handshake response and fix an HTTP/2 server memory leak.
+- Reject coroutine HTTP requests missing the request line and avoid signed overflow in the default frame length parser.
+- Bound Redis bulk string lengths and validate RESP numeric ranges.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.1.14/package.xml#L63)
+
+## v6.1.13
+### Highlights
+- Fix leaked coroutine socket descriptors, stale timer pointers and signal cleanup by child threads affecting the main thread.
+- Fix crashes on associative task arrays and reject HTTP client responses truncated at EOF.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.1.13/package.xml#L63)
+
+## v6.1.12
+### Highlights
+- Release suspended cURL handles at request shutdown and clear `CURLOPT_PRIVATE` correctly in `curl_reset()`.
+- Fix stalled writes after HTTP/2 stream termination and enforce PDO PostgreSQL connection timeouts.
+- Correct worker signal inheritance and process pool packet boundary checks.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.1.12/package.xml#L63)
+
+## v6.1.11
+### Highlights
+- Fix builds on platforms without futex and release standard stream descriptors on thread exit.
+- Validate WebSocket control frames during encoding and decoding and reject fragmented control frames.
+- Return a null result for unregistered reactor descriptors and validate SOCKS5 destination hostname lengths.
+- Preserve reloads initiated in worker callbacks.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.1.11/package.xml#L63)
+
+## v6.1.10
+### Highlights
+- Allow servers to start in `SWOOLE_THREAD` mode without calling `set()` first.
+- Fix a null dereference during port property queries and correct handling of hooked streams after a TLS handshake.
+- Resume coroutines waiting in `send_yield` when the peer closes.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.1.10/package.xml#L63)
+
+## v6.1.9
+### Highlights
+- Use Unix sockets instead of pipes for communication between thread pools.
+- Fix sporadic worker crashes during HTTP parameter parsing and `Error::__toString` failures at request shutdown.
+- Correct poll event initialization in coroutine-enabled `pdo_pgsql`.
+
+[Full release notes](https://github.com/swoole/swoole-src/blob/v6.1.9/package.xml#L63)
 
 ## v6.1.8
 ### Bug Fixes

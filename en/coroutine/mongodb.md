@@ -727,3 +727,37 @@ run(function () {
 
 > [!WARNING]
 > The auto-started default server sets no allowlist, so [`call`](#call) can invoke any global function on the server. When exposing it externally or deploying it yourself, tighten it with `allowed_functions` and `allowed_classes` from [Custom Server](#custom-server), and configure an `api_key`.
+
+## ClientPool
+
+The pool requires independent remote connections. Leave `mongodb_remote_object_client` unset.
+
+> [!IMPORTANT]
+> These APIs are from the `6.3.3` development branch and are unavailable in `v6.3.2`. Check `class_exists(Swoole\MongoDB\ClientPool::class)` first.
+
+Create one pool per worker. The first checkout binds the client to the coroutine until it exits. Keep remote handles such as sessions and cursors within that coroutine.
+
+```php
+public function __construct(int $size, ?string $uri = Client::DEFAULT_URI, array $uriOptions = [], array $driverOptions = [])
+public function get(float $timeout = -1): Client
+public function withClient(callable $callback, float $timeout = -1): mixed
+public function close(): void
+```
+
+`$size` limits concurrent checkouts. `get()` returns a client and `withClient()` returns the callback result. `$timeout` limits the first checkout in seconds. Nonpositive values wait indefinitely. Returning from the callback does not release the client.
+
+**Example**
+
+```php
+$pool = new Swoole\MongoDB\ClientPool(4);
+try {
+    Swoole\Coroutine\run(function () use ($pool) {
+        $count = $pool->withClient(function ($client) {
+            return $client->demo->orders->countDocuments([]);
+        }, 2.0);
+        var_dump($count);
+    });
+} finally {
+    $pool->close();
+}
+```

@@ -249,12 +249,15 @@ $worker->exec('/bin/sh', array('-c', "cp -rf /data/test/* /tmp/test/"));
 退出子进程。
 
 ```php
-public function exit(int $status = 0)
+public function exit(int $exit_code = 0)
 ```
+
+> [!NOTE]
+> 仅在对应子进程内调用。成功时终止进程，不会执行后续代码。其他进程调用时返回 `false`。
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$status` | 退出状态码。`0` 为正常结束，执行清理工作（`PHP` 的 `shutdown_function`、对象析构 `__destruct`、其他扩展的 `RSHUTDOWN` 函数）；非 `0` 为异常退出，立即终止进程并跳过清理 | `0` |
+| `$exit_code` | 退出状态码。`0` 为正常结束，执行清理工作（`PHP` 的 `shutdown_function`、对象析构 `__destruct`、其他扩展的 `RSHUTDOWN` 函数）；非 `0` 为异常退出，立即终止进程并跳过清理 | `0` |
 
 父进程通过 [Process::wait](#wait) 获取子进程的退出事件与状态码。
 
@@ -274,8 +277,8 @@ $process = new Process(function (Process $child) {
 
 $process->start();
 
-$status = Process::wait();
-echo "exit code: {$status['code']}\n";
+$exit_code = Process::wait();
+echo "exit code: {$exit_code['code']}\n";
 ```
 
 ### kill
@@ -388,13 +391,14 @@ Event::wait();
 使当前进程转为守护进程。
 
 ```php
-public static function daemon(bool $nochdir = true, bool $noclose = true): bool
+public static function daemon(bool $nochdir = true, bool $noclose = true, array $pipes = []): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$nochdir` | 是否保留当前工作目录。`true` 表示不切换到根目录 | `true` |
 | `$noclose` | 是否关闭标准输入输出文件描述符。`true` 表示不关闭 | `true` |
+| `$pipes` | 依次重定向标准输入、输出、错误流，`null` 跳过对应项。保留重定向时使用 `$noclose = true` | `[]` |
 
 > [!NOTE]
 > 转为守护进程后 `PID` 会变化，用 `getmypid()` 获取当前 `PID`。
@@ -1031,13 +1035,14 @@ Process::wait();
 让指定的进程（或进程组、用户进程）在竞争 CPU 资源时，能被内核更优先或更延后地调度。
 
 ```php
-public function setPriority(int $which, int $priority): bool
+public function setPriority(int $which, int $priority, ?int $who = null): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$which` | 优先级的作用范围，取值见下表 | 必填 |
 | `$priority` | 优先级，取值 `[-20, 19]`，值越小优先级越高 | 必填 |
+| `$who` | 目标 ID。进程模式默认使用对象的 PID，进程组和用户模式必须指定 ID | `null` |
 
 | 常量                             | 说明 |
 |:-------------------------------|:---|
@@ -1068,14 +1073,15 @@ Process::wait();
 获取进程的优先级。
 
 ```php
-public function getPriority(int $which): int
+public function getPriority(int $which, ?int $who = null): int|false
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$which` | 优先级的作用范围，取值同 [setPriority](#setpriority) | 必填 |
+| `$who` | 目标 ID。进程模式默认使用对象的 PID，进程组和用户模式必须指定 ID | `null` |
 
-**返回值**：返回当前优先级。
+**返回值**：成功返回优先级，失败返回 `false`。`-1` 是有效值。
 
 **示例**
 

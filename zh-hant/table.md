@@ -446,7 +446,7 @@ $table->exists('zzz');
 將 `Swoole\Table::TYPE_INT` 或者 `Swoole\Table::TYPE_FLOAT` 類型的值原子自增。
 
 ```php
-public function incr(string $key, string $column, int|float $incrby = 1): float|int
+public function incr(string $key, string $column, int|float $incrby = 1): float|int|false
 ```
 
 | 參數 | 說明 | 默認值 |
@@ -455,7 +455,7 @@ public function incr(string $key, string $column, int|float $incrby = 1): float|
 | `$column` | 指定列名【僅支持 `Swoole\Table::TYPE_INT` 和 `Swoole\Table::TYPE_FLOAT` 字段】 | 必填 |
 | `$incrby` | 增量【如果列爲 `int`，`$incrby` 必須爲 `int` 型，如果列爲 `float` 型，`$incrby` 必須爲 `float` 類型】 | `1` |
 
-**返回值**：返回自增後的結果
+**返回值**：成功返回操作后的數值，失敗返回 `false`。
 
 **示例**
 
@@ -477,7 +477,7 @@ $table->incr('zzz', 'age', 2);
 將 `Swoole\Table::TYPE_INT` 或者 `Swoole\Table::TYPE_FLOAT` 類型的值原子遞減。
 
 ```php
-public function decr(string $key, string $column, int|float $decrby = 1): float|int
+public function decr(string $key, string $column, int|float $decrby = 1): float|int|false
 ```
 
 | 參數 | 說明 | 默認值 |
@@ -486,7 +486,7 @@ public function decr(string $key, string $column, int|float $decrby = 1): float|
 | `$column` | 指定列名【僅支持 `Swoole\Table::TYPE_INT` 和 `Swoole\Table::TYPE_FLOAT` 字段】 | 必填 |
 | `$decrby` | 遞減量【如果列爲 `int`，`$decrby` 必須爲 `int` 型，如果列爲 `float` 型，`$decrby` 必須爲 `float` 類型】 | `1` |
 
-**返回值**：返回遞減後的結果。
+**返回值**：成功返回操作后的數值，失敗返回 `false`。
 
 **示例**
 
@@ -508,10 +508,14 @@ $table->decr('zzz', 'age', 2);
 返回內存表中存在的記錄數。
 
 ```php
-public function count(): int
+public function count(int $mode = 0): int
 ```
 
-**返回值**：返回內存表中存在的記錄數。
+| 參數 | 說明 | 默認值 |
+|:---|:---|:---|
+| `$mode` | `0` 統計記錄數，非零時返回記錄數乘以列數 | `0` |
+
+**返回值**：返回指定模式下的計數。
 
 **示例**
 

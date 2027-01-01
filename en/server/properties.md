@@ -35,47 +35,45 @@ $server->start();
 
 ### connections
 
-This is an array iterator composed of connection file descriptors (fd). You can use `foreach` to iterate over all of the server's current connections. This property provides the same functionality as [Swoole\Server->getClientList()](/en/server/methods.html#getclientlist), but is friendlier to use.
+The server creates the `Swoole\Connection\Iterator` exposed as `$server->connections`. Direct construction is unsupported. During iteration, the key is the iteration index and the value is the connection ID `$fd`. To retrieve IDs in batches, use [getClientList()](/en/server/methods.html#getclientlist).
 
 ```php
-public Iterator $connections
+public \Swoole\Connection\Iterator $connections;
 ```
+
+**Common operations**
+
+| Usage | Methods | Behavior |
+|:---|:---|:---|
+| `foreach` | `rewind()`, `valid()`, `current()`, `key()`, `next()` | Iterate using the value as the connection ID |
+| `count($connections)` | `count()` | Count connections |
+| `isset($connections[$fd])` | `offsetExists()` | Calls [`Server::exists()`](/en/server/methods.html#exists) |
+| `$connections[$fd]` | `offsetGet()` | Calls [`Server::getClientInfo()`](/en/server/methods.html#getclientinfo) and returns `false` on failure |
+
+> [!TIP]
+> `offsetSet()` and `offsetUnset()` do not change connections. Call `$server->close($fd)` to disconnect a client.
+
+In `SWOOLE_PROCESS` mode, the iterator covers all workers. In `SWOOLE_BASE` mode, it covers only the current worker. A connection may close during iteration, so check the result of each lookup.
 
 **Example**
 
 ```php
 <?php
 use Swoole\Server;
-$server = new Server('127.0.0.1', 9501);
-$server->on('receive', function(Server $server, int $fd, int $reactorId, string $data) {
-  foreach($server->connections as $fd) {  // Iterate over the current connections
-    echo "Current file descriptor: " . $fd . PHP_EOL;
-  }
-});
 
-$server->start();
-```
-
-> [!TIP]
-> The `$connections` property is an iterator object, not a PHP array, so it cannot be accessed with `var_dump` or array indexes; it can only be traversed with `foreach`.
-
-> [!TIP]
-> Only in `SWOOLE_PROCESS` mode does this property hold the connections of all `worker` processes; in other modes, each `worker` process holds this property independently, without interfering with one another.
-
-> [!TIP]
-> Since `Swoole 5.0+`, the default working mode has changed from `SWOOLE_PROCESS` to `SWOOLE_BASE`.
-
-**Example**
-
-```php
-<?php
-use Swoole\Server;
 $server = new Server('127.0.0.1', 9501, SWOOLE_PROCESS);
-$server->on('receive', function(Server $server, int $fd, int $reactorId, string $data) {
-  foreach($server->connections as $fd) {  // In SWOOLE_PROCESS mode, $server->connections holds the connections (fd) of all `worker` processes; other processes can access each other's connections (fd).
-    var_dump($fd);
-  }
+$server->on('receive', function (Server $server, int $fd, int $reactorId, string $data) {
+    $connections = $server->connections;
+    echo count($connections), PHP_EOL;
+
+    foreach ($connections as $id) {
+        $info = $connections[$id];
+        if ($info !== false) {
+            var_dump($id, $info['remote_ip'] ?? null);
+        }
+    }
 });
+$server->start();
 ```
 
 ### host

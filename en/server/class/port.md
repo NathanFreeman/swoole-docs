@@ -93,7 +93,7 @@ public function set(array $settings): void
 Gets the callback for a given event name.
 
 ```php
-public function getCallback(string $event_name): \Closure|string|null|array
+public function getCallback(string $event_name): object|array|string|null
 ```
 
 | Parameter | Description | Default |

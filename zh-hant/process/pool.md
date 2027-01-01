@@ -422,7 +422,7 @@ $pool->start();
 啓動工作進程。
 
 ```php
-public function start(): bool
+public function start(): null|false
 ```
 
 > [!NOTE]
@@ -495,7 +495,7 @@ $pool->start();
 將當前進程的套接字移出事件循環，僅協程模式下有效。
 
 ```php
-public function stop(): bool
+public function stop(): void
 ```
 
 **示例**
@@ -561,12 +561,14 @@ $pool->start();
 獲取工作進程對象，返回 [Swoole\Process](/zh-hant/process/process.html)。
 
 ```php
-public function getProcess(int $worker_id = -1): Swoole\Process
+public function getProcess(int $work_id = -1): \Swoole\Process|false
 ```
+
+無法取得工作進程時返回 `false`。
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$worker_id` | 目標 `worker` 編號 | 當前 `worker` |
+| `$work_id` | 目標 `worker` 編號 | 當前 `worker` |
 
 > [!WARNING]
 > 須在 `start` 之後、工作進程的 `WorkerStart` 或其他回調中調用。返回的 `Process` 對象爲單例，同一工作進程內重複調用 `getProcess()` 返回同一對象。

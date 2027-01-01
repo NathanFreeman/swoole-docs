@@ -519,6 +519,9 @@ public static function getStackUsage(int $cid = 0): false|int
 public static function set(array $options): void
 ```
 
+> [!NOTE]
+> 通过 `Swoole\Coroutine::set(['socket_timeout' => 2.0])` 同时设置套接字默认读写超时，单位为秒。需要不同的超时值时分别使用 `socket_read_timeout` 和 `socket_write_timeout`，不要同时设置 `socket_timeout`。
+
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$options` | 协程运行相关配置 | 必填 |

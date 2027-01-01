@@ -727,3 +727,37 @@ run(function () {
 
 > [!WARNING]
 > 自动启动的默认服务端不设白名单，[`call`](#call) 能调用服务端的任意全局函数。对外暴露或自己部署时，用[自定义服务端](#自定义服务端)的 `allowed_functions`、`allowed_classes` 收紧，并配上 `api_key`。
+
+## ClientPool
+
+连接池需要独立的远程连接，不能同时注入 `mongodb_remote_object_client`。
+
+> [!IMPORTANT]
+> 以下接口来自 `6.3.3` 开发分支，`v6.3.2` 未提供。使用前检查 `class_exists(Swoole\MongoDB\ClientPool::class)`。
+
+每个工作进程创建一个连接池，供多个协程使用。首次借用后，同一协程会复用该客户端，直到协程退出才归还。不要跨协程共享会话、游标等远端对象。
+
+```php
+public function __construct(int $size, ?string $uri = Client::DEFAULT_URI, array $uriOptions = [], array $driverOptions = [])
+public function get(float $timeout = -1): Client
+public function withClient(callable $callback, float $timeout = -1): mixed
+public function close(): void
+```
+
+`$size` 限制并发借用数。`get()` 返回客户端，`withClient()` 返回回调结果。`$timeout` 只限制首次借用的等待秒数，非正值表示无限等待。回调结束后仍由当前协程持有客户端。
+
+**示例**
+
+```php
+$pool = new Swoole\MongoDB\ClientPool(4);
+try {
+    Swoole\Coroutine\run(function () use ($pool) {
+        $count = $pool->withClient(function ($client) {
+            return $client->demo->orders->countDocuments([]);
+        }, 2.0);
+        var_dump($count);
+    });
+} finally {
+    $pool->close();
+}
+```

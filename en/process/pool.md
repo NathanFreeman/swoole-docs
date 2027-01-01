@@ -422,7 +422,7 @@ $pool->start();
 Starts the worker processes.
 
 ```php
-public function start(): bool
+public function start(): null|false
 ```
 
 > [!NOTE]
@@ -495,7 +495,7 @@ $pool->start();
 Removes the current process's socket from the event loop; only effective in coroutine mode.
 
 ```php
-public function stop(): bool
+public function stop(): void
 ```
 
 **Example**
@@ -561,12 +561,14 @@ $pool->start();
 Gets the worker process object; returns [Swoole\Process](/en/process/process.html).
 
 ```php
-public function getProcess(int $worker_id = -1): Swoole\Process
+public function getProcess(int $work_id = -1): \Swoole\Process|false
 ```
+
+Returns `false` if the worker is unavailable.
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$worker_id` | The target `worker` number | The current `worker` |
+| `$work_id` | The target `worker` number | The current `worker` |
 
 > [!WARNING]
 > Must be called after `start`, inside the worker process's `WorkerStart` or another callback. The returned `Process` object is a singleton: repeated calls to `getProcess()` within the same worker process return the same object.

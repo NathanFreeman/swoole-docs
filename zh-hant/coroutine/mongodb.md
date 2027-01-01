@@ -727,3 +727,37 @@ run(function () {
 
 > [!WARNING]
 > 自動啓動的默認服務端不設白名單，[`call`](#call) 能調用服務端的任意全局函數。對外暴露或自己部署時，用[自定義服務端](#自定義服務端)的 `allowed_functions`、`allowed_classes` 收緊，並配上 `api_key`。
+
+## ClientPool
+
+連接池需要獨立的遠程連接，不能同時注入 `mongodb_remote_object_client`。
+
+> [!IMPORTANT]
+> 以下接口來自 `6.3.3` 開發分支，`v6.3.2` 未提供。使用前檢查 `class_exists(Swoole\MongoDB\ClientPool::class)`。
+
+每個工作進程創建一個連接池，供多個協程使用。首次借用后，同一協程會復用該客戶端，直到協程退出才歸還。不要跨協程共享會話、游標等遠端對象。
+
+```php
+public function __construct(int $size, ?string $uri = Client::DEFAULT_URI, array $uriOptions = [], array $driverOptions = [])
+public function get(float $timeout = -1): Client
+public function withClient(callable $callback, float $timeout = -1): mixed
+public function close(): void
+```
+
+`$size` 限制并發借用數。`get()` 返回客戶端，`withClient()` 返回回調結果。`$timeout` 只限制首次借用的等待秒數，非正值表示無限等待。回調結束后仍由當前協程持有客戶端。
+
+**示例**
+
+```php
+$pool = new Swoole\MongoDB\ClientPool(4);
+try {
+    Swoole\Coroutine\run(function () use ($pool) {
+        $count = $pool->withClient(function ($client) {
+            return $client->demo->orders->countDocuments([]);
+        }, 2.0);
+        var_dump($count);
+    });
+} finally {
+    $pool->close();
+}
+```

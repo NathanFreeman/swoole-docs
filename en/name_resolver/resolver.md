@@ -5,7 +5,7 @@
 ## __construct
 
 ```php
-public function __construct($url, protected $prefix = 'swoole_service_')
+public function __construct(string $url, protected string $prefix = 'swoole_service_')
 ```
 
 | Parameter | Description | Default |
@@ -15,6 +15,8 @@ public function __construct($url, protected $prefix = 'swoole_service_')
 
 > [!NOTE]
 > The URL is validated at construction time; if the host is not a valid `IP`, it is resolved to an `IP` first. A custom resolver that only performs resolution and does not connect to a registry may override the constructor.
+
+For periodic renewal, see [register() and heartbeat()](/en/name_resolver/registration.html).
 
 ## join
 
@@ -82,7 +84,7 @@ public function withFilter(callable $fn): self
 Gets the configured filter callback.
 
 ```php
-public function getFilter(): mixed
+public function getFilter(): ?callable
 ```
 
 **Return value**: Returns the filter callback; returns `null` when none is set.
@@ -141,4 +143,40 @@ $resolver = new class extends Swoole\NameResolver {
     }
 };
 swoole_name_resolver_add($resolver);
+```
+
+## withCache
+
+```php
+public function withCache(float $ttl, int $capacity = 1024, float $negativeTtl = 0.1): self
+```
+
+| Parameter | Description | Default |
+|:---|:---|:---|
+| `$ttl` | Positive result cache lifetime in seconds. Zero disables it | Required |
+| `$capacity` | Maximum entry count, at least one | `1024` |
+| `$negativeTtl` | Lifetime of empty results in seconds. Zero disables it | `0.1` |
+
+## clearCache
+
+```php
+public function clearCache(?string $name = null): void
+```
+
+Pass a service name to invalidate one entry. Omit it to clear the resolver cache.
+
+## withHttpOptions
+
+```php
+public function withHttpOptions(array $options): self
+```
+
+Set request options for HTTP-based resolvers. Chain with `withTimeout()` and `withCache()`.
+
+**Example**
+
+```php
+$resolver = new Swoole\NameResolver\Consul('http://127.0.0.1:8500');
+$resolver->withTimeout(2.0)->withCache(5.0, 128, 0.2);
+$resolver->clearCache('orders');
 ```

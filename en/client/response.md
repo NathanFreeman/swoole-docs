@@ -1,9 +1,9 @@
-# Swoole\Coroutine\Http2\Response
+# Swoole\Http2\Response
 
-`Swoole\Coroutine\Http2\Response` is the object returned by the `Swoole` coroutine `HTTP/2` client after successfully receiving a response from the server, used to carry and parse the response data.
+`Swoole\Http2\Response` is the object returned by the `Swoole` coroutine `HTTP/2` client after successfully receiving a response from the server, used to carry and parse the response data.
 
 > [!TIP]
-> This object is returned by the [recv](/en/client/http2.html#recv) and [read](/en/client/http2.html#read) methods of the [HTTP2 Coroutine Client](/en/client/http2.html); for the corresponding object on the request side, see [Swoole\Coroutine\Http2\Request](/en/client/request.html).
+> This object is returned by the [recv](/en/client/http2.html#recv) and [read](/en/client/http2.html#read) methods of the [HTTP2 Coroutine Client](/en/client/http2.html); for the corresponding object on the request side, see [Swoole\Http2\Request](/en/client/request.html).
 
 ## Properties
 
@@ -75,7 +75,7 @@ public string $data = '';
 
 ```php
 <?php
-use Swoole\Coroutine\Http2\Request;
+use Swoole\Http2\Request;
 use Swoole\Coroutine\Http2\Client;
 use function Swoole\Coroutine\run;
 

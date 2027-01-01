@@ -520,3 +520,7 @@ Co\run(function () {
     var_dump($b->recv());
 });
 ```
+
+## Diagnostics and profiling
+
+- [Tracer profiling and allocation tracking](/en/tracer.html)

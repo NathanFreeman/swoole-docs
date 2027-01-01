@@ -17,6 +17,8 @@ export default defineConfig({
                         items: [
                             {text: '什么是Swoole', link: '/zh/start/swoole.md'},
                             {text: '安装', link: '/zh/start/install.md'},
+                            {text: 'Windows 原生安装', link: '/zh/start/windows.md'},
+                            {text: 'PHP INI 配置', link: '/zh/start/ini.md'},
                         ]
                     },
                     {
@@ -108,6 +110,7 @@ export default defineConfig({
                                         collapsed: true,
                                         items: [
                                             {text: 'HTTP2客户端', link: '/zh/client/http2.md'},
+                                            {text: 'HTTP/2 多路复用', link: '/zh/client/http2_multiplex.md'},
                                             {text: 'Request类', link: '/zh/client/request.md'},
                                             {text: 'Response类', link: '/zh/client/response.md'},
                                         ]
@@ -147,6 +150,7 @@ export default defineConfig({
                             {text: '自定义解析器', link: '/zh/name_resolver/resolver.md'},
                             {text: 'Cluster', link: '/zh/name_resolver/cluster.md'},
                             {text: '内置解析器', link: '/zh/name_resolver/builtin.md'},
+                            {text: '服务注册与心跳', link: '/zh/name_resolver/registration.md'},
                         ]
                     },
                     {
@@ -165,6 +169,7 @@ export default defineConfig({
                     {text: '事件轮询', link: '/zh/event.md'},
                     {text: '锁', link: '/zh/lock.md'},
                     {text: '函数', link: '/zh/functions.md'},
+                    {text: '性能分析与内存检测', link: '/zh/tracer.md'},
                     {text: '版本更新', link: '/zh/version_update.md'},
                     {text: '捐赠', link: '/zh/contribute/donation.md'}
                 ],
@@ -191,6 +196,8 @@ export default defineConfig({
                         items: [
                             {text: '什麼是Swoole', link: '/zh-hant/start/swoole.md'},
                             {text: '安裝', link: '/zh-hant/start/install.md'},
+                            {text: 'Windows 原生安裝', link: '/zh-hant/start/windows.md'},
+                            {text: 'PHP INI 配置', link: '/zh-hant/start/ini.md'},
                         ]
                     },
                     {
@@ -282,6 +289,7 @@ export default defineConfig({
                                         collapsed: true,
                                         items: [
                                             {text: 'HTTP2客戶端', link: '/zh-hant/client/http2.md'},
+                                            {text: 'HTTP/2 多路復用', link: '/zh-hant/client/http2_multiplex.md'},
                                             {text: 'Request類', link: '/zh-hant/client/request.md'},
                                             {text: 'Response類', link: '/zh-hant/client/response.md'},
                                         ]
@@ -320,6 +328,7 @@ export default defineConfig({
                             {text: '自定義解析器', link: '/zh-hant/name_resolver/resolver.md'},
                             {text: 'Cluster', link: '/zh-hant/name_resolver/cluster.md'},
                             {text: '內置解析器', link: '/zh-hant/name_resolver/builtin.md'},
+                            {text: '服務注冊與心跳', link: '/zh-hant/name_resolver/registration.md'},
                         ]
                     },
                     {
@@ -338,6 +347,7 @@ export default defineConfig({
                     {text: '事件輪詢', link: '/zh-hant/event.md'},
                     {text: '鎖', link: '/zh-hant/lock.md'},
                     {text: '函數', link: '/zh-hant/functions.md'},
+                    {text: '性能分析與內存檢測', link: '/zh-hant/tracer.md'},
                     {text: '版本更新', link: '/zh-hant/version_update.md'},
                     {text: '捐贈', link: '/zh-hant/contribute/donation.md'}
                 ],
@@ -361,6 +371,8 @@ export default defineConfig({
                         items: [
                             {text: 'What is Swoole', link: '/en/start/swoole.md'},
                             {text: 'Installation', link: '/en/start/install.md'},
+                            {text: 'Native Windows', link: '/en/start/windows.md'},
+                            {text: 'PHP INI Settings', link: '/en/start/ini.md'},
                         ]
                     },
                     {
@@ -452,6 +464,7 @@ export default defineConfig({
                                         collapsed: true,
                                         items: [
                                             {text: 'HTTP2 Client', link: '/en/client/http2.md'},
+                                            {text: 'HTTP/2 Multiplexing', link: '/en/client/http2_multiplex.md'},
                                             {text: 'Request Class', link: '/en/client/request.md'},
                                             {text: 'Response Class', link: '/en/client/response.md'},
                                         ]
@@ -490,6 +503,7 @@ export default defineConfig({
                             {text: 'Custom Resolver', link: '/en/name_resolver/resolver.md'},
                             {text: 'Cluster', link: '/en/name_resolver/cluster.md'},
                             {text: 'Built-in Resolvers', link: '/en/name_resolver/builtin.md'},
+                            {text: 'Service Registration and Heartbeats', link: '/en/name_resolver/registration.md'},
                         ]
                     },
                     {
@@ -508,6 +522,7 @@ export default defineConfig({
                     {text: 'Event Polling', link: '/en/event.md'},
                     {text: 'Lock', link: '/en/lock.md'},
                     {text: 'Functions', link: '/en/functions.md'},
+                    {text: 'Profiling and Memory Diagnostics', link: '/en/tracer.md'},
                     {text: 'Version Updates', link: '/en/version_update.md'},
                     {text: 'Donation', link: '/en/contribute/donation.md'}
                 ],

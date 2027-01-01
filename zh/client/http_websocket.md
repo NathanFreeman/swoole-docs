@@ -127,6 +127,9 @@ public int $statusCode;
 
 ### headers
 
+> [!TIP]
+> 从 `v6.3.0` 起，响应头键名统一为小写。例如，使用 `$client->headers['content-type']`。
+
 `HTTP` 服务端的响应头。
 
 ```php
@@ -225,7 +228,6 @@ public function set(array $settings): bool
 |:----------------------------|:--------------------------------------------------------------------------------------|:----------------------------------------------------------------------|
 | `max_retries`               | 设置连接失败时的最大重试次数。                                                                       | `3`                                                                   |
 | `defer`                     | 启用延迟收包模式。请求发出后不立即等待响应，协程可以处理其他任务，稍后再通过 `recv()` 获取结果，提升并发能力。                          | `true`                                                                |
-| `lowercase_header`          | 将 HTTP 响应头部的键名全部转换为小写。                                                                | `true`                                                                |
 | `keep_alive`                | 启用 HTTP 持久连接，复用同一个 TCP 连接发送多个请求，提高效率。                                                 | `true`                                                                |
 | [`http_compression`](/zh/server/setting.html#http-compression)          | 启用 HTTP 请求压缩（如 gzip），减少传输数据量。                                                         | `true`                                                                |
 | `body_decompression`        | 启用后，自动对服务器返回的压缩响应体（如 gzip 内容）进行解压。                                                    | `true`                                                                |
@@ -241,6 +243,7 @@ public function set(array $settings): bool
 | `write_timeout`             | **写入超时**（秒），单独控制发送数据的超时时间。                                                            | `0.5`                                                                 |
 | `bind_address`              | 多网卡环境下，强制绑定本地 IP 地址。需与 `bind_port` 同时使用。                                              | `'192.168.1.100'`                                                     |
 | `bind_port`                 | 强制绑定本地端口号。需与 `bind_address` 同时使用。                                                     | `9501`                                                                |
+| `collect_stats` | 收集请求统计，完成后通过 `$client->stats` 读取。默认关闭 | `true` |
 | [`socket_buffer_size`](/zh/server/setting.html#socket-buffer-size)        | 发送缓冲区总大小（字节）。                                                                         | `1024 * 1024 * 2`                                                     |
 | [`open_tcp_nodelay`](/zh/server/setting.html#open-tcp-nodelay)          | 关闭 Nagle 算法，小数据包立即发送，不等待合并。                                                           | `true`                                                                |
 | `socks5_host`               | SOCKS5 代理服务器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
@@ -264,6 +267,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/zh/server/setting.html#package-length-func)       | 自定义长度解析函数，返回完整数据包的长度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/zh/server/setting.html#package-max-length)        | 最大可接收数据包大小（字节）。                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/zh/server/setting.html#ssl-protocols)             | 允许的 SSL/TLS 协议版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | 控制 TLS 主机名验证，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
+| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同逻辑解析，后者优先。禁用压缩建议直接设置 `ssl_compress = false` | `false` |
 | [`ssl_compress`](/zh/server/setting.html#ssl-compress)              | 是否启用 SSL/TLS 压缩。                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)             | 客户端证书文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)              | 客户端私钥文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -439,12 +444,13 @@ public function setCookies(array $cookies): bool
 设置 `HTTP` 请求体 `（body）` 数据。
 
 ```php
-public function setData(array|string $data): bool
+public function setData($data, ?int $length = null): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$data` | 设置请求的包体 | 必填 |
+| `$data` | 数组、字符串或可读流。流不能与 `addFile()`、`addData()` 混用 | 必填 |
+| `$length` | 流请求体的字节数，必须非负。仅流资源可指定 | `null` |
 
 **示例**
 
@@ -542,6 +548,9 @@ run(function() {
 ```php
 public function addData(string $data, string $name, ?string $type = null, ?string $filename = null): bool
 ```
+
+> [!NOTE]
+> `v6.3.2` 的首个参数在反射中名为 `$path`，实际传入文件内容。开发分支已改名为 `$data`。
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|

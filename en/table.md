@@ -446,7 +446,7 @@ $table->exists('zzz');
 Atomically increments a value of type `Swoole\Table::TYPE_INT` or `Swoole\Table::TYPE_FLOAT`.
 
 ```php
-public function incr(string $key, string $column, int|float $incrby = 1): float|int
+public function incr(string $key, string $column, int|float $incrby = 1): float|int|false
 ```
 
 | Parameter | Description | Default |
@@ -455,7 +455,7 @@ public function incr(string $key, string $column, int|float $incrby = 1): float|
 | `$column` | Specifies the column name [only `Swoole\Table::TYPE_INT` and `Swoole\Table::TYPE_FLOAT` fields are supported] | Required |
 | `$incrby` | The increment [if the column is `int`, `$incrby` must be of type `int`; if the column is `float`, `$incrby` must be of type `float`] | `1` |
 
-**Return value**: Returns the result after incrementing
+**Return value** Returns the updated numeric value or `false` on failure.
 
 **Example**
 
@@ -477,7 +477,7 @@ $table->incr('zzz', 'age', 2);
 Atomically decrements a value of type `Swoole\Table::TYPE_INT` or `Swoole\Table::TYPE_FLOAT`.
 
 ```php
-public function decr(string $key, string $column, int|float $decrby = 1): float|int
+public function decr(string $key, string $column, int|float $decrby = 1): float|int|false
 ```
 
 | Parameter | Description | Default |
@@ -486,7 +486,7 @@ public function decr(string $key, string $column, int|float $decrby = 1): float|
 | `$column` | Specifies the column name [only `Swoole\Table::TYPE_INT` and `Swoole\Table::TYPE_FLOAT` fields are supported] | Required |
 | `$decrby` | The decrement [if the column is `int`, `$decrby` must be of type `int`; if the column is `float`, `$decrby` must be of type `float`] | `1` |
 
-**Return value**: Returns the result after decrementing.
+**Return value** Returns the updated numeric value or `false` on failure.
 
 **Example**
 
@@ -508,10 +508,14 @@ $table->decr('zzz', 'age', 2);
 Returns the number of records in the memory table.
 
 ```php
-public function count(): int
+public function count(int $mode = 0): int
 ```
 
-**Return value**: Returns the number of records in the memory table.
+| Parameter | Description | Default |
+|:---|:---|:---|
+| `$mode` | Zero counts rows. Any other value multiplies rows by columns. | `0` |
+
+**Return value** Returns the count for the selected mode.
 
 **Example**
 

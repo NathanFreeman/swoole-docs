@@ -1,163 +1,535 @@
 # 異步回調客戶端
 
-[Swoole\Client](/zh-hant/client/sync.html) 支持同步阻塞和異步非阻塞兩種模式。構造方法的第二個參數 `$async` 設置爲 `true` 時，客戶端以異步非阻塞模式運行，支持 `TCP/UDP/UnixSocket`。此模式下需通過事件回調處理數據，而非同步等待。
+`Swoole\Async\Client` 支持 `TCP`、`UDP` 和 `Unix Socket`。使用 [on](#on) 注冊事件回調，再調用 [connect](#connect) 發起連接。連接成功后在 `connect` 回調中發送請求，在 `receive` 回調中處理返回的數據。
+
+> [!WARNING]
+> [Swoole\Client](/zh-hant/client/sync.html) 的構造方法不支持將 `$async` 設置為 `true`，請直接創建 `Swoole\Async\Client` 對象。
+
+## 屬性
+
+`Swoole\Async\Client` 繼承自 [Swoole\Client](/zh-hant/client/sync.html#屬性)。異步客戶端常用的屬性如下。
+
+### errCode
+
+連接失敗時可在 `error` 回調中讀取錯誤碼。
+
+```php
+public int $errCode = 0;
+```
+
+### sock
+
+當前套接字的文件描述符。底層連接釋放后恢復為 `-1`。
+
+```php
+public int $sock = -1;
+```
+
+### type
+
+構造方法傳入的套接字類型及附加標志。
+
+```php
+public int $type = 0;
+```
+
+### setting
+
+通過 [set](#set) 保存的客戶端配置。
+
+```php
+public ?array $setting = null;
+```
 
 ## 方法
 
+以下示例中的 `$client` 為 `Swoole\Async\Client` 對象。各方法的示例可以單獨參考，完整的注冊和調用順序見[示例](#示例)。
+
 ### __construct
 
-構造方法
+創建異步回調客戶端。
 
 ```php
-public function __construct(int $type, bool $async = false, string $id = '')
+public function __construct(int $type)
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$type` | 表示連接的類型【支持 `SWOOLE_SOCK_TCP`、`SWOOLE_SOCK_TCP6`、`SWOOLE_SOCK_UDP`、`SWOOLE_SOCK_UDP6`】 | 必填 |
-| `$async` | 是否啓用異步非阻塞模式，本頁的用法需設置爲 `true` | `false` |
-| `$id` | 用於長連接的 `key`【默認使用 `IP:PORT` 作爲 `key`。相同的 `key`，即使 new 兩次也只用一個 TCP 連接】 | `IP:PORT` |
+| `$type` | 套接字類型。建立加密連接時可組合 `SWOOLE_SSL` 標志 | 必填 |
+
+**支持的類型**
+
+| 常量 | 說明 |
+|:---|:---|
+| `SWOOLE_SOCK_TCP`、`SWOOLE_SOCK_TCP6` | IPv4、IPv6 的 TCP 連接 |
+| `SWOOLE_SOCK_UDP`、`SWOOLE_SOCK_UDP6` | IPv4、IPv6 的 UDP 數據報 |
+| `SWOOLE_SOCK_UNIX_STREAM`、`SWOOLE_SOCK_UNIX_DGRAM` | Unix 域流式套接字、數據報套接字 |
+
+**示例**
+
+```php
+use Swoole\Async\Client;
+
+$client = new Client(SWOOLE_SOCK_TCP);
+$udp = new Client(SWOOLE_SOCK_UDP);
+$tls = new Client(SWOOLE_SOCK_TCP | SWOOLE_SSL);
+```
+
+### set
+
+設置客戶端參數。該方法繼承自 [Swoole\Client::set](/zh-hant/client/sync.html#set)，應在 `connect()` 前調用。
+
+```php
+public function set(array $settings): bool
+```
+
+| 參數 | 說明 | 默認值 |
+|:---|:---|:---|
+| `$settings` | 客戶端配置數組 | 必填 |
+
+**返回值**：配置合并成功返回 `true`。建立連接時才會解析配置。
+
+**常用配置項**
+
+| 配置項 | 說明 | 示例值 |
+|:---|:---|:---|
+| `open_eof_split` | 按結束符拆包，每個完整的數據包觸發一次 `receive` | `true` |
+| `package_eof` | 數據包結束符 | `"\r\n"` |
+| `package_max_length` | 最大包長，單位為字節 | `8192` |
+| `buffer_high_watermark` | 輸出緩沖區的高水位，單位為字節 | `512 * 1024` |
+| `buffer_low_watermark` | 輸出緩沖區的低水位，單位為字節 | `128 * 1024` |
+
+**示例**
+
+```php
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+    'package_max_length' => 8192,
+]);
+```
 
 ### on
 
-註冊事件回調函數。
+注冊事件回調函數。
 
 ```php
 public function on(string $event, callable $callback): bool
 ```
 
+> [!NOTE]
+> `v6.3.2` 的反射信息將首個參數命名為 `$host`，開發分支已更正為 `$event`。跨版本調用時請使用位置參數。
+
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$event` | 回調事件名稱，大小寫不敏感 | 必填 |
-| `$callback` | 回調函數 | 必填 |
+| `$event` | 完整的事件名稱，不區分大小寫 | 必填 |
+| `$callback` | 事件觸發時執行的回調函數 | 必填 |
 
-**返回值**：返回 `true` 表示操作成功，返回 `false` 表示操作失敗。
+**返回值**：注冊成功返回 `true`。事件名稱不支持時產生警告并返回 `false`。
 
 **支持的事件**
 
-| 事件名稱          | 觸發時機                          | 回調參數                                  |
-|:--------------|:------------------------------|:--------------------------------------|
-| `connect`     | 客戶端成功連接到服務器時觸發。               | `$cli` (客戶端對象實例)。                     |
-| `receive`     | 客戶端接收到來自服務器的數據時觸發。            | `$cli` (客戶端對象實例), `$data` (接收到的數據內容)。 |
-| `error`       | 客戶端發生網絡錯誤（如連接超時、連接被拒）時觸發。     | `$cli` (客戶端對象實例)。                     |
-| `close`       | 客戶端連接被關閉時觸發。                  | `$cli` (客戶端對象實例)。                     |
-| `bufferFull`  | 輸出緩衝區已滿，達到高水位標記時觸發（通常用於流量控制）。 | `$cli` (客戶端對象實例)。                     |
-| `bufferEmpty` | 輸出緩衝區數據已全部發送，降至低水位標記時觸發。      | `$cli` (客戶端對象實例)。                     |
+| 事件名稱 | 觸發時機 | 回調參數 |
+|:---|:---|:---|
+| `connect` | 流式連接建立成功，或數據報套接字準備就緒 | `$client` |
+| `receive` | 收到數據。開啟分包后按協議交付數據包 | `$client`、`$data` |
+| `error` | 連接失敗或連接超時 | `$client` |
+| `close` | 已建立的連接關閉 | `$client` |
+| `bufferFull` | 流式套接字的輸出緩沖區達到高水位 | `$client` |
+| `bufferEmpty` | 達到高水位后，待發送的數據量降至低水位或以下 | `$client` |
+
+> [!IMPORTANT]
+> - `TCP` 和 `Unix Stream` 必須在連接前注冊 `connect`、`receive`、`error`、`close` 四個回調。缺少必需的回調會觸發致命錯誤。
+> - `UDP` 和 `Unix Dgram` 必須注冊 `receive`。建議同時注冊 `connect`，以便在套接字就緒時開始監聽讀事件并發送數據。使用需要異步解析的域名時還需注冊 `error`。
+> - 重復注冊同一事件會替換之前的回調。動態啟用加密時，握手完成回調由 [enableSSL](#enablessl) 單獨指定。
 
 **示例**
 
 ```php
-<?php
-use Swoole\Client;
-
-$client = new Client(SWOOLE_SOCK_TCP, true);
-
-$client->on('connect', function(Client $client) {
+$client->on('connect', function ($client) {
+    $client->send("hello\r\n");
 });
-
-$client->on('receive', function(Client $client, string $data) {
+$client->on('receive', function ($client, string $data) {
+    echo $data;
+    $client->close();
 });
-
-$client->on('error', function(Client $client) {
+$client->on('error', function ($client) {
+    echo "連接失敗，錯誤碼 {$client->errCode}\n";
 });
-
-$client->on('close', function(Client $client) {
-});
-
-$client->on('bufferFull', function(Client $client) {
-});
-
-$client->on('bufferEmpty', function(Client $client) {
+$client->on('close', function ($client) {
+    echo "連接已關閉\n";
 });
 ```
-
-> [!WARNING]
-> 重複調用 `on` 方法時會覆蓋上一次的設定。
-> 必須在 `connect` 方法執行之前調用
 
 ### connect
 
-連接服務器。
+發起異步連接。
 
 ```php
-public function connect(string $host, int $port = 0, float $timeout = 0.5, int $flag = 0): bool
+public function connect(string $host, int $port = 0, float $timeout = 0.5, int $sock_flag = 0): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$host` | 服務器地址【支持自動異步解析域名，`$host` 可直接傳入域名】 | 必填 |
-| `$port` | 服務器端口 | `0` |
-| `$timeout` | 設置超時時間；值單位：秒【支持浮點型，如 `1.5` 表示 `1s`+`500ms`】 | `0.5` |
-| `$flag` | `UDP客戶端` 設置 `$flag = 1` 時，連接會被“綁定”到 `connect` 方法中指定的 `$host` 和 `$port`。此後，它將只接收來自這個特定 IP 和端口的數據包，並丟棄所有其他來源的數據。這可以讓你在 UDP 這種 `無連接` 協議上，模擬出一個類似“連接”的行爲；`TCP客戶端` 設置 `$flag = 1` 時，表示設置爲非阻塞模式，之後此 `fd` 會變成異步 IO，`connect` 會立即返回。 | `0` |
+| `$host` | 服務器 IP 地址、域名或 Unix 域套接字路徑 | 必填 |
+| `$port` | 服務器端口，使用 Unix 域套接字時可省略 | `0` |
+| `$timeout` | 連接超時時間，單位為秒，支持浮點數 | `0.5` |
+| `$sock_flag` | TCP 使用默認值即可。UDP 設置為 `1` 時只接收指定對端的數據報 | `0` |
 
-**返回值**：成功返回 `true`。失敗返回 `false`，請檢查 [`errCode`](/zh-hant/client/sync.html#errcode) 屬性獲取失敗原因。
+**返回值**：成功發起連接返回 `true`，立即失敗返回 `false`。TCP 連接是否建立成功應以 `connect` 和 `error` 回調為準。
+
+> [!TIP]
+> `$timeout` 不能限制等待業務回復的時間。需要限制等待時間時，可使用 `Swoole\Timer::after()` 設置定時器，在收到回復或連接關閉時清除。
+
+**示例**
+
+```php
+// 已通過 on() 注冊所需的事件回調
+if (!$client->connect('127.0.0.1', 9501, 2.0)) {
+    throw new RuntimeException("發起連接失敗，錯誤碼 {$client->errCode}");
+}
+Swoole\Event::wait();
+```
+
+### send
+
+向服務器發送數據。該方法繼承自 [Swoole\Client::send](/zh-hant/client/sync.html#send)。
+
+```php
+public function send(string $data, int $flag = 0): int|false
+```
+
+| 參數 | 說明 | 默認值 |
+|:---|:---|:---|
+| `$data` | 待發送的非空字符串，支持二進制數據 | 必填 |
+| `$flag` | 發送標志，通常使用默認值 | `0` |
+
+**返回值**：成功返回本次接受的字節數，失敗返回 `false`。數據可能仍在輸出緩沖區中，調用后立即關閉連接可能導致數據未完整發送。
+
+**示例**
+
+```php
+$client->on('connect', function ($client) {
+    $request = "ping\r\n";
+    if ($client->send($request) !== strlen($request)) {
+        $client->close();
+    }
+});
+```
 
 ### enableSSL
 
-動態開啓 `SSL/TLS` 加密，一般用於 `startTLS` 客戶端。在連接建立後先發送明文數據，然後再開啓加密傳輸。
+在已建立的 `TCP` 或 `TCP6` 連接上啟動異步 `TLS` 握手。使用 `STARTTLS` 時，應先等待服務器確認可以切換到加密通信。
 
 ```php
-public function enableSSL(?callable $callback): bool
+public function enableSSL(callable $onSslReady): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$callback` | 回調函數 | 必填 |
+| `$onSslReady` | 握手成功后執行的回調函數，參數為當前客戶端對象 | 必填 |
 
-**返回值**：成功返回 `true`。失敗返回 `false`，請檢查 `errCode` 屬性獲取失敗原因。
+**返回值**：成功啟動握手返回 `true`，啟動失敗返回 `false`。應在 `$onSslReady` 回調中發送加密數據。
 
-> [!WARNING]
-> 使用 `SWOOLE_SSL` 直接建立加密連接時，必須在 `connect` 方法執行之前調用；使用 `startTLS` 方式（連接建立後先發送明文數據）時，在 `connect` 之後調用。
+> [!TIP]
+> 如果構造時已指定 `SWOOLE_SSL`，客戶端會在握手成功后調用 `connect` 回調，無需再調用 `enableSSL()`。
+
+**示例**
+
+```php
+// 在注冊其他回調后連接 example.com 的 443 端口，構造時未指定 SWOOLE_SSL
+$client->set(['ssl_host_name' => 'example.com', 'ssl_verify_peer' => true]);
+$client->on('connect', function ($client) {
+    $started = $client->enableSSL(function ($client) {
+        $client->send("GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n");
+    });
+    if (!$started) {
+        $client->close();
+    }
+});
+```
+
+### isConnected
+
+檢查客戶端的連接狀態。
+
+```php
+public function isConnected(): bool
+```
+
+**返回值**：已連接返回 `true`，尚未建立連接或已關閉返回 `false`。
+
+**示例**
+
+```php
+$client->on('connect', function ($client) {
+    var_dump($client->isConnected()); // bool(true)
+});
+$client->on('close', function ($client) {
+    var_dump($client->isConnected()); // bool(false)
+});
+```
+
+### sleep
+
+暫停監聽套接字的讀事件。調用后，客戶端仍可處理待寫入的數據。
+
+```php
+public function sleep(): bool
+```
+
+**返回值**：暫停成功返回 `true`，失敗返回 `false`。
+
+**示例**
+
+```php
+// 每收到一個包就暫停讀取 100 毫秒
+$client->on('receive', function ($client, string $data) {
+    echo $data;
+    if ($client->sleep()) {
+        Swoole\Timer::after(100, function () use ($client) {
+            if ($client->isConnected()) {
+                $client->wakeup();
+            }
+        });
+    }
+});
+```
+
+### wakeup
+
+恢復 [sleep](#sleep) 暫停的讀事件。請通過定時器或其他事件恢復讀取，避免在暫停后等待下一次 `receive` 回調。
+
+```php
+public function wakeup(): bool
+```
+
+**返回值**：恢復成功返回 `true`，失敗返回 `false`。
+
+**示例**
+
+```php
+// 在定時器回調中恢復已暫停的客戶端
+if ($client->isConnected() && !$client->wakeup()) {
+    $client->close();
+}
+```
 
 ### pause
 
-暫時停止接收數據，調用後將從事件循環中移出，不再觸發數據接收事件。
+[sleep](#sleep) 的別名，暫停讀取數據。
 
 ```php
 public function pause(): bool
 ```
 
-**返回值**：成功返回 `true`。失敗返回 `false`。
+**返回值**：暫停成功返回 `true`，失敗返回 `false`。
+
+**示例**
+
+```php
+// 輸出緩沖區達到高水位時暫停讀取，配合下面的 bufferEmpty 回調使用
+$client->on('bufferFull', function ($client) {
+    $client->pause();
+});
+```
 
 ### resume
 
-恢復接收數據，調用後將加入事件循環。
+[wakeup](#wakeup) 的別名，恢復讀取數據。
 
 ```php
 public function resume(): bool
 ```
 
-**返回值**：成功返回 `true`。失敗返回 `false`。
+**返回值**：恢復成功返回 `true`，失敗返回 `false`。
+
+**示例**
+
+```php
+$client->on('bufferEmpty', function ($client) {
+    $client->resume();
+});
+```
+
+### close
+
+關閉當前連接，或取消尚未完成的連接。
+
+```php
+public function close(bool $force = false): bool
+```
+
+| 參數 | 說明 | 默認值 |
+|:---|:---|:---|
+| `$force` | 保留與父類一致的方法簽名。異步客戶端不使用同步客戶端的連接池，此參數不改變關閉行為 | `false` |
+
+**返回值**：關閉成功返回 `true`，沒有可關閉的連接或關閉失敗時返回 `false`。
+
+> [!TIP]
+> 已建立的連接關閉時觸發 `close` 回調。取消仍在建立中的連接時不會觸發該回調。擴展會在 `close` 或 `error` 回調結束后釋放連接，無需在這兩個回調中再次調用 `close()`。
+
+**示例**
+
+```php
+// 已啟用按結束符分包，收到最后一條回復后關閉連接
+$client->on('receive', function ($client, string $data) {
+    if ($data === "END\r\n") {
+        $client->close();
+    }
+});
+```
 
 ## 示例
 
+### TCP 回顯客戶端
+
+假設本機的 `9501` 端口運行著按行回顯的服務。客戶端發送兩行數據，在收到第二行后關閉連接。
+
 ```php
 <?php
-use Swoole\Client;
-// 創建一個異步TCP客戶端
-$client = new Client(SWOOLE_SOCK_TCP, true);
+use Swoole\Async\Client;
+use Swoole\Event;
 
-// 註冊事件回調函數
-$client->on("connect", function(Client $cli) {
-    echo "連接成功\n";
-    $cli->send("Hello, Server!\n"); // 連接成功後發送數據
+$client = new Client(SWOOLE_SOCK_TCP);
+$client->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+    'package_max_length' => 8192,
+]);
+
+$client->on('connect', function (Client $client) {
+    $request = "hello\r\nworld\r\n";
+    if ($client->send($request) !== strlen($request)) {
+        $client->close();
+    }
 });
-
-$client->on("receive", function(Client $cli, $data){
-    echo "收到服務器數據: " . $data . "\n";
-    // 收到數據後，可以在此處繼續處理或關閉連接
-    // $cli->close();
+$client->on('receive', function (Client $client, string $data) {
+    static $lines = 0;
+    echo $data;
+    if (++$lines === 2) {
+        $client->close();
+    }
 });
-
-$client->on("error", function(Client $cli){
-    // 可以通過 $cli->errCode 獲取錯誤碼，連接超時錯誤碼爲 ETIMEOUT
-    echo "連接失敗\n";
+$client->on('error', function (Client $client) {
+    echo "連接失敗，錯誤碼 {$client->errCode}\n";
 });
-
-$client->on("close", function(Client $cli){
+$client->on('close', function (Client $client) {
     echo "連接已關閉\n";
 });
 
-// 發起連接，第三個參數是超時時間（秒）
-$client->connect('127.0.0.1', 9501, 0.5);
+if (!$client->connect('127.0.0.1', 9501, 2.0)) {
+    throw new RuntimeException('無法發起連接');
+}
+Event::wait();
+```
+
+### UDP 客戶端
+
+向本機的 `9502` 端口發送一個數據報。若兩秒內沒有收到回復，定時器會關閉客戶端。使用 `$sock_flag = 1` 限定回復來源。
+
+```php
+<?php
+use Swoole\Async\Client;
+use Swoole\Event;
+use Swoole\Timer;
+
+$client = new Client(SWOOLE_SOCK_UDP);
+$timer = null;
+$client->on('connect', function (Client $client) use (&$timer) {
+    $timer = Timer::after(2000, function () use ($client) {
+        echo "等待回復超時\n";
+        $client->close();
+    });
+    if ($client->send('ping') === false) {
+        Timer::clear($timer);
+        $client->close();
+    }
+});
+$client->on('receive', function (Client $client, string $data) use (&$timer) {
+    Timer::clear($timer);
+    var_dump($client->getpeername(), $data);
+    $client->close();
+});
+
+if (!$client->connect('127.0.0.1', 9502, 0.5, 1)) {
+    throw new RuntimeException("連接失敗，錯誤碼 {$client->errCode}");
+}
+Event::wait();
+```
+
+### 測試回調順序與分包
+
+以下測試在同一進程內監聽本機臨時端口，無需另啟服務器。服務器一次寫入兩條帶長度字段的消息。客戶端收到第一條后暫停讀取，定時器恢復讀取后再接收第二條。回調順序和包內容都符合預期時輸出 `OK`。
+
+```php
+<?php
+use Swoole\Async\Client;
+use Swoole\Event;
+use Swoole\Timer;
+
+$server = stream_socket_server('tcp://127.0.0.1:0');
+if (!$server) {
+    throw new RuntimeException('創建測試服務器失敗');
+}
+stream_set_blocking($server, false);
+$port = (int) explode(':', stream_socket_get_name($server, false))[1];
+Event::add($server, function ($server) {
+    $peer = stream_socket_accept($server, 0);
+    if (!$peer) {
+        throw new RuntimeException('接受連接失敗');
+    }
+    Event::del($server);
+    $frames = pack('N', 3) . 'one' . pack('N', 3) . 'two';
+    if (fwrite($peer, $frames) !== strlen($frames)) {
+        throw new RuntimeException('測試數據未完整寫入');
+    }
+    fclose($peer);
+});
+
+$events = [];
+$client = new Client(SWOOLE_SOCK_TCP);
+$client->set([
+    'open_length_check' => true,
+    'package_length_type' => 'N',
+    'package_length_offset' => 0,
+    'package_body_offset' => 4,
+]);
+$client->on('connect', function (Client $client) use (&$events) {
+    $events[] = 'connect';
+});
+$client->on('receive', function (Client $client, string $data) use (&$events) {
+    $events[] = $data;
+    if ($data === pack('N', 3) . 'one') {
+        if (!$client->sleep()) {
+            throw new RuntimeException('暫停讀取失敗');
+        }
+        Timer::after(10, function () use ($client, &$events) {
+            $events[] = 'wakeup';
+            if (!$client->wakeup()) {
+                throw new RuntimeException('恢復讀取失敗');
+            }
+        });
+    } else {
+        $client->close();
+    }
+});
+$client->on('error', function (Client $client) {
+    throw new RuntimeException("連接失敗，錯誤碼 {$client->errCode}");
+});
+$client->on('close', function (Client $client) use (&$events) {
+    $events[] = 'close';
+});
+
+if (!$client->connect('127.0.0.1', $port, 2.0)) {
+    throw new RuntimeException('無法發起連接');
+}
+Event::wait();
+fclose($server);
+
+$expected = ['connect', pack('N', 3) . 'one', 'wakeup', pack('N', 3) . 'two', 'close'];
+if ($events !== $expected) {
+    throw new RuntimeException('回調順序或數據包內容不符');
+}
+echo "OK\n";
 ```

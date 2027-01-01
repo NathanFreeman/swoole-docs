@@ -249,12 +249,15 @@ $worker->exec('/bin/sh', array('-c', "cp -rf /data/test/* /tmp/test/"));
 Exit the child process.
 
 ```php
-public function exit(int $status = 0)
+public function exit(int $exit_code = 0)
 ```
+
+> [!NOTE]
+> Call from the corresponding child process. Success terminates execution. A call from a different process returns `false`.
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$status` | Exit status code. `0` means normal termination, performing cleanup (`PHP`'s `shutdown_function`, object destructor `__destruct`, other extensions' `RSHUTDOWN` functions); non-`0` means abnormal exit, terminating the process immediately and skipping cleanup | `0` |
+| `$exit_code` | Exit status code. `0` means normal termination, performing cleanup (`PHP`'s `shutdown_function`, object destructor `__destruct`, other extensions' `RSHUTDOWN` functions); non-`0` means abnormal exit, terminating the process immediately and skipping cleanup | `0` |
 
 The parent process obtains the child process's exit event and status code via [Process::wait](#wait).
 
@@ -274,8 +277,8 @@ $process = new Process(function (Process $child) {
 
 $process->start();
 
-$status = Process::wait();
-echo "exit code: {$status['code']}\n";
+$exit_code = Process::wait();
+echo "exit code: {$exit_code['code']}\n";
 ```
 
 ### kill
@@ -388,13 +391,14 @@ Event::wait();
 Turn the current process into a daemon.
 
 ```php
-public static function daemon(bool $nochdir = true, bool $noclose = true): bool
+public static function daemon(bool $nochdir = true, bool $noclose = true, array $pipes = []): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$nochdir` | Whether to keep the current working directory. `true` means do not switch to the root directory | `true` |
 | `$noclose` | Whether to close the standard input/output file descriptors. `true` means do not close them | `true` |
+| `$pipes` | Redirect stdin, stdout and stderr in order. Use `null` to skip a stream and keep `$noclose = true` to retain redirection. | `[]` |
 
 > [!NOTE]
 > The `PID` changes after becoming a daemon; use `getmypid()` to get the current `PID`.
@@ -1031,13 +1035,14 @@ Process::wait();
 Make the specified process (or process group, or user's processes) scheduled by the kernel with higher or lower priority when competing for CPU resources.
 
 ```php
-public function setPriority(int $which, int $priority): bool
+public function setPriority(int $which, int $priority, ?int $who = null): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$which` | Scope of the priority; see the table below for values | Required |
 | `$priority` | Priority, in the range `[-20, 19]`; the smaller the value, the higher the priority | Required |
+| `$who` | Target ID. Defaults to the process PID for process priority. Required for groups and users. | `null` |
 
 | Constant | Description |
 |:---|:---|
@@ -1068,14 +1073,15 @@ Process::wait();
 Get the process's priority.
 
 ```php
-public function getPriority(int $which): int
+public function getPriority(int $which, ?int $who = null): int|false
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$which` | Scope of the priority; same values as [setPriority](#setpriority) | Required |
+| `$who` | Target ID. Defaults to the process PID for process priority. Required for groups and users. | `null` |
 
-**Return value**: Returns the current priority.
+**Return value** Returns the priority or `false` on failure. `-1` is a valid priority.
 
 **Example**
 

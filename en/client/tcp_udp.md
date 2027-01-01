@@ -78,6 +78,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/en/server/setting.html#package-length-func)   | Custom length parsing function that returns the length of a complete packet.                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/en/server/setting.html#package-max-length)    | Maximum receivable packet size (bytes).                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/en/server/setting.html#ssl-protocols)         | Allowed SSL/TLS protocol versions.                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | Hostname verification with `ssl_verify_peer` and `ssl_host_name` | `true` |
+| `ssl_disable_compression` | In `v6.3.2` this uses the same logic as `ssl_compress`, which takes precedence. To disable compression set `ssl_compress = false` explicitly | `false` |
 | [`ssl_compress`](/en/server/setting.html#ssl-compress)          | Whether to enable SSL/TLS compression.                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file)         | Client certificate file path (used for mutual authentication).                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file)          | Client private key file path (used for mutual authentication).                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -222,7 +224,7 @@ public function enableSSL(): bool
 Gets the server's certificate information.
 
 ```php
-public function getPeerCert(): string|bool
+public function getPeerCert(): string|false
 ```
 
 **Return value**: On success, returns an `X509` certificate string; returns `false` on failure.
@@ -252,10 +254,10 @@ public function verifyPeerCert(bool $allow_self_signed = false): bool
 Exports the current connection as a [`Swoole\Coroutine\Socket`](/en/client/socket.html) object, allowing lower-level methods to be called.
 
 ```php
-public function exportSocket(): Swoole\Coroutine\Socket
+public function exportSocket(): \Swoole\Coroutine\Socket|false
 ```
 
-**Return value**: Returns the `Coroutine\Socket` object of the current connection.
+**Return value** Returns the coroutine socket or `false` on failure.
 
 ### isConnected
 

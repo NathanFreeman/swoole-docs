@@ -127,6 +127,9 @@ public int $statusCode;
 
 ### headers
 
+> [!TIP]
+> 從 `v6.3.0` 起，響應頭鍵名統一為小寫。例如，使用 `$client->headers['content-type']`。
+
 `HTTP` 服務端的響應頭。
 
 ```php
@@ -225,7 +228,6 @@ public function set(array $settings): bool
 |:----------------------------|:--------------------------------------------------------------------------------------|:----------------------------------------------------------------------|
 | `max_retries`               | 設置連接失敗時的最大重試次數。                                                                       | `3`                                                                   |
 | `defer`                     | 啓用延遲收包模式。請求發出後不立即等待響應，協程可以處理其他任務，稍後再通過 `recv()` 獲取結果，提升併發能力。                          | `true`                                                                |
-| `lowercase_header`          | 將 HTTP 響應頭部的鍵名全部轉換爲小寫。                                                                | `true`                                                                |
 | `keep_alive`                | 啓用 HTTP 持久連接，複用同一個 TCP 連接發送多個請求，提高效率。                                                 | `true`                                                                |
 | [`http_compression`](/zh-hant/server/setting.html#http-compression)          | 啓用 HTTP 請求壓縮（如 gzip），減少傳輸數據量。                                                         | `true`                                                                |
 | `body_decompression`        | 啓用後，自動對服務器返回的壓縮響應體（如 gzip 內容）進行解壓。                                                    | `true`                                                                |
@@ -241,6 +243,7 @@ public function set(array $settings): bool
 | `write_timeout`             | **寫入超時**（秒），單獨控制發送數據的超時時間。                                                            | `0.5`                                                                 |
 | `bind_address`              | 多網卡環境下，強制綁定本地 IP 地址。需與 `bind_port` 同時使用。                                              | `'192.168.1.100'`                                                     |
 | `bind_port`                 | 強制綁定本地端口號。需與 `bind_address` 同時使用。                                                     | `9501`                                                                |
+| `collect_stats` | 收集請求統計，完成后通過 `$client->stats` 讀取。默認關閉 | `true` |
 | [`socket_buffer_size`](/zh-hant/server/setting.html#socket-buffer-size)        | 發送緩衝區總大小（字節）。                                                                         | `1024 * 1024 * 2`                                                     |
 | [`open_tcp_nodelay`](/zh-hant/server/setting.html#open-tcp-nodelay)          | 關閉 Nagle 算法，小數據包立即發送，不等待合併。                                                           | `true`                                                                |
 | `socks5_host`               | SOCKS5 代理服務器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
@@ -264,6 +267,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/zh-hant/server/setting.html#package-length-func)       | 自定義長度解析函數，返回完整數據包的長度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/zh-hant/server/setting.html#package-max-length)        | 最大可接收數據包大小（字節）。                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/zh-hant/server/setting.html#ssl-protocols)             | 允許的 SSL/TLS 協議版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | 控制 TLS 主機名驗證，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
+| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同邏輯解析，后者優先。禁用壓縮建議直接設置 `ssl_compress = false` | `false` |
 | [`ssl_compress`](/zh-hant/server/setting.html#ssl-compress)              | 是否啓用 SSL/TLS 壓縮。                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)             | 客戶端證書文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)              | 客戶端私鑰文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -439,12 +444,13 @@ public function setCookies(array $cookies): bool
 設置 `HTTP` 請求體 `（body）` 數據。
 
 ```php
-public function setData(array|string $data): bool
+public function setData($data, ?int $length = null): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$data` | 設置請求的包體 | 必填 |
+| `$data` | 數組、字符串或可讀流。流不能與 `addFile()`、`addData()` 混用 | 必填 |
+| `$length` | 流請求體的字節數，必須非負。僅流資源可指定 | `null` |
 
 **示例**
 
@@ -542,6 +548,9 @@ run(function() {
 ```php
 public function addData(string $data, string $name, ?string $type = null, ?string $filename = null): bool
 ```
+
+> [!NOTE]
+> `v6.3.2` 的首個參數在反射中名為 `$path`，實際傳入文件內容。開發分支已改名為 `$data`。
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|

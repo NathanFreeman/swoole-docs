@@ -5,7 +5,7 @@
 ## __construct
 
 ```php
-public function __construct($url, protected $prefix = 'swoole_service_')
+public function __construct(string $url, protected string $prefix = 'swoole_service_')
 ```
 
 | 參數 | 說明 | 默認值 |
@@ -15,6 +15,8 @@ public function __construct($url, protected $prefix = 'swoole_service_')
 
 > [!NOTE]
 > 構造時會校驗 URL；host 不是合法 `IP` 時會先解析爲 `IP`。僅做解析、不連接註冊中心的自定義解析器可以覆蓋構造函數。
+
+節點需要定期續約時，請使用 [register() 和 heartbeat()](/zh-hant/name_resolver/registration.html)。
 
 ## join
 
@@ -82,7 +84,7 @@ public function withFilter(callable $fn): self
 獲取已設置的過濾器回調。
 
 ```php
-public function getFilter(): mixed
+public function getFilter(): ?callable
 ```
 
 **返回值**：返回過濾器回調；未設置時返回 `null`。
@@ -141,4 +143,40 @@ $resolver = new class extends Swoole\NameResolver {
     }
 };
 swoole_name_resolver_add($resolver);
+```
+
+## withCache
+
+```php
+public function withCache(float $ttl, int $capacity = 1024, float $negativeTtl = 0.1): self
+```
+
+| 參數 | 說明 | 默認值 |
+|:---|:---|:---|
+| `$ttl` | 成功查詢的緩存秒數，`0` 禁用 | 必填 |
+| `$capacity` | 最大緩存條目數，至少為 1 | `1024` |
+| `$negativeTtl` | 無匹配節點時的緩存秒數，`0` 禁用 | `0.1` |
+
+## clearCache
+
+```php
+public function clearCache(?string $name = null): void
+```
+
+傳入服務名只清除該項，省略時清空當前解析器的緩存。
+
+## withHttpOptions
+
+```php
+public function withHttpOptions(array $options): self
+```
+
+為基于 HTTP 的解析器設置請求選項。可與 `withTimeout()`、`withCache()` 一起使用。
+
+**示例**
+
+```php
+$resolver = new Swoole\NameResolver\Consul('http://127.0.0.1:8500');
+$resolver->withTimeout(2.0)->withCache(5.0, 128, 0.2);
+$resolver->clearCache('orders');
 ```

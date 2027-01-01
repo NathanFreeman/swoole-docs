@@ -249,12 +249,15 @@ $worker->exec('/bin/sh', array('-c', "cp -rf /data/test/* /tmp/test/"));
 退出子進程。
 
 ```php
-public function exit(int $status = 0)
+public function exit(int $exit_code = 0)
 ```
+
+> [!NOTE]
+> 僅在對應子進程內調用。成功時終止進程，不會執行后續代碼。其他進程調用時返回 `false`。
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$status` | 退出狀態碼。`0` 爲正常結束，執行清理工作（`PHP` 的 `shutdown_function`、對象析構 `__destruct`、其他擴展的 `RSHUTDOWN` 函數）；非 `0` 爲異常退出，立即終止進程並跳過清理 | `0` |
+| `$exit_code` | 退出狀態碼。`0` 爲正常結束，執行清理工作（`PHP` 的 `shutdown_function`、對象析構 `__destruct`、其他擴展的 `RSHUTDOWN` 函數）；非 `0` 爲異常退出，立即終止進程並跳過清理 | `0` |
 
 父進程通過 [Process::wait](#wait) 獲取子進程的退出事件與狀態碼。
 
@@ -274,8 +277,8 @@ $process = new Process(function (Process $child) {
 
 $process->start();
 
-$status = Process::wait();
-echo "exit code: {$status['code']}\n";
+$exit_code = Process::wait();
+echo "exit code: {$exit_code['code']}\n";
 ```
 
 ### kill
@@ -388,13 +391,14 @@ Event::wait();
 使當前進程轉爲守護進程。
 
 ```php
-public static function daemon(bool $nochdir = true, bool $noclose = true): bool
+public static function daemon(bool $nochdir = true, bool $noclose = true, array $pipes = []): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$nochdir` | 是否保留當前工作目錄。`true` 表示不切換到根目錄 | `true` |
 | `$noclose` | 是否關閉標準輸入輸出文件描述符。`true` 表示不關閉 | `true` |
+| `$pipes` | 依次重定向標準輸入、輸出、錯誤流，`null` 跳過對應項。保留重定向時使用 `$noclose = true` | `[]` |
 
 > [!NOTE]
 > 轉爲守護進程後 `PID` 會變化，用 `getmypid()` 獲取當前 `PID`。
@@ -1031,13 +1035,14 @@ Process::wait();
 讓指定的進程（或進程組、用戶進程）在競爭 CPU 資源時，能被內核更優先或更延後地調度。
 
 ```php
-public function setPriority(int $which, int $priority): bool
+public function setPriority(int $which, int $priority, ?int $who = null): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$which` | 優先級的作用範圍，取值見下表 | 必填 |
 | `$priority` | 優先級，取值 `[-20, 19]`，值越小優先級越高 | 必填 |
+| `$who` | 目標 ID。進程模式默認使用對象的 PID，進程組和用戶模式必須指定 ID | `null` |
 
 | 常量                             | 說明 |
 |:-------------------------------|:---|
@@ -1068,14 +1073,15 @@ Process::wait();
 獲取進程的優先級。
 
 ```php
-public function getPriority(int $which): int
+public function getPriority(int $which, ?int $who = null): int|false
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$which` | 優先級的作用範圍，取值同 [setPriority](#setpriority) | 必填 |
+| `$who` | 目標 ID。進程模式默認使用對象的 PID，進程組和用戶模式必須指定 ID | `null` |
 
-**返回值**：返回當前優先級。
+**返回值**：成功返回優先級，失敗返回 `false`。`-1` 是有效值。
 
 **示例**
 

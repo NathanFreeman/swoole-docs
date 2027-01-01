@@ -14,6 +14,7 @@ The correspondence between PHP versions and Swoole versions is as follows:
 | `6.0` | PHP `8.1` |
 | `6.1` | PHP `8.1` |
 | `6.2` | PHP `8.2` |
+| `6.3` | PHP `8.2` |
 
 ## Installing PHP
 
@@ -181,6 +182,7 @@ When running `./configure` during a PECL/PIE or source installation, the followi
 | `--enable-swoole-pgsql` | Enables coroutine support for the PostgreSQL database. | Depends on the `libpq` library. |
 | `--with-swoole-odbc` | Enables coroutine support for `pdo_odbc`. | Depends on `unixodbc-dev`. Example: `--with-swoole-odbc="unixODBC,/usr"` |
 | `--with-swoole-oracle` | Enables coroutine support for `pdo_oci`, for the Oracle database. | Depends on the `oracle-client-sdk` library. Example: `--with-swoole-oracle=instantclient,/usr/local/instantclient` |
+| `--with-swoole-firebird[=DIR]` | Coroutine support for `pdo_firebird` | Requires the Firebird client library |
 | `--enable-swoole-sqlite` | Enables coroutine support for `pdo_sqlite`. | Depends on the `sqlite3` and `libsqlite3-dev` libraries. |
 | `--enable-swoole-thread` | Enables [multithreaded mode](/en/thread/create.html), changing the process model to single-process multithreaded. | Requires a ZTS build of PHP, Swoole 6.0+. |
 | `--enable-iouring` | Uses `io_uring` instead of the thread pool for [async file I/O](/en/file_async.html). | Requires a recent Linux kernel and `liburing >= 2.6` (Swoole 6.2+ requires `>= 2.8`). |
@@ -211,6 +213,8 @@ For platforms such as ARM and MIPS, cross-compiling with GCC is recommended.
 |:---|:---|:---|
 | **ARM** | Raspberry Pi, etc. | When compiling Swoole, it is recommended to manually edit the `Makefile` and **remove the `-O2` optimization flag**. |
 | **MIPS** | OpenWrt routers, etc. | Cross-compile directly with GCC. |
+
+For native PHP on Windows, see [Native Windows installation](/en/start/windows.html). After loading the extension, check the [PHP INI settings](/en/start/ini.html).
 
 ### Windows (WSL)
 

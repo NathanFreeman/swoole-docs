@@ -520,3 +520,7 @@ Co\run(function () {
     var_dump($b->recv());
 });
 ```
+
+## 診斷與性能分析
+
+- [Tracer 性能分析和內存分配跟蹤](/zh-hant/tracer.html)

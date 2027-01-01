@@ -78,6 +78,8 @@ public function set(array $settings): bool
 | [`package_length_func`](/zh/server/setting.html#package-length-func)   | 自定义长度解析函数，返回完整数据包的长度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
 | [`package_max_length`](/zh/server/setting.html#package-max-length)    | 最大可接收数据包大小（字节）。                                                                       | `8192`                                                                |
 | [`ssl_protocols`](/zh/server/setting.html#ssl-protocols)         | 允许的 SSL/TLS 协议版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
+| `ssl_verify_host` | 控制 TLS 主机名验证，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
+| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同逻辑解析，后者优先。禁用压缩建议直接设置 `ssl_compress = false` | `false` |
 | [`ssl_compress`](/zh/server/setting.html#ssl-compress)          | 是否启用 SSL/TLS 压缩。                                                                      | `false`                                                               |
 | [`ssl_cert_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)         | 客户端证书文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
 | [`ssl_key_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)          | 客户端私钥文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
@@ -222,7 +224,7 @@ public function enableSSL(): bool
 获取服务器端证书信息。
 
 ```php
-public function getPeerCert(): string|bool
+public function getPeerCert(): string|false
 ```
 
 **返回值**：成功返回一个 `X509` 证书字符串信息，失败返回 `false`。
@@ -252,10 +254,10 @@ public function verifyPeerCert(bool $allow_self_signed = false): bool
 将当前连接导出为 [`Swoole\Coroutine\Socket`](/zh/client/socket.html) 对象，可调用更底层的方法。
 
 ```php
-public function exportSocket(): Swoole\Coroutine\Socket
+public function exportSocket(): \Swoole\Coroutine\Socket|false
 ```
 
-**返回值**：返回当前连接的 `Coroutine\Socket` 对象。
+**返回值**：成功返回协程套接字，失败返回 `false`。
 
 ### isConnected
 

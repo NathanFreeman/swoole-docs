@@ -1,26 +1,15 @@
 # 同步阻塞客户端
 
-`Swoole` 提供了 `Swoole\Client` 对 `TCP/UDP/Unix Socket` 客户端的封装，只需通过 `new Swoole\Client()` 即可使用。
+`Swoole\Client` 提供同步阻塞的 `TCP`、`UDP` 和 `Unix Socket` 客户端。创建客户端后，调用 `connect()` 连接服务器，再通过 `send()` 和 `recv()` 收发数据。
 
-相比传统的 PHP `streams` 系列函数，`Client` 具有以下显著优势：
-
-- **超时控制更灵活**：`stream` 函数的默认超时时间较长，若对端响应缓慢，可能导致请求长时间阻塞；而 `Client`
-  支持更精细的超时设置，便于业务控制。
-- **突破 8192 字节缓冲区限制**：`stream` 的 `fread` 默认缓冲区仅为 8192 字节，无法高效处理 UDP 大包；`Client`
-  则无此限制，可顺畅收发大数据包。
-- **支持 [`waitall`](#recv) 一次读取完整包**：在已知包长度的场景下，`Client` 可通过 `waitall` 一次性读取完整数据，无需像 `stream`
-  那样循环调用 `fread`，简化编码并提升效率。
-- **支持 UDP Connect**：`Client` 支持 UDP 连接绑定，可有效避免 UDP 通信中常见的“串包”问题，提升数据准确性。
-- **纯 C 实现，性能更优**：`Client` 是专为 Socket 处理优化的纯 C 扩展，内部逻辑简洁高效；而 `stream` 函数功能复杂、层次较多，性能开销相对更大。
-- **支持多客户端并发管理**：配合 `swoole_client_select` 函数，可轻松实现对多个 `Client` 实例的并发控制，便于构建高并发网络客户端。
-
-综上，`Swoole\Client` 在易用性、性能、包处理能力和并发管理方面均优于传统 `streams`，尤其适用于对稳定性和性能有较高要求的网络通信场景。
+> [!WARNING]
+> 同步阻塞操作会阻塞当前线程上的其他协程。在协程中请使用 [Swoole\Coroutine\Client](/zh/client/tcp_udp.html)。
 
 ## 属性
 
 ### errCode
 
-最近一次操作的错误码。
+错误码，初始值为 `0`。连接、发送或接收失败时可结合 `swoole_strerror($client->errCode)` 查看错误信息。部分参数错误只会产生警告，成功调用也不一定清除旧错误码，应先检查方法返回值。
 
 ```php
 public int $errCode = 0;
@@ -28,15 +17,15 @@ public int $errCode = 0;
 
 ### sock
 
-当前连接的文件描述符。
+底层套接字的文件描述符，初始值为 `-1`。关闭后该属性可能仍保留旧值，不能据此判断连接状态。
 
 ```php
-public int $sock = 0;
+public int $sock = -1;
 ```
 
 ### reuse
 
-是否重用当前连接。
+布尔值，表示本次 `connect()` 是否取到了可复用的连接，初始值为 `false`。
 
 ```php
 public bool $reuse = false;
@@ -44,7 +33,7 @@ public bool $reuse = false;
 
 ### reuseCount
 
-当前连接重用次数。
+底层连接累计被复用的次数。新建连接为 `0`，每次成功复用后加一。
 
 ```php
 public int $reuseCount = 0;
@@ -52,7 +41,7 @@ public int $reuseCount = 0;
 
 ### type
 
-当前连接类型。
+构造时传入的 `$type`，包含套接字类型和附加标志。
 
 ```php
 public int $type = 0;
@@ -60,53 +49,64 @@ public int $type = 0;
 
 ### id
 
-构造函数启用长连接指定的 `key`。
+构造时传入的连接池标识。省略该参数时，属性值为 `null`。
 
 ```php
-public string $id = '';
+public ?string $id = null;
 ```
 
 ### setting
 
-当前客户端运行配置。
+`set()` 合并后的配置数组，初始值为 `null`。复用连接时，该属性只反映当前对象保存的配置。
 
 ```php
-public ?array $setting;
+public ?array $setting = null;
 ```
 
 ## 方法
 
+以下示例中，未单独创建的 `$client` 沿用 [connect](#connect) 示例中已连接的 `TCP` 客户端。证书相关示例沿用 [enableSSL](#enablessl) 示例中的加密连接。使用完毕后请调用 [close](#close) 释放连接。
+
 ### __construct
 
-创建一个 `Swoole\Client` 的对象。
+创建一个 `Swoole\Client` 对象。
 
 ```php
-public function __construct(int $type, bool $async = false, string $id = '')
+public function __construct(int $type, bool $async = SWOOLE_SOCK_SYNC, string $id = '')
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$type` | 表示连接的类型【支持 `SWOOLE_SOCK_TCP`、`SWOOLE_SOCK_TCP6`、`SWOOLE_SOCK_UDP`、`SWOOLE_SOCK_UDP6`】。 | 必填 |
-| `$async` | 同步阻塞模式，只能设置为 `false`。 | `false` |
-| `$id` | 用于长连接的 `key`【默认使用 `IP:PORT` 作为 `key`。相同的 `key`，即使 new 两次也只用一个 TCP 连接】 | `IP:PORT` |
+| `$type` | 套接字类型，可组合 `SWOOLE_KEEP` 和 `SWOOLE_SSL` 标志 | 必填 |
+| `$async` | 同步阻塞模式，只能传入 `false` | `SWOOLE_SOCK_SYNC` |
+| `$id` | 长连接的连接池标识 | `''` |
 
-**长连接**
+**支持的类型**
 
-- 加入 `SWOOLE_KEEP` 标志后，表示开启长连接。此时，所创建的 `TCP` 连接在 `PHP` 请求结束或调用 [close](/zh/client/sync.html#close) 方法时，并不会被关闭，而是会被保留以供复用。当再次调用 [connect](/zh/client/sync.html#connect) 时，将优先复用之前已建立的连接。
-- 默认情况下，长连接以 `IP:PORT` 作为键值进行存储与复用。你也可以通过第 `3` 个参数，手动指定自定义的键值。
+| `$type` | 用途 |
+|:---|:---|
+| `SWOOLE_SOCK_TCP`、`SWOOLE_SOCK_TCP6` | IPv4、IPv6 的 TCP 连接 |
+| `SWOOLE_SOCK_UDP`、`SWOOLE_SOCK_UDP6` | IPv4、IPv6 的 UDP 数据报 |
+| `SWOOLE_SOCK_UNIX_STREAM`、`SWOOLE_SOCK_UNIX_DGRAM` | Unix 域流式套接字、数据报套接字 |
 
-```php
-<?php
-use Swoole\Client;
-$client = new Client(SWOOLE_SOCK_TCP | SWOOLE_KEEP); // 开启长连接
-```
+可用按位或运算符 `|` 组合标志。例如，`SWOOLE_SOCK_TCP | SWOOLE_KEEP` 启用[连接复用](#close)，`SWOOLE_SOCK_TCP | SWOOLE_SSL` 在建立 TCP 连接时启用 TLS。
 
 > [!WARNING]
-> 在协程环境下使用此 `Swoole\Client` 会导致退化为同步阻塞环境。
+> `$async` 只能为 `false`（即 `SWOOLE_SOCK_SYNC`）。传入 `true` 会抛出 `Error`。需要事件回调时使用 `Swoole\Async\Client`。无效的套接字类型会触发 `TypeError`。
+
+**示例**
+
+```php
+$tcp = new Swoole\Client(SWOOLE_SOCK_TCP);
+$udp = new Swoole\Client(SWOOLE_SOCK_UDP);
+
+// 使用指定的连接池标识
+$keep = new Swoole\Client(SWOOLE_SOCK_TCP | SWOOLE_KEEP, false, 'echo-v1');
+```
 
 ### set
 
-设置客户端运行配置。
+设置客户端参数。
 
 ```php
 public function set(array $settings): bool
@@ -114,121 +114,165 @@ public function set(array $settings): bool
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$settings` | 客户端运行时配置 | 必填 |
+| `$settings` | 客户端配置数组 | 必填 |
 
-**返回值**：操作成功返回 `true`，操作失败返回 `false`。
+**返回值**：配置合并成功返回 `true`。
+
+在 `connect()` 前调用。多次调用时，同名字符串键以最后一次为准。新建连接时才会解析配置，无效配置可能在此时抛出异常。
 
 **支持的配置项**
 
-| 配置项                     | 说明                           | 示例值                                                                   |
-|:------------------------|:-----------------------------|:----------------------------------------------------------------------|
-| [`open_eof_check`](/zh/server/setting.html#open-eof-check)        | 启用 EOF 边界检测，数据包结尾匹配分隔符时才停止接收 | `true`                                                                |
-| [`open_eof_split`](/zh/server/setting.html#open-eof-split)        | 启用 EOF 自动切分，逐字节扫描并按分隔符切分数据包  | `true`                                                                |
-| [`package_eof`](/zh/server/setting.html#package-eof)           | 指定 EOF 分隔符                   | `"\r\n"`                                                              |
-| [`open_length_check`](/zh/server/setting.html#open-length-check)     | 启用长度检测协议解析                   | `true`                                                                |
-| [`package_length_type`](/zh/server/setting.html#package-length-type)   | 长度字段类型，与 `pack` 函数一致         | `'N'`（4字节无符号长整型）                                                      |
-| [`package_length_offset`](/zh/server/setting.html#package-length-offset) | 长度字段在数据包中的起始偏移量（字节）          | `0`                                                                   |
-| [`package_body_offset`](/zh/server/setting.html#package-body-offset-package-body-start)   | 包体数据在数据包中的起始偏移量（字节）          | `4`                                                                   |
-| [`package_length_func`](/zh/server/setting.html#package-length-func)   | 自定义长度解析函数，返回完整数据包长度          | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
-| [`package_max_length`](/zh/server/setting.html#package-max-length)    | 最大可接收数据包大小（字节）               | `8192`                                                                |
-| [`open_mqtt_protocol`](/zh/server/setting.html#open-mqtt-protocol)    | 启用 MQTT 协议解析                 | `true`                                                                |
-| [`socket_buffer_size`](/zh/server/setting.html#socket-buffer-size)    | 发送缓冲区总大小（字节）                 | `1024 * 1024 * 2`                                                     |
-| [`buffer_high_watermark`](/zh/server/setting.html#buffer-high-watermark) | 高水位线阈值（字节）                   | `1024 * 1024`                                                         |
-| [`buffer_low_watermark`](/zh/server/setting.html#buffer-low-watermark)  | 低水位线阈值（字节）                   | `512 * 1024`                                                          |
-| `bind_address`          | 多网卡环境下强制绑定的本地 IP 地址          | `'192.168.1.100'`                                                     |
-| `bind_port`             | 强制绑定的本地端口号                   | `9501`                                                                |
-| [`open_tcp_nodelay`](/zh/server/setting.html#open-tcp-nodelay)      | 关闭 Nagle 算法，小数据包立即发送         | `true`                                                                |
-| `socks5_host`           | SOCKS5 代理 IP 或域名             | `'192.168.1.1'`                                                       |
-| `socks5_port`           | SOCKS5 代理端口                  | `1080`                                                                |
-| `socks5_username`       | SOCKS5 代理认证用户名               | `'admin'`                                                             |
-| `socks5_password`       | SOCKS5 代理认证密码                | `'123456'`                                                            |
-| `http_proxy_host`       | HTTP 代理 IP 或域名               | `'192.168.1.1'`                                                       |
-| `http_proxy_port`       | HTTP 代理端口                    | `8080`                                                                |
-| `http_proxy_username`   | HTTP 代理认证用户名                 | `'admin'`                                                             |
-| `http_proxy_password`   | HTTP 代理认证密码                  | `'123456'`                                                            |
-| [`ssl_protocols`](/zh/server/setting.html#ssl-protocols)         | 允许的 SSL/TLS 协议版本             | `SWOOLE_SSLv23_METHOD`                                                |
-| [`ssl_compress`](/zh/server/setting.html#ssl-compress)          | 是否启用 SSL/TLS 压缩              | `false`                                                               |
-| [`ssl_cert_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)         | 客户端证书文件路径（双向验证）              | `'/etc/ssl/client.crt'`                                               |
-| [`ssl_key_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)          | 客户端私钥文件路径（双向验证）              | `'/etc/ssl/client.key'`                                               |
-| `ssl_passphrase`        | 私钥文件密码（若已加密）                 | `'pass123'`                                                           |
-| `ssl_host_name`         | SNI 域名，用于服务端返回正确证书           | `'www.example.com'`                                                   |
-| [`ssl_verify_peer`](/zh/server/setting.html#ssl-verify-peer)       | 是否验证对端证书                     | `true`                                                                |
-| [`ssl_allow_self_signed`](/zh/server/setting.html#ssl-allow-self-signed) | 是否允许自签名证书                    | `true`                                                                |
-| [`ssl_cafile`](/zh/server/setting.html#ssl-cafile)            | CA 证书文件路径                    | `'/etc/ssl/ca.crt'`                                                   |
-| [`ssl_capath`](/zh/server/setting.html#ssl-capath)            | CA 证书目录路径（需为哈希目录）            | `'/etc/ssl/certs'`                                                    |
-| [`ssl_verify_depth`](/zh/server/setting.html#ssl-verify-depth)      | 证书链验证的最大深度                   | `5`                                                                   |
+| 配置项 | 说明 | 示例值 |
+|:---|:---|:---|
+| `bind_address` | 绑定本地 IP 地址 | `'127.0.0.1'` |
+| `bind_port` | 绑定本地端口，`0` 表示由系统分配 | `0` |
+| `socket_buffer_size` | 设置套接字缓冲区大小，单位为字节 | `1024 * 1024` |
+| `open_tcp_nodelay` | 启用 TCP_NODELAY，关闭 Nagle 算法 | `true` |
+| `open_eof_check` | 启用结束符检查，见[按结束符收包](#按结束符收包) | `true` |
+| `package_eof` | 指定包结束符 | `"\r\n"` |
+| `open_length_check` | 启用长度检查，见[按长度收包](#按长度收包) | `true` |
+| `package_length_type` | 长度字段的格式，`N` 表示网络字节序的 32 位无符号整数 | `'N'` |
+| `package_length_offset` | 长度字段相对包头的偏移量，单位为字节 | `0` |
+| `package_body_offset` | 正文相对包头的偏移量，单位为字节 | `4` |
+| `package_length_func` | 自定义长度解析函数，接收已缓冲的字节串，返回完整包长。返回 `0` 表示还需数据，负数表示格式错误 | `$callback` |
+| `package_max_length` | 协议允许的最大包长，单位为字节，包含包头或结束符 | `1024 * 1024` |
+| `open_mqtt_protocol` | 按 MQTT 报文长度收包 | `true` |
+| `socks5_host` | SOCKS5 代理服务器地址 | `'127.0.0.1'` |
+| `socks5_port` | SOCKS5 代理服务器端口 | `1080` |
+| `socks5_username` | SOCKS5 代理认证用户名（可选） | `'user'` |
+| `socks5_password` | SOCKS5 代理认证密码（可选） | `'pass'` |
+| `http_proxy_host` | HTTP 代理服务器地址 | `'127.0.0.1'` |
+| `http_proxy_port` | HTTP 代理服务器端口 | `8080` |
+| `http_proxy_username` | HTTP 代理认证用户名（可选） | `'user'` |
+| `http_proxy_password` | HTTP 代理认证密码（可选） | `'pass'` |
 
-> [!TIP]
-> 必须在 [connect函数](/zh/client/sync.html#connect) 执行之前调用。
+**示例**
+
+```php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP);
+$client->set([
+    'open_eof_check' => true,
+    'package_eof' => "\r\n",
+    'package_max_length' => 8192,
+]);
+```
 
 ### connect
 
 连接服务器。
 
 ```php
-public function connect(string $host, int $port = 0, float $timeout = 0.5, int $flag = 0): bool
+public function connect(string $host, int $port = 0, float $timeout = 0.5, int $sock_flag = 0): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$host` | 服务器地址【支持自动异步解析域名，`$host` 可直接传入域名】 | 必填 |
-| `$port` | 服务器端口 | `0` |
-| `$timeout` | 设置超时时间；值单位：秒【支持浮点型，如 `1.5` 表示 `1s` + `500ms`】 | `0.5` |
-| `$flag` | `UDP客户端` 设置 `$flag = 1` 时，连接会被“绑定”到 `connect` 方法中指定的 `$host` 和 `$port`。此后，它将只接收来自这个特定 IP 和端口的数据包，并丢弃所有其他来源的数据。这可以让你在 UDP 这种 `无连接` 协议上，模拟出一个类似“连接”的行为；`TCP客户端` 设置 `$flag = 1` 时，表示设置为非阻塞模式，之后此 `fd` 会变成异步 IO，`connect` 会立即返回。如果将 `$flag` 设置为 `1`，那么在 `send/recv` 前必须使用 [swoole_client_select](/zh/client/sync.html#swoole-client-select) 来检测是否可以读写。 | `0` |
+| `$host` | 服务器的 `IP` 地址、域名或 `Unix Socket` 路径 | 必填 |
+| `$port` | 服务器端口，使用 `Unix Socket` 时可省略 | `0` |
+| `$timeout` | 超时时间，单位为秒，支持浮点数。新建连接时也用于读写等待 | `0.5` |
+| `$sock_flag` | 连接标志，具体含义见下表 | `0` |
 
-**返回值**：成功返回 `true`。失败返回 `false`，请检查 `errCode` 属性获取失败原因。
+**返回值**：同步连接成功返回 `true`，失败返回 `false`。
 
-**注意**
+**连接标志**
 
-- 如果 `$flag` 为 `0`，`connect` 方法会阻塞，直到连接成功并返回 `true`。这时候就可以向服务器端发送数据或者收取数据了。
-- `connect` 失败后如果希望重连一次，必须先进行 [close](/zh/client/sync.html#close) 关闭旧的 `socket`，否则会返回 `EINPROGRESS` 错误，因为当前的 `socket` 正在连接服务器，客户端并不知道是否连接成功，所以无法再次执行 `connect`。调用 `close` 会关闭当前的 `socket`，底层重新创建新的 `socket` 来进行连接。
+| 协议 | `$sock_flag = 0`（默认） | `$sock_flag = 1` |
+|:---|:---|:---|
+| TCP | 等待连接完成 | 发起非阻塞连接。返回 `true` 时仍可能正在连接，应先用 [swoole_client_select](#swoole-client-select) 等待可写，再检查实际收发结果 |
+| UDP | 记录 `send()` 的默认目标，可以接收其他来源的数据报 | 对套接字执行系统调用 `connect()`，只接收指定对端的数据报 |
+
+UDP 没有握手过程，返回 `true` 无法证明对端服务可用。已连接或正在连接时再次调用 `connect()` 会失败。普通阻塞连接失败后可以直接重试，已有连接则应先调用 `close()`。
+
+**示例**
+
+```php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP);
+if (!$client->connect('127.0.0.1', 9501, 2.0)) {
+    throw new RuntimeException("连接失败，错误码 {$client->errCode}");
+}
+```
 
 ### recv
 
-从服务器端接收数据。
+接收服务器发送的数据。
 
 ```php
-public function recv(int $size = 65536, int $flag = 0): string|false
+public function recv(int $size = 65535, int $flag = 0): string|false
 ```
+
+> [!NOTE]
+> `v6.3.2` 的反射信息显示默认值为 `65536`，实际实现使用 `65535`。本文按运行时行为说明。
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$size` | 接收数据的缓存区最大长度【此参数不要设置过大，否则会占用较大内存】 | `65536` |
-| `$flag` | 用于控制接收行为的标志位，可以组合使用。 | `0` |
+| `$size` | 单次接收的最大字节数 | `65535` |
+| `$flag` | 接收标志，可使用 `Swoole\Client::MSG_PEEK` 或 `Swoole\Client::MSG_WAITALL` | `0` |
 
-**返回值**：成功收到数据返回字符串；连接关闭返回空字符串；失败返回 `false`，并设置 `$client->errCode` 属性。
+**返回值**：成功返回接收到的字符串，失败返回 `false`。空字符串的含义取决于协议。
 
-**$flag 参数支持的可选常量**
+| 返回值 | 含义 |
+|:---|:---|
+| 非空字符串 | 收到的字节串。字符串 `"0"` 也是有效数据 |
+| `false` | 读取失败，例如超时。可检查 [errCode](#errcode) |
+| `''` | 普通 TCP 读取时表示对端已关闭发送方向。UDP 可以收到空数据报。按长度分包时也可能表示包格式异常或包不完整 |
 
-| 常量                            | 说明                                                                             |
-|-------------------------------|--------------------------------------------------------------------------------|
-| `Swoole\Client::MSG_WAITALL`  | 等待所有数据。recv 会一直阻塞，直到接收到的数据长度达到 $size 参数指定的字节数。注意：该常量的数值在不同文档中有差异，使用时建议直接使用常量名。 |
-| `Swoole\Client::MSG_DONTWAIT` | 非阻塞模式。如果当前没有数据可读，recv 会立即返回，而不是阻塞等待。                                           |
-| `Swoole\Client::MSG_PEEK`     | 窥视数据。查看数据但不从接收缓冲区中移除。再次调用 recv 时，仍然可以读到相同的数据。                                  |
-| `Swoole\Client::MSG_OOB`      | 接收带外数据。用于处理TCP紧急数据。                                                            |
+请使用 `=== false` 和 `=== ''` 分别判断，避免把 `"0"` 当成失败。
+
+未启用自动分包时，普通 TCP 读取有数据就可以返回，实际长度可能小于 `$size`。未指定 `MSG_WAITALL` 时，单次读取上限为 `65535` 字节。
+
+普通读取可用 `Swoole\Client::MSG_PEEK` 查看数据而不取走，或用 `Swoole\Client::MSG_WAITALL` 等待指定字节数。连接提前关闭时仍应检查返回长度。当前实现将数值 `1` 特殊处理为 `MSG_WAITALL`，建议直接使用常量名。
+
+> [!TIP]
+> 启用自动分包后，`recv()` 根据协议决定读取长度和标志。此时不能用 `$size` 限制包长，应设置 `package_max_length`。结束符和长度检查同时开启时，优先按结束符读取。
+
+**示例**
+
+```php
+// 已向 TCP 服务器发送请求，读取最多 4096 字节
+$data = $client->recv(4096);
+if ($data === false) {
+    throw new RuntimeException("接收失败，错误码 {$client->errCode}");
+}
+if ($data === '') {
+    echo "对端已关闭发送方向\n";
+} else {
+    echo $data;
+}
+```
 
 ### send
 
-发送数据到远程服务器，必须在建立连接后，才可向对端发送数据。
+向服务器发送数据。
 
 ```php
-public function send(string $data, int $flag = 0): false|int
+public function send(string $data, int $flag = 0): int|false
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$data` | 发送内容【支持二进制数据】 | 必填 |
+| `$data` | 要发送的非空字符串，支持二进制数据 | 必填 |
+| `$flag` | 发送标志，通常使用默认值 | `0` |
 
-**返回值**：成功发送，返回已发数据长度，失败返回 `false`，并设置 `errCode` 属性。
+**返回值**：成功返回已发送的字节数，失败返回 `false`。
 
-**注意**
+发送成功仅表示本地完成了相应的写入。需要确认服务器已处理请求时，还应读取应用层回复。
 
-- 如果未执行 [connect](/zh/client/sync.html#connect)，调用 `send` 会触发警告。
-- 发送的数据没有长度限制，太多数据会导致缓存区 塞满，程序会阻塞等待可写
+**示例**
+
+```php
+$data = "hello\r\n";
+$sent = $client->send($data);
+if ($sent === false) {
+    throw new RuntimeException("发送失败，错误码 {$client->errCode}");
+}
+if ($sent !== strlen($data)) {
+    throw new RuntimeException("只发送了 {$sent} 字节");
+}
+```
 
 ### sendfile
 
-发送文件到服务器，本函数是基于 `sendfile` 操作系统调用实现
+通过流式套接字发送文件。
 
 ```php
 public function sendfile(string $filename, int $offset = 0, int $length = 0): bool
@@ -236,18 +280,28 @@ public function sendfile(string $filename, int $offset = 0, int $length = 0): bo
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$filename` | 指定要发送文件的路径 | 必填 |
-| `$offset` | 上传文件的偏移量【可以指定从文件的中间部分开始传输数据。此特性可用于支持断点续传。】 | `0` |
-| `$length` | 发送数据的尺寸【默认为整个文件的尺寸】 | `0` |
+| `$filename` | 文件路径 | 必填 |
+| `$offset` | 起始偏移量，单位为字节，不能为负数 | `0` |
+| `$length` | 发送长度，单位为字节，不能为负数。`0` 表示发送到文件末尾 | `0` |
 
-**返回值**：执行成功返回 `true`，如果传入的文件不存在，将返回 `false`。
+**返回值**：成功返回 `true`，失败返回 `false`。
 
 > [!WARNING]
-> `sendfile` 会一直阻塞直到整个文件发送完毕或者发生致命错误。
+> 数据报套接字不支持 `sendfile()`。
+
+**示例**
+
+```php
+// 跳过文件开头的 16 字节，发送剩余内容
+$file = __DIR__ . '/data.bin';
+if (!$client->sendfile($file, 16)) {
+    throw new RuntimeException('发送文件失败');
+}
+```
 
 ### sendto
 
-向任意 `IP:PORT` 的主机发送 `UDP` 数据包，仅支持 `SWOOLE_SOCK_UDP/SWOOLE_SOCK_UDP6` 类型
+向指定地址发送一条数据报。
 
 ```php
 public function sendto(string $ip, int $port, string $data): bool
@@ -255,98 +309,171 @@ public function sendto(string $ip, int $port, string $data): bool
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$ip` | 目标主机的 `IP` 地址，支持 `IPv4/IPv6` | 必填 |
-| `$port` | 目标主机的端口 | 必填 |
-| `$data` | 要发送的数据内容【不得超过 `64K`】 | 必填 |
+| `$ip` | 目标地址 | 必填 |
+| `$port` | 目标端口 | 必填 |
+| `$data` | 要发送的非空字符串 | 必填 |
 
-**返回值**：执行成功返回 `true`，否则返回 `false`
+**返回值**：成功返回 `true`，失败返回 `false`。
+
+UDP 客户端可以不调用 `connect()` 直接发送。此时扩展会创建套接字，但不会执行 `connect()` 中的配置和超时设置，也不会从连接池取出连接。
+
+**示例**
+
+```php
+$udp = new Swoole\Client(SWOOLE_SOCK_UDP);
+if (!$udp->sendto('127.0.0.1', 9502, 'ping')) {
+    throw new RuntimeException("发送失败，错误码 {$udp->errCode}");
+}
+$udp->close();
+```
 
 ### enableSSL
 
-动态开启 SSL 隧道加密。
+在已建立的 `TCP` 或 `TCP6` 明文连接上启动 `TLS` 握手。
 
 ```php
 public function enableSSL(): bool
 ```
 
-**返回值**：执行成功返回 `true`，否则返回 `false`
+**返回值**：握手成功返回 `true`，握手失败会释放连接并返回 `false`。
 
-> [!IMPORTANT]
-> 只有在编译 `swoole` 时开启了 `--enable-openssl` 才能使用该函数。但是 `Swoole 6.2.0` 已经默认支持 `openssl`。
+同步客户端不接受握手完成回调。
+
+如果服务端从连接开始就使用 TLS，请在构造时指定 `SWOOLE_SSL`，无需再次调用 `enableSSL()`。在连接前通过 `set()` 配置 `ssl_verify_peer`、`ssl_host_name`，以及需要的 `ssl_cafile` 或 `ssl_capath`。需要客户端证书时，同时提供 `ssl_cert_file` 和 `ssl_key_file`。
+
+**示例**
+
+```php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP);
+$client->set([
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_peer' => true,
+]);
+if (!$client->connect('example.com', 443, 3.0)) {
+    throw new RuntimeException("连接失败，错误码 {$client->errCode}");
+}
+
+// 在发送应用数据前手动完成 TLS 握手
+if (!$client->enableSSL()) {
+    throw new RuntimeException('TLS 握手失败');
+}
+```
 
 ### getPeerCert
 
-获取服务器端证书信息。
+在 `TLS` 握手完成后获取服务器证书。
 
 ```php
 public function getPeerCert(): string|bool
 ```
 
-**返回值**：成功返回一个 `X509` 证书字符串信息，失败返回 `false`。
+**返回值**：成功返回证书字符串，失败返回 `false`。
 
-> [!IMPORTANT]
-> 只有在编译 `swoole` 时开启了 `--enable-openssl` 才能使用该函数。但是 `Swoole 6.2.0` 已经默认支持 `openssl`。
+**示例**
+
+```php
+// 在 enableSSL() 成功后读取证书
+$cert = $client->getPeerCert();
+if ($cert === false) {
+    throw new RuntimeException('获取服务器证书失败');
+}
+echo $cert;
+```
 
 ### verifyPeerCert
 
-验证服务器端证书。
+检查服务器证书的验证结果。
 
 ```php
-public function verifyPeerCert(): bool
+public function verifyPeerCert(bool $allow_self_signed = false): bool
 ```
 
-**返回值**：验证成功返回 `true`，否则返回 `false`
+| 参数 | 说明 | 默认值 |
+|:---|:---|:---|
+| `$allow_self_signed` | 是否允许自签名证书 | `false` |
 
-> [!IMPORTANT]
-> 只有在编译 `swoole` 时开启了 `--enable-openssl` 才能使用该函数。但是 `Swoole 6.2.0` 已经默认支持 `openssl`。
+**返回值**：验证通过返回 `true`，失败返回 `false`。
+
+**示例**
+
+```php
+// 连接前已设置 ssl_verify_peer，且 TLS 握手已完成
+if (!$client->verifyPeerCert()) {
+    $client->close(true);
+    throw new RuntimeException('服务器证书验证失败');
+}
+echo "证书验证通过\n";
+```
 
 ### isConnected
 
-返回客户端的连接状态。
+检查客户端的连接状态。
 
 ```php
 public function isConnected(): bool
 ```
 
-**返回值**：返回 `true`，表示当前已连接到服务器，返回 `false`，表示当前未连接到服务器。
+**返回值**：客户端处于已连接状态时返回 `true`，否则返回 `false`。
+
+> [!TIP]
+> 此方法不会主动探测对端。即使返回 `true`，下一次读写仍可能失败。
+
+**示例**
+
+```php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP);
+var_dump($client->isConnected()); // bool(false)
+
+if ($client->connect('127.0.0.1', 9501)) {
+    var_dump($client->isConnected()); // bool(true)
+    $client->close();
+    var_dump($client->isConnected()); // bool(false)
+}
+```
 
 ### getsockname
 
-用于获取客户端 socket 的本地 host:port。
+获取本地地址和端口。
 
 ```php
 public function getsockname(): array|false
 ```
 
-**返回值**：操作成功返回一个数组，否则返回 `false`。
+**返回值**：成功返回包含 `host` 和 `port` 的数组，例如 `['host' => '127.0.0.1', 'port' => 54321]`，失败返回 `false`。
 
-**返回值结构如下**
+**示例**
 
-| 参数名  | 类型     | 说明      |
-|------|--------|---------|
-| host | string | 客户端IP地址 |
-| port | int    | 客户端端口号  |
+```php
+$local = $client->getsockname();
+if ($local !== false) {
+    echo "本地地址 {$local['host']}，本地端口 {$local['port']}\n";
+}
+```
 
 ### getpeername
 
-获取对端 `socket` 的 IP 地址和端口。
+获取对端地址和端口。
 
 ```php
 public function getpeername(): array|false
 ```
 
-**返回值**：操作成功返回一个数组，否则返回 `false`。
+**返回值**：成功返回包含 `host` 和 `port` 的数组，失败返回 `false`。
 
-**返回结构如下**
+流式套接字返回连接对端的地址。数据报套接字返回最近一次接收数据报时记录的来源地址，应在 `recv()` 成功后读取。
 
-| 参数名  | 类型     | 说明      |
-|------|--------|---------|
-| host | string | 对端（服务器）IP地址 |
-| port | int    | 对端（服务器）端口号  |
+**示例**
+
+```php
+$peer = $client->getpeername();
+if ($peer !== false) {
+    echo "服务器地址 {$peer['host']}，服务器端口 {$peer['port']}\n";
+}
+```
 
 ### close
 
-关闭连接。
+释放客户端持有的连接。
 
 ```php
 public function close(bool $force = false): bool
@@ -354,18 +481,32 @@ public function close(bool $force = false): bool
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$force` | 强制关闭连接，可以用于关闭指定 `SWOOLE_KEEP` 标志位的长连接。 | `false` |
+| `$force` | 是否强制关闭底层连接。设置为 `true` 时，连接不会放回连接池 | `false` |
 
-**返回值**：操作成功返回 `true`，否则返回 `false`。
+**返回值**：成功返回 `true`，未连接或关闭失败时返回 `false`。
 
-**注意**
+成功关闭后，可以在同一个对象上再次调用 `connect()`。
 
-- 启用 `SWOOLE_KEEP` 长连接后，close 调用的第一个参数要设置为 `true` 表示强行销毁长连接。
-- 当一个连接被 `close` 后不要再次发起 `connect`。正确的做法是销毁当前的 `Swoole\Client`，重新创建一个 `Swoole\Client` 并发起新的连接。
+普通连接会直接关闭。启用 `SWOOLE_KEEP` 时，默认的 `close()` 会尝试把可复用的连接放回池中。存在未读数据、已执行 `shutdown()` 或检测到对端关闭等情况时，连接会被关闭。若请求中途失败，无法确定下一条回复属于哪次请求，请用 `close(true)` 强制关闭。
+
+连接池按套接字类型、主机、端口和可选的 `$id` 区分连接。相同的 `$id` 不能跨地址复用连接。是否实际复用以 `$client->reuse` 为准。
+
+> [!TIP]
+> 复用时会保留原连接的超时和分包配置，不会重新应用全部 `set()` 选项。连接同一服务时，若协议、超时或登录身份不同，应分别使用不同的 `$id`。若原连接使用了 PHP 回调 `package_length_func`，每次取用前都必须通过 `set()` 重新提供该回调。
+
+**示例**
+
+```php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP | SWOOLE_KEEP, false, 'echo-v1');
+if ($client->connect('127.0.0.1', 9501)) {
+    echo $client->reuse ? '复用了连接' : '新建了连接';
+    $client->close();
+}
+```
 
 ### shutdown
 
-关闭客户端
+关闭指定的通信方向。
 
 ```php
 public function shutdown(int $how): bool
@@ -373,91 +514,227 @@ public function shutdown(int $how): bool
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$how` | 设置如何关闭客户端 | 必填 |
+| `$how` | 关闭方式，支持的常量见下表 | 必填 |
 
-**返回值**：操作成功返回 `true`，否则返回 `false`。
+**返回值**：成功返回 `true`，失败返回 `false`。
 
-**支持的方式有：**
+**支持的关闭方式**
 
-| 类型                         | 说明     |
-|----------------------------|--------|
-| `Swoole\Client::SHUT_RDWR` | 关闭读写   |
-| `Swoole\Client::SHUT_RD`   | 只关闭读操作 |
-| `Swoole\Client::SHUT_WR`   | 只关闭写操作 |
+| `$how` | 效果 |
+|:---|:---|
+| `Swoole\Client::SHUT_RD` | 停止接收 |
+| `Swoole\Client::SHUT_WR` | 停止发送，仍可读取对端回复 |
+| `Swoole\Client::SHUT_RDWR` | 停止收发 |
+
+例如，服务端以 TCP 输入结束作为请求结束标志时，可以在发送完请求后调用 `$client->shutdown(Swoole\Client::SHUT_WR)`，读完回复后再调用 `close()` 释放连接。
+
+**示例**
+
+```php
+// 假设服务器读到 EOF 后发送回复，随后关闭连接
+try {
+    $request = 'hello';
+    if ($client->send($request) !== strlen($request)) {
+        throw new RuntimeException('请求未完整发送');
+    }
+    if (!$client->shutdown(Swoole\Client::SHUT_WR)) {
+        throw new RuntimeException('关闭写入方向失败');
+    }
+    // 关闭写入方向后仍可接收数据
+    while (($data = $client->recv()) !== '') {
+        if ($data === false) {
+            throw new RuntimeException("接收失败，错误码 {$client->errCode}");
+        }
+        echo $data;
+    }
+} finally {
+    $client->close();
+}
+```
 
 ### getSocket
 
-获取底层的 `socket` 句柄，返回的对象为 `sockets` 资源句柄。
+获取当前连接对应的 `PHP Socket` 对象，可用于调用 `socket_get_option()` 等函数。
 
 ```php
 public function getSocket(): \Socket|false
 ```
 
-**返回值**：操作成功返回 `Socket` 对象，否则返回 `false`。
+**返回值**：成功返回 `Socket` 对象，失败返回 `false`。
 
 > [!IMPORTANT]
-> 此方法需要依赖 `php sockets` 扩展，并且编译时需要开启 [--enable-sockets](/zh/start/install.html#编译选项详解) 选项。
-
-### swoole_client_select
-
-用于在同步阻塞的 Swoole 客户端中，同时监控一个或多个连接的状态变化，比如是否有数据可读、是否可写、或者是否发生了错误。
-
-```php
-function swoole_client_select(?array &$read, ?array &$write, ?array &$except, ?float $timeout = 0.5): false|int
-```
-
-| 参数 | 说明 | 默认值 |
-|:---|:---|:---|
-| `&$read` | 存放需要监听是否可读的客户端对象数组。函数返回后，此数组会被修改，只保留那些真正可读的客户端。 | 必填 |
-| `&$write` | 存放需要监听是否可写的客户端对象数组。函数返回后，此数组会被修改，只保留那些真正可写的客户端。 | 必填 |
-| `&$except` | 存放需要监听是否发生错误的客户端对象数组。函数返回后，此数组会被修改，只保留那些发生错误的客户端。 | 必填 |
-| `$timeout` | 超时时间，单位为秒。 | `0.5` |
-
-**返回值**：调用成功返回事件的数量，并修改 `&$read`、`&$write`、`&$except` 数组；返回 `0` 表示在规定的时间内没有任何 `IO` 可用，`select` 调用已超时；失败返回 `false`。
+> 编译 `Swoole` 时需要启用 `sockets` 支持。启用 `SWOOLE_KEEP` 的客户端不支持此方法。
 
 **示例**
 
 ```php
-<?php
-
-use Swoole\Client;
-
-$clients = array();
-
-for($i=0; $i< 20; $i++) {
-    $client = new Client(SWOOLE_SOCK_TCP, SWOOLE_SOCK_SYNC); //同步阻塞
-    $ret = $client->connect('127.0.0.1', 9501, 0.5, 0);
-    if(!$ret) {
-        echo "Connect Server fail.errCode=".$client->errCode;
-    } else {
-        $client->send("HELLO WORLD\n");
-        $clients[$client->sock] = $client;
-    }
-}
-
-while (!empty($clients)) {
-    $write = $error = array();
-    $read = array_values($clients);
-    $n = swoole_client_select($read, $write, $error, 0.6);
-    if ($n > 0) {
-        foreach ($read as $index => $c) {
-            echo "Recv #{$c->sock}: " . $c->recv() . "\n";
-            unset($clients[$c->sock]);
-        }
-    }
+$socket = $client->getSocket();
+if ($socket !== false) {
+    // 查询套接字的接收缓冲区大小，单位为字节
+    $size = socket_get_option($socket, SOL_SOCKET, SO_RCVBUF);
+    var_dump($size);
 }
 ```
 
+### swoole_client_select
+
+同时等待多个连接的读写事件。`swoole_client_select()` 是全局函数。
+
+```php
+function swoole_client_select(?array &$read, ?array &$write, ?array &$except, ?float $timeout = 0.5): int|false
+```
+
+| 参数 | 说明 | 默认值 |
+|:---|:---|:---|
+| `$read` | 等待读取的客户端数组，按引用传递 | 必填 |
+| `$write` | 等待写入的客户端数组，按引用传递 | 必填 |
+| `$except` | 等待挂断事件的客户端数组，按引用传递 | 必填 |
+| `$timeout` | 等待时间，单位为秒。显式传入 `0` 或 `null` 时立即返回 | `0.5` |
+
+**返回值**：成功返回就绪的文件描述符数量，超时返回 `0`，失败返回 `false`。
+
+不关注的事件可传入值为 `null` 的变量。至少要提供一个有效的文件描述符。同一描述符出现在多个数组中只计一次。正常返回后，数组只保留对应事件就绪的元素，并保留原键名。循环调用时应从原始列表重新生成这些数组。
+
+**示例**
+
+```php
+// $clients 是已经发送请求、等待回复的客户端数组
+$read = $clients;
+$write = null;
+$except = $clients;
+$count = swoole_client_select($read, $write, $except, 1.0);
+
+if ($count === false) {
+    throw new RuntimeException('等待连接事件失败');
+}
+if ($count === 0) {
+    echo "等待超时\n";
+}
+foreach ($read as $key => $client) {
+    $data = $client->recv();
+    var_dump($key, $data);
+}
+foreach ($except as $client) {
+    $client->close(true);
+}
+```
+
+> [!TIP]
+> 可读只表示底层套接字有读取事件。启用自动分包时，`recv()` 仍可能等待剩余字节。反过来，已保存在客户端分包缓冲区中的下一条消息也不会让底层套接字产生新的可读事件。
+
 ## 示例
+
+### 按结束符收包
+
+假设本机的 TCP 服务监听 `9501` 端口，每收到一行就原样返回，并保留行尾的 `\r\n`。下面的客户端发送两行，再分别读取两条回复。
 
 ```php
 <?php
 use Swoole\Client;
+
 $client = new Client(SWOOLE_SOCK_TCP);
-if (!$client->connect('127.0.0.1', 9501, -1)) {
-    exit("connect failed. Error: {$client->errCode}\n");
+$client->set([
+    'open_eof_check' => true,
+    'package_eof' => "\r\n",
+    'package_max_length' => 8192,
+]);
+
+if (!$client->connect('127.0.0.1', 9501, 2.0)) {
+    throw new RuntimeException("连接失败，错误码 {$client->errCode}");
 }
-$client->send("hello world\n");
-echo $client->recv();
-$client->close();
+
+try {
+    $request = "hello\r\nworld\r\n";
+    if ($client->send($request) !== strlen($request)) {
+        throw new RuntimeException('请求未完整发送');
+    }
+
+    for ($i = 0; $i < 2; $i++) {
+        $line = $client->recv();
+        if ($line === false) {
+            throw new RuntimeException("接收失败，错误码 {$client->errCode}");
+        }
+        if ($line === '') {
+            throw new RuntimeException('对端在回复完成前关闭了连接');
+        }
+        echo $line;
+    }
+} finally {
+    $client->close();
+}
+```
+
+TCP 只保证字节顺序。即使两行回复一起到达，第一次 `recv()` 也只返回 `"hello\r\n"`，第二行留在客户端缓冲区，供下一次 `recv()` 读取。这里的分包规则只影响接收，发送时仍要自己加上行尾。
+
+### 按长度收包
+
+假设协议用前 4 字节表示正文长度，采用网络字节序，后面紧跟正文。将上一个示例的 `set()` 配置替换为以下内容。
+
+```php
+$client->set([
+    'open_length_check' => true,
+    'package_length_type' => 'N',
+    'package_length_offset' => 0,
+    'package_body_offset' => 4,
+    'package_max_length' => 1024 * 1024,
+]);
+```
+
+长度字段从偏移量 `0` 开始，正文从偏移量 `4` 开始，因此完整包长等于长度字段的值加 `4`。如果服务端按同一协议回显，可将示例中 `try` 内的收发代码替换为以下内容。
+
+```php
+$body = 'hello';
+$packet = pack('N', strlen($body)) . $body;
+if ($client->send($packet) !== strlen($packet)) {
+    throw new RuntimeException('请求未完整发送');
+}
+
+$reply = $client->recv();
+if ($reply === false || $reply === '') {
+    throw new RuntimeException('未收到完整的数据包');
+}
+echo substr($reply, 4); // hello
+```
+
+`recv()` 返回的包包含包头。长度字段非法或包长超过 `package_max_length` 时，长度检查可能返回空字符串。此时应关闭连接，避免把剩余字节当成下一个包头。
+
+### 测试连接复用
+
+以下测试使用本机临时端口，无需单独启动服务器。第一次调用 `close()` 后应能复用连接，调用 `close(true)` 后应建立新连接。
+
+```php
+<?php
+use Swoole\Client;
+
+$server = stream_socket_server('tcp://127.0.0.1:0');
+if (!$server) {
+    throw new RuntimeException('创建测试服务器失败');
+}
+$port = (int) explode(':', stream_socket_get_name($server, false))[1];
+$client = new Client(SWOOLE_SOCK_TCP | SWOOLE_KEEP, false, 'test');
+
+foreach ([false, true, false] as $index => $expected) {
+    if (!$client->connect('127.0.0.1', $port, 2.0)) {
+        throw new RuntimeException("连接失败，错误码 {$client->errCode}");
+    }
+    if ($client->reuse !== $expected || $client->reuseCount !== (int) $expected) {
+        throw new RuntimeException("第 " . ($index + 1) . " 次连接的复用状态不符");
+    }
+    if (!$expected) {
+        $peer = stream_socket_accept($server, 2.0);
+        if (!$peer) {
+            throw new RuntimeException('未收到新连接');
+        }
+    }
+
+    $force = $index > 0;
+    if (!$client->close($force)) {
+        throw new RuntimeException('关闭连接失败');
+    }
+    if ($force) {
+        fclose($peer);
+    }
+}
+fclose($server);
+echo "OK\n";
 ```

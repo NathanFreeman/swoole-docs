@@ -519,6 +519,9 @@ Sets coroutine runtime configuration.
 public static function set(array $options): void
 ```
 
+> [!NOTE]
+> Use `Swoole\Coroutine::set(['socket_timeout' => 2.0])` for a shared default read and write timeout in seconds. For different values, set `socket_read_timeout` and `socket_write_timeout` separately and omit `socket_timeout`.
+
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$options` | Coroutine runtime configuration | Required |
