@@ -465,22 +465,38 @@ function swoole_async_set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 選項數組，可用的鍵見下表 | 必填 |
 
-可用的選項：
+同時支持以下選項和 [全局配置](/zh-hant/coroutine/coroutine_api.html#global-options)。請在事件循環創建前設置。
+
+**協程與信號**
 
 | 選項 | 說明 | 默認值 |
 |:---|:---|:---|
 | `enable_coroutine` | 開關內置協程，詳見 [enable_coroutine](/zh-hant/server/setting.html#enable-coroutine) | 無 |
-| `enable_signalfd` | 開啓和關閉 `signalfd` 特性的使用 | 無 |
+| `wait_signal` | 存在信號監聽器時 Reactor 不會退出 | 無 |
+
+**異步線程池**
+
+| 選項 | 說明 | 默認值 |
+|:---|:---|:---|
 | `aio_core_worker_num` | 設置 AIO 最小線程數 | 無 |
 | `aio_worker_num` | 設置 AIO 最大線程數 | 無 |
 | `thread_num` / `min_thread_num` | 設置 AIO 最小線程數，與 `aio_core_worker_num` 等價 | 無 |
 | `max_thread_num` | 設置 AIO 最大線程數，與 `aio_worker_num` 等價 | 無 |
 | `aio_max_wait_time` | AIO 任務的最大等待時間 | 無 |
 | `aio_max_idle_time` | AIO 線程的最大空閒時間 | 無 |
-| `wait_signal` | 存在信號監聽器時 Reactor 不會退出 | 無 |
+
+**DNS**
+
+| 選項 | 說明 | 默認值 |
+|:---|:---|:---|
 | `dns_cache_refresh_time` | DNS 緩存刷新時間 | 無 |
 | `dns_lookup_random` | DNS 解析存在多個結果時隨機返回其中一個 | 無 |
 | `use_async_resolver` | 使用異步 DNS 解析器 | 無 |
+
+**io_uring**
+
+| 選項 | 說明 | 默認值 |
+|:---|:---|:---|
 | `iouring_entries` | io_uring 提交隊列條目數，需編譯時啓用 [--enable-iouring](/zh-hant/start/install.html#編譯選項詳解) | 無 |
 | `iouring_workers` | io_uring worker 數量，需編譯時啓用 `--enable-iouring` | 無 |
 | `iouring_flag` | io_uring 創建標誌，需編譯時啓用 `--enable-iouring` | 無 |

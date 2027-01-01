@@ -118,68 +118,69 @@ public function set(array $settings): bool
 
 **返回值**：執行成功返回 `true`，操作失敗返回 `false`。
 
-**支持的配置項**
+#### 連接與超時 {#connection-options}
 
-| 配置項                     | 正確說明                                                                                  | 示例值                                                                   |
-|:------------------------|:--------------------------------------------------------------------------------------|:----------------------------------------------------------------------|
-| `timeout`               | **全局超時**（秒），統一控制連接、讀取、寫入的超時時間。優先級低於 `connect_timeout`、`read_timeout`、`write_timeout`。 | `0.5`                                                                 |
-| `connect_timeout`       | **連接超時**（秒），單獨控制 TCP 握手階段的超時時間。                                                       | `1.0`                                                                 |
-| `read_timeout`          | **讀取超時**（秒），單獨控制 `recv()` 等待數據的超時時間。                                                  | `0.5`                                                                 |
-| `write_timeout`         | **寫入超時**（秒），單獨控制 `send()` 發送數據的超時時間。                                                  | `0.5`                                                                 |
-| `bind_address`          | 多網卡環境下，強制綁定本地 IP 地址。需與 `bind_port` 同時使用。                                              | `'192.168.1.100'`                                                     |
-| `bind_port`             | 強制綁定本地端口號。需與 `bind_address` 同時使用。                                                     | `9501`                                                                |
-| [`socket_buffer_size`](/zh-hant/server/setting.html#socket-buffer-size)    | 發送緩衝區總大小（字節）。                                                                         | `1024 * 1024 * 2`                                                     |
-| [`open_tcp_nodelay`](/zh-hant/server/setting.html#open-tcp-nodelay)      | 關閉 Nagle 算法，小數據包立即發送，不等待合併。                                                           | `true`                                                                |
-| `socks5_host`           | SOCKS5 代理服務器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
-| `socks5_port`           | SOCKS5 代理服務器端口。                                                                       | `1080`                                                                |
-| `socks5_username`       | SOCKS5 代理認證用戶名（可選）。                                                                   | `'admin'`                                                             |
-| `socks5_password`       | SOCKS5 代理認證密碼（可選）。                                                                    | `'123456'`                                                            |
-| `http_proxy_host`       | HTTP 代理服務器 IP 或域名。                                                                    | `'192.168.1.1'`                                                       |
-| `http_proxy_port`       | HTTP 代理服務器端口。                                                                         | `8080`                                                                |
-| `http_proxy_username`   | HTTP 代理認證用戶名（可選）。                                                                     | `'admin'`                                                             |
-| `http_proxy_password`   | HTTP 代理認證密碼（可選）。                                                                      | `'123456'`                                                            |
-| `open_ssl`              | 啓用 SSL/TLS 加密（等同於在構造函數中使用 `SWOOLE_SSL` 標誌）。                                           | `true`                                                                |
-| [`open_http2_protocol`](/zh-hant/server/setting.html#open-http2-protocol)   | 啓用 HTTP/2 協議支持（需在 SSL 之上使用）。                                                          | `true`                                                                |
-| [`open_eof_check`](/zh-hant/server/setting.html#open-eof-check)        | 啓用 EOF 邊界檢測，僅當數據包結尾匹配分隔符時才停止接收。                                                       | `true`                                                                |
-| [`open_eof_split`](/zh-hant/server/setting.html#open-eof-split)        | 啓用 EOF 自動切分，逐字節掃描並按分隔符切分完整數據包。                                                        | `true`                                                                |
-| [`package_eof`](/zh-hant/server/setting.html#package-eof)           | 指定 EOF 分隔符。                                                                           | `"\r\n"`                                                              |
-| `open_fastcgi_protocol` | 啓用 FastCGI 協議解析。                                                                      | `true`                                                                |
-| [`open_mqtt_protocol`](/zh-hant/server/setting.html#open-mqtt-protocol)    | 啓用 MQTT 協議解析。                                                                         | `true`                                                                |
-| [`open_length_check`](/zh-hant/server/setting.html#open-length-check)     | 啓用長度檢測協議解析。                                                                           | `true`                                                                |
-| [`package_length_type`](/zh-hant/server/setting.html#package-length-type)   | 長度字段類型，與 `pack()` 函數一致，如 `'N'` 表示 4 字節無符號長整型。                                         | `'N'`                                                                 |
-| [`package_length_offset`](/zh-hant/server/setting.html#package-length-offset) | 長度字段在數據包中的起始偏移量（字節）。                                                                  | `0`                                                                   |
-| [`package_body_offset`](/zh-hant/server/setting.html#package-body-offset-package-body-start)   | 包體數據在數據包中的起始偏移量（字節）。                                                                  | `4`                                                                   |
-| [`package_length_func`](/zh-hant/server/setting.html#package-length-func)   | 自定義長度解析函數，返回完整數據包的長度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
-| [`package_max_length`](/zh-hant/server/setting.html#package-max-length)    | 最大可接收數據包大小（字節）。                                                                       | `8192`                                                                |
-| [`ssl_protocols`](/zh-hant/server/setting.html#ssl-protocols)         | 允許的 SSL/TLS 協議版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
-| `ssl_verify_host` | 控制 TLS 主機名驗證，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
-| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同邏輯解析，后者優先。禁用壓縮建議直接設置 `ssl_compress = false` | `false` |
-| [`ssl_compress`](/zh-hant/server/setting.html#ssl-compress)          | 是否啓用 SSL/TLS 壓縮。                                                                      | `false`                                                               |
-| [`ssl_cert_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)         | 客戶端證書文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
-| [`ssl_key_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)          | 客戶端私鑰文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
-| `ssl_passphrase`        | 私鑰文件密碼（若已加密）。                                                                         | `'pass123'`                                                           |
-| `ssl_host_name`         | SNI 域名，用於服務端返回正確的 SSL 證書。                                                             | `'www.example.com'`                                                   |
-| [`ssl_verify_peer`](/zh-hant/server/setting.html#ssl-verify-peer)       | 是否驗證對端證書。                                                                             | `true`                                                                |
-| [`ssl_allow_self_signed`](/zh-hant/server/setting.html#ssl-allow-self-signed) | 是否允許自簽名證書。                                                                            | `true`                                                                |
-| [`ssl_cafile`](/zh-hant/server/setting.html#ssl-cafile)            | CA 證書文件路徑，用於驗證對端證書籤名。                                                                 | `'/etc/ssl/ca.crt'`                                                   |
-| [`ssl_capath`](/zh-hant/server/setting.html#ssl-capath)            | CA 證書目錄路徑（需爲哈希目錄），`ssl_cafile` 未設置或無效時使用。                                             | `'/etc/ssl/certs'`                                                    |
-| [`ssl_verify_depth`](/zh-hant/server/setting.html#ssl-verify-depth)      | 證書鏈驗證的最大深度，超過則終止驗證。                                                                   | `5`                                                                   |
-| [`ssl_ciphers`](/zh-hant/server/setting.html#ssl-ciphers)           | 設置 OpenSSL 加密算法套件。                                                                    | `'ECDHE-RSA-AES128-GCM-SHA256'`                                       |
-| [`ssl_ecdh_curve`](/zh-hant/server/setting.html#ssl-ecdh-curve)        | 控制 ECDH 密鑰交換所使用的橢圓曲線。                                                                 | `'secp256r1'`                                                         |
-| `ssl_grease`            | 啓用 TLS GREASE（防僵化）擴展，增強與不標準服務端的兼容，只適用於谷歌的`BoringSSL`。                                 | `true`                                                                |
+以下參數也適用於協程 HTTP 和 HTTP/2 客戶端。超時單位為秒，單項超時優先於 `timeout`。
 
-`http_proxy_user` 是 `http_proxy_username` 的別名。兩者同時設置時優先使用 `http_proxy_username`。
+| 配置項 | 說明 |
+|:---|:---|
+| `timeout` | 統一設置連接、讀取和寫入超時。 |
+| `connect_timeout` | 連接超時。 |
+| `read_timeout` | 讀取超時。 |
+| `write_timeout` | 寫入超時。 |
+| `bind_address` / `bind_port` | 綁定本地地址和端口。指定地址後，端口可省略或設為 `0`，由系統分配。 |
+| `socket_buffer_size` | 設置套接字收發緩沖區，單位為字節，必須大於 `0`。 |
+| `open_tcp_nodelay` | 啟用 `TCP_NODELAY`，禁用 Nagle 算法。 |
+
+#### 代理配置 {#proxy-options}
+
+僅適用於 TCP。配置代理地址時必須提供對應的端口。兩種代理同時配置時優先使用 SOCKS5。
+
+| 配置項 | 說明 |
+|:---|:---|
+| `socks5_host` / `socks5_port` | SOCKS5 代理地址和端口。 |
+| `socks5_username` / `socks5_password` | SOCKS5 認證用戶名和密碼。 |
+| `http_proxy_host` / `http_proxy_port` | HTTP 代理地址和端口。 |
+| `http_proxy_username` / `http_proxy_user` | HTTP 代理用戶名，同時設置時優先使用 `http_proxy_username`。 |
+| `http_proxy_password` | HTTP 代理密碼。 |
 
 **示例**
 
 ```php
 <?php
+$client = new Swoole\Coroutine\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'http_proxy_host' => '127.0.0.1',
     'http_proxy_port' => 8080,
     'http_proxy_user' => 'demo',
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
+```
+
+#### 分包與加密 {#client-protocol}
+
+| 分類 | 配置說明 |
+|:---|:---|
+| 結束符、長度字段、MQTT 與 FastCGI | [協議與分包](/zh-hant/client/socket.html#packet-options) |
+| `open_ssl`、證書與驗證 | [TLS 配置](/zh-hant/client/socket.html#tls-options) |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Client(SWOOLE_SOCK_TCP);
+    $client->set([
+        'read_timeout' => 2.0,
+        'open_eof_split' => true,
+        'package_eof' => "\r\n",
+    ]);
+    if ($client->connect('127.0.0.1', 9501, 1.0)) {
+        $client->send("hello\r\n");
+        var_dump($client->recv());
+        $client->close();
+    }
+});
 ```
 
 ### connect

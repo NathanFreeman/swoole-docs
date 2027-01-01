@@ -33,6 +33,38 @@ public function set(array $setting): void
 |:---|:---|:---|
 | `$setting` | Server runtime configuration | Required |
 
+Call `set()` before `start()`. Later calls override earlier values for the same key. The server passes the merged options to [Socket::setProtocol()](/en/client/socket.html#setprotocol) on the listener and each accepted connection.
+
+| Category | Reference |
+|:---|:---|
+| Delimiters, length fields, MQTT and FastCGI | [Protocols and framing](/en/client/socket.html#packet-options) |
+| `open_ssl`, certificates, keys and client verification | [TLS options](/en/client/socket.html#tls-options) |
+
+Use `Connection::recv()` to read framed packets. Pass a read timeout to `recv($timeout)`.
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Server('127.0.0.1', 9501);
+    $server->set([
+        'open_eof_split' => true,
+        'package_eof' => "\r\n",
+        'package_max_length' => 8192,
+    ]);
+    $server->handle(function ($conn) {
+        while (($packet = $conn->recv(5.0)) !== false && $packet !== '') {
+            if ($conn->send($packet) === false) {
+                break;
+            }
+        }
+        $conn->close();
+    });
+    $server->start();
+});
+```
+
 ### handle
 
 Set the connection handler function.

@@ -463,25 +463,82 @@ public function setProtocol(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 協議配置信息 | 必填 |
 
-**返回值**：操作成功返回 `true`，發送失敗返回 `false`，並設置 `errCode` 屬性。
+**返回值**：設置成功返回 `true`，失敗返回 `false`。無效的配置值可能拋出 `Swoole\Exception`。
 
-| 參數                                                                     | 說明                                                                                      |
-|------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| open_ssl                                                               | 開啓ssl連接                                                                                 |
-| [ssl_cert_file](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)    | 設置SSL隧道加密                                                                               |
-| [ssl_key_file](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)     | 設置SSL隧道加密                                                                               |
-| [open_eof_check](/zh-hant/server/setting.html#open-eof-check)               | 此選項用於檢測客戶端發來的數據：僅當數據包`結尾`匹配指定分隔符`（如 \r\n）`時，底層纔會停止接收數據；否則，數據將被持續拼接，直到超出緩存區限制或接收超時纔會中止。  |
-| [open_eof_split](/zh-hant/server/setting.html#open-eof-split)               | 底層逐字節掃描數據流，每次遇到指定分隔符`（如 \r\n）`就自動切分並交付一個完整數據包給[worker進程](/zh-hant/server/process_thread.html#worker)。 |
-| [open_http2_protocol](/zh-hant/server/setting.html#open-http2-protocol)     | 啓用`http2`協議報文解析。                                                                        |
-| [open_mqtt_protocol](/zh-hant/server/setting.html#open-mqtt-protocol)       | 啓用`mqtt`協議報文解析。                                                                         |
-| open_fastcgi_protocol                                                  | 是否開啓 `fastcgi` 協議解析                                                                     |
-| [open_length_check](/zh-hant/server/setting.html#open-length-check)         | 啓用數據包長度檢測協議解析功能。                                                                        |
-| [package_eof](/zh-hant/server/setting.html#package-eof)                     | 設置數據包指定分隔符                                                                              |
-| [package_length_type](/zh-hant/server/setting.html#package-length-type)     | 指定長度字段的類型（如 'N' 表示 4 字節無符號長整型）。與 `PHP` 的 `pack` 函數一樣。告訴服務器：長度字段佔幾個字節，以及這些字節的排列順序（字節序）。  |
-| [package_length_offset](/zh-hant/server/setting.html#package-length-offset) | 定位長度字段位置的核心參數。它告訴服務器：“長度字段這個值，存放在整個數據包的第幾個字節”                                           |
-| [package_body_offset](/zh-hant/server/setting.html#package-body-offset-package-body-start)     | 爲包體數據起始位置的偏移量。告訴服務器：真正的業務數據（包體）從數據包的第幾個字節開始。                                            |
-| [package_length_func](/zh-hant/server/setting.html#package-length-func)     | 自定義一個 `PHP` 函數來告訴 `Swoole`一個完整數據包究竟有多長。                                                 |
-| [package_max_length](/zh-hant/server/setting.html#package-max-length)       | 設置能接收的最大數據包尺寸，單位爲字節。默認值：`2M` 即 `2 * 1024 * 1024`，最小值爲`64K`。                             |
+#### 協議與分包 {#packet-options}
+
+使用 [recvPacket()](#recvpacket) 按協議接收完整數據包。結束符、長度字段和內置協議解析器應按實際協議選擇一種。
+
+| 分類 | 配置項 |
+|:---|:---|
+| 結束符檢測 | [`open_eof_check`](/zh-hant/server/setting.html#open-eof-check), [`open_eof_split`](/zh-hant/server/setting.html#open-eof-split), [`package_eof`](/zh-hant/server/setting.html#package-eof) |
+| 長度字段 | [`open_length_check`](/zh-hant/server/setting.html#open-length-check), [`package_length_type`](/zh-hant/server/setting.html#package-length-type), [`package_length_offset`](/zh-hant/server/setting.html#package-length-offset), [`package_length_func`](/zh-hant/server/setting.html#package-length-func) |
+| 最大包長 | [`package_max_length`](/zh-hant/server/setting.html#package-max-length) |
+| MQTT | [`open_mqtt_protocol`](/zh-hant/server/setting.html#open-mqtt-protocol) |
+
+| 配置項 | 說明 |
+|:---|:---|
+| `package_body_offset` | 包體起始位置，單位為字節。套接字使用此鍵，`package_body_start` 僅用於服務器端口。 |
+| `open_fastcgi_protocol` | 按 FastCGI 記錄頭解析包長。 |
+| `open_http2_protocol` | 設置底層套接字的 HTTP/2 標志。需要發送 HTTP/2 請求時請使用 [HTTP/2 客戶端](/zh-hant/client/http2.html)。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $socket = new Swoole\Coroutine\Socket(AF_INET, SOCK_STREAM, 0);
+    $socket->setProtocol([
+        'open_eof_split' => true,
+        'package_eof' => "\r\n",
+        'package_max_length' => 8192,
+    ]);
+    if ($socket->connect('127.0.0.1', 9501, 1.0)) {
+        $socket->sendAll("ping\r\n");
+        var_dump($socket->recvPacket(2.0));
+    }
+    $socket->close();
+});
+```
+
+#### TLS 配置 {#tls-options}
+
+需編譯啟用 OpenSSL。以下證書和驗證選項在套接字已啟用 TLS 時讀取。客戶端和服務端應根據各自的角色選擇參數。
+
+| 配置項 | 說明 |
+|:---|:---|
+| `open_ssl` | 啟用 TLS。使用 HTTP 或 HTTP/2 客戶端時，建議在構造時傳入 `ssl = true`。 |
+| `ssl_protocols` | 允許的協議版本掩碼，例如 `SWOOLE_SSL_TLSv1_2`。 |
+| `ssl_cert_file` / `ssl_key_file` | 本端證書和私鑰的文件路徑，必須配對設置。 |
+| `ssl_passphrase` | 解密私鑰使用的口令。 |
+| `ssl_host_name` | 客戶端握手時使用的服務器主機名。 |
+| `ssl_verify_peer` | 驗證對端證書。 |
+| `ssl_verify_host` | 客戶端校驗證書中的主機名，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用。 |
+| `ssl_client_cert_file` | 服務端驗證客戶端證書時使用的 CA 文件。客戶端提供自身證書請用 `ssl_cert_file`。 |
+| `ssl_cafile` / `ssl_capath` | 驗證對端使用的 CA 文件或哈希證書目錄。 |
+| `ssl_verify_depth` | 證書鏈的最大驗證深度。 |
+| `ssl_allow_self_signed` | 是否允許自簽名證書。 |
+| `ssl_ciphers` / `ssl_ecdh_curve` | 密碼套件列表和橢圓曲線名稱。 |
+| `ssl_compress` / `ssl_disable_compression` | 兩個鍵按相同邏輯解析，優先使用 `ssl_compress`。設置 `ssl_compress = false` 關閉 TLS 壓縮。 |
+| `ssl_grease` | 僅在使用 BoringSSL 時可用，控制 TLS GREASE。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('example.com', 443, true);
+    $client->set([
+        'ssl_host_name' => 'example.com',
+        'ssl_verify_peer' => true,
+        'ssl_verify_host' => true,
+        'timeout' => 5.0,
+    ]);
+    $client->get('/');
+    var_dump($client->statusCode);
+    $client->close();
+});
+```
 
 ### sslHandshake
 

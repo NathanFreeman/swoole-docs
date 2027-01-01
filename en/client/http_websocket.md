@@ -250,66 +250,72 @@ public function set(array $settings): bool
 
 **Return value**: Returns `true` on success, `false` on failure.
 
-**Supported settings**
+#### Connections and proxies {#http-connection}
 
-| Option | Description | Example |
-|:---|:---|:---|
-| `max_retries` | Sets the maximum number of retries when a connection fails. | `3` |
-| `defer` | Enables defer mode. After a request is sent, the response is not awaited immediately; the coroutine can handle other tasks and later retrieve the result via `recv()`, improving concurrency. | `true` |
-| `keep_alive` | Enables HTTP persistent connections, reusing the same TCP connection for multiple requests to improve efficiency. | `true` |
-| [`http_compression`](/en/server/setting.html#http-compression) | Enables HTTP request compression (such as gzip) to reduce the amount of transferred data. | `true` |
-| `body_decompression` | When enabled, automatically decompresses compressed response bodies returned by the server (such as gzip content). | `true` |
-| `write_func` | Callback for a custom data-sending function. | `function($client, $data) { /* ... */ }` |
-| [`websocket_subprotocol`](/en/server/setting.html#websocket-subprotocol) | Sets the subprotocol to use during the WebSocket handshake. | `'chat'` |
-| `websocket_mask` | Sets whether to apply a mask to WebSocket frame data. Per the RFC, data sent by the client must be masked; defaults to `true`. | `true` |
-| [`websocket_compression`](/en/server/setting.html#websocket-compression) | Enables WebSocket message compression. Requires server support and depends on the `zlib` library. | `true` |
-| [`open_websocket_ping_frame`](/en/server/setting.html#open-websocket-ping-frame) | When enabled, Ping frames from the server are no longer answered with Pong automatically by the underlying layer; instead they are returned via `recv()` for the user to handle (in Swoole 6.1+, the underlying layer handles control frames automatically by default). | `true` |
-| [`open_websocket_pong_frame`](/en/server/setting.html#open-websocket-pong-frame) | When enabled, Pong frames from the server are no longer handled automatically by the underlying layer; instead they are returned via `recv()` for the user to handle (in Swoole 6.1+, the underlying layer handles control frames automatically by default). | `true` |
-| `timeout` | **Global timeout** (seconds), uniformly controlling the connect, read, and write timeouts. Lower priority than `connect_timeout`, `read_timeout`, and `write_timeout`. | `0.5` |
-| `connect_timeout` | **Connect timeout** (seconds), separately controlling the timeout of the TCP handshake phase. | `1.0` |
-| `read_timeout` | **Read timeout** (seconds), separately controlling the timeout while waiting for data. | `0.5` |
-| `write_timeout` | **Write timeout** (seconds), separately controlling the timeout while sending data. | `0.5` |
-| `bind_address` | In multi-NIC environments, forces binding to a local IP address. Must be used together with `bind_port`. | `'192.168.1.100'` |
-| `bind_port` | Forces binding to a local port number. Must be used together with `bind_address`. | `9501` |
-| `collect_stats` | Collect request metrics in `$client->stats`. Disabled by default | `true` |
-| [`socket_buffer_size`](/en/server/setting.html#socket-buffer-size) | Total size of the send buffer (bytes). | `1024 * 1024 * 2` |
-| [`open_tcp_nodelay`](/en/server/setting.html#open-tcp-nodelay) | Disables the Nagle algorithm so small packets are sent immediately without waiting to be merged. | `true` |
-| `socks5_host` | IP or domain name of the SOCKS5 proxy server. | `'192.168.1.1'` |
-| `socks5_port` | Port of the SOCKS5 proxy server. | `1080` |
-| `socks5_username` | SOCKS5 proxy authentication username (optional). | `'admin'` |
-| `socks5_password` | SOCKS5 proxy authentication password (optional). | `'123456'` |
-| `http_proxy_host` | IP or domain name of the HTTP proxy server. | `'192.168.1.1'` |
-| `http_proxy_port` | Port of the HTTP proxy server. | `8080` |
-| `http_proxy_username` | HTTP proxy authentication username (optional). | `'admin'` |
-| `http_proxy_password` | HTTP proxy authentication password (optional). | `'123456'` |
-| [`open_http2_protocol`](/en/server/setting.html#open-http2-protocol) | Enables HTTP/2 protocol support (must be used over SSL). | `true` |
-| [`open_eof_check`](/en/server/setting.html#open-eof-check) | Enables EOF boundary checking; receiving stops only when the end of a packet matches the delimiter. | `true` |
-| [`open_eof_split`](/en/server/setting.html#open-eof-split) | Enables automatic EOF splitting, scanning byte by byte and splitting complete packets by the delimiter. | `true` |
-| [`package_eof`](/en/server/setting.html#package-eof) | Specifies the EOF delimiter. | `"\r\n"` |
-| `open_fastcgi_protocol` | Enables FastCGI protocol parsing. | `true` |
-| [`open_mqtt_protocol`](/en/server/setting.html#open-mqtt-protocol) | Enables MQTT protocol parsing. | `true` |
-| [`open_length_check`](/en/server/setting.html#open-length-check) | Enables length-based protocol parsing. | `true` |
-| [`package_length_type`](/en/server/setting.html#package-length-type) | Type of the length field, consistent with the `pack()` function; e.g. `'N'` means a 4-byte unsigned long. | `'N'` |
-| [`package_length_offset`](/en/server/setting.html#package-length-offset) | Starting offset of the length field within the packet (bytes). | `0` |
-| [`package_body_offset`](/en/server/setting.html#package-body-offset-package-body-start) | Starting offset of the body data within the packet (bytes). | `4` |
-| [`package_length_func`](/en/server/setting.html#package-length-func) | Custom length-parsing function that returns the length of a complete packet. | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
-| [`package_max_length`](/en/server/setting.html#package-max-length) | Maximum receivable packet size (bytes). | `8192` |
-| [`ssl_protocols`](/en/server/setting.html#ssl-protocols) | Allowed SSL/TLS protocol versions. | `SWOOLE_SSLv23_METHOD` |
-| `ssl_verify_host` | Hostname verification with `ssl_verify_peer` and `ssl_host_name` | `true` |
-| `ssl_disable_compression` | In `v6.3.2` this uses the same logic as `ssl_compress`, which takes precedence. To disable compression set `ssl_compress = false` explicitly | `false` |
-| [`ssl_compress`](/en/server/setting.html#ssl-compress) | Whether to enable SSL/TLS compression. | `false` |
-| [`ssl_cert_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file) | Path to the client certificate file (used for mutual authentication). | `'/etc/ssl/client.crt'` |
-| [`ssl_key_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file) | Path to the client private key file (used for mutual authentication). | `'/etc/ssl/client.key'` |
-| `ssl_passphrase` | Password of the private key file (if encrypted). | `'pass123'` |
-| `ssl_host_name` | SNI domain name, used so the server returns the correct SSL certificate. | `'www.example.com'` |
-| [`ssl_verify_peer`](/en/server/setting.html#ssl-verify-peer) | Whether to verify the peer certificate. | `true` |
-| [`ssl_allow_self_signed`](/en/server/setting.html#ssl-allow-self-signed) | Whether to allow self-signed certificates. | `true` |
-| [`ssl_cafile`](/en/server/setting.html#ssl-cafile) | Path to the CA certificate file, used to verify the peer certificate signature. | `'/etc/ssl/ca.crt'` |
-| [`ssl_capath`](/en/server/setting.html#ssl-capath) | Path to the CA certificate directory (must be a hash directory), used when `ssl_cafile` is not set or invalid. | `'/etc/ssl/certs'` |
-| [`ssl_verify_depth`](/en/server/setting.html#ssl-verify-depth) | Maximum depth for certificate chain verification; verification terminates beyond this depth. | `5` |
-| [`ssl_ciphers`](/en/server/setting.html#ssl-ciphers) | Sets the OpenSSL cipher suite. | `'ECDHE-RSA-AES128-GCM-SHA256'` |
-| [`ssl_ecdh_curve`](/en/server/setting.html#ssl-ecdh-curve) | Controls the elliptic curve used for ECDH key exchange. | `'secp256r1'` |
-| `ssl_grease` | Enables the TLS GREASE (anti-ossification) extension, improving compatibility with non-standard servers; only applies to Google's `BoringSSL`. | `true` |
+| Category | Reference |
+|:---|:---|
+| Timeouts, binding and buffers | [Connections and timeouts](/en/client/tcp_udp.html#connection-options) |
+| SOCKS5 / HTTP | [Proxy options](/en/client/tcp_udp.html#proxy-options) |
+| Certificates, hostnames and verification | [TLS options](/en/client/socket.html#tls-options) |
+
+For HTTPS, pass `true` as the third constructor argument. The client handles HTTP message boundaries automatically. Leave [socket framing](/en/client/socket.html#packet-options) to the client.
+
+#### Requests and responses {#http-options}
+
+| Option | Description |
+|:---|:---|
+| `keep_alive` | Allow multiple requests to reuse a connection. |
+| `max_retries` | Maximum retries, default `0`. Ensure the request can be repeated safely when retrying responses such as `502` or `503`. |
+| `defer` | Defer receiving the response and call `recv()` after sending the request. |
+| `http_compression` | Automatically advertise supported response encodings when no `Accept-Encoding` header was supplied. |
+| `body_decompression` | Automatically decompress incoming response bodies. |
+| `write_func` | Receive response body chunks. The callback receives the client and the current string chunk. Return `false` explicitly to stop receiving. |
+| `collect_stats` | Collect request statistics in `$client->stats`. |
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set([
+        'timeout' => 3.0,
+        'http_compression' => true,
+        'body_decompression' => true,
+        'write_func' => static function ($client, string $chunk) {
+            echo $chunk;
+        },
+    ]);
+    $client->get('/');
+    $client->close();
+});
+```
+
+#### WebSocket {#ws-options}
+
+| Option | Description |
+|:---|:---|
+| `websocket_mask` | Mask outgoing frames. Defaults to `true` on clients. |
+| `websocket_compression` | Negotiate WebSocket compression. Requires zlib. |
+| `websocket_subprotocol` | The shared parser accepts this key. Send `Sec-WebSocket-Protocol` explicitly with `setHeaders()` for the client handshake. |
+| `open_websocket_ping_frame` | Deliver Ping frames to `recv()` so the application can reply with Pong. |
+| `open_websocket_pong_frame` | Deliver Pong frames to `recv()`. |
+| `open_websocket_close_frame` | Deliver Close frames to `recv()` so the application can inspect the close code and reason. |
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set(['open_websocket_close_frame' => true]);
+    $client->setHeaders(['Sec-WebSocket-Protocol' => 'chat']);
+    if ($client->upgrade('/chat')) {
+        var_dump($client->recv(3.0));
+    }
+    $client->close();
+});
+```
 
 ### setDefer
 

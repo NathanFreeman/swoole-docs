@@ -1244,6 +1244,19 @@ $server->set([
 
 ## DNS and socket timeouts
 
+### name_resolver
+
+Pass an array of `Swoole\NameResolver` objects to register resolvers for coroutine clients. A resolver can translate a service name into a host and port. See the [examples](/en/name_resolver/examples.html).
+
+**Example**
+
+```php
+<?php
+$resolver = new Swoole\NameResolver\Redis('redis://127.0.0.1:6379');
+$server = new Swoole\Http\Server('127.0.0.1', 9501);
+$server->set(['name_resolver' => [$resolver]]);
+```
+
 ### dns_server
 
 Sets the `DNS` address.
@@ -1253,6 +1266,22 @@ Sets the `DNS` address.
 ```php
 <?php
 $server->set(['dns_server' => '8.8.8.8']);
+```
+
+### dns_edns
+
+Added in `v6.4.0`. With `c-ares`, set this option to `false` for plain DNS queries or `true` to request EDNS explicitly. Omit it to keep the `c-ares` default.
+
+Only new `c-ares` queries from `gethostbyname()` and `dnsLookup()` are affected. The built-in resolver and existing DNS cache are unchanged.
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine::set(['dns_edns' => false]);
+Swoole\Coroutine\run(function () {
+    var_dump(Swoole\Coroutine\System::gethostbyname('example.com'));
+});
 ```
 
 ### socket_dns_timeout
@@ -2323,6 +2352,24 @@ $server->set([
 > - Once set, the handshake response gains the HTTP header `Sec-WebSocket-Protocol: {$websocket_subprotocol}`. For usage details, refer to the `WebSocket` protocol `RFC` documents.
 > - `WebSocket` only provides a "full-duplex communication pipe" and does not care what the data inside looks like (JSON, XML, or a custom binary format). The `Subprotocol` tells the other side: "my messages are organized according to a certain protocol — can you understand them?".
 
+### websocket_mask
+
+Controls WebSocket frame masking. The default is enabled on clients and disabled on servers. Ports and coroutine servers share the option parser. Keep outgoing server frames unmasked.
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set(['websocket_mask' => true]);
+    if ($client->upgrade('/')) {
+        $client->push('hello');
+    }
+    $client->close();
+});
+```
+
 ### websocket_compression
 
 Whether to enable compression of `WebSocket` frame data. Even when enabled, individual frames are compressed only in combination with the `SWOOLE_WEBSOCKET_FLAG_COMPRESS` flag.
@@ -2837,6 +2884,35 @@ $server->set([
 > Available with `Swoole 6.0` and later.
 
 ## Logging and debugging
+
+### stats_file
+
+Sets the output file for [Server::stats()](/en/server/methods.html#stats). When `swoole.enable_library` is enabled and a path is set, worker `0` periodically overwrites the file. The directory must be writable.
+
+| Extension | Output format |
+|:---|:---|
+| `.json` | JSON object |
+| `.php` | PHP file returning the statistics array |
+| Other | Text with one entry per line |
+
+### stats_timer_interval
+
+Sets the update interval for [stats_file](#stats-file) in milliseconds. The default is `1000`. Set the output path to enable periodic updates.
+
+**Example**
+
+```php
+<?php
+$server = new Swoole\Http\Server('127.0.0.1', 9501);
+$server->set([
+    'stats_file' => __DIR__ . '/stats.json',
+    'stats_timer_interval' => 5000,
+]);
+$server->on('request', function ($request, $response) {
+    $response->end('OK');
+});
+$server->start();
+```
 
 ### log_file
 

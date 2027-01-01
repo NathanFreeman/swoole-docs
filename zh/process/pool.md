@@ -261,12 +261,19 @@ $pool->start();
 public function set(array $settings): void
 ```
 
+**协程与进程退出**
+
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
 | `enable_coroutine` | `bool` | 是否启用协程 | `false` |
+| `max_wait_time` | `int` | 重载或关闭时等待工作进程退出的最长秒数。`0` 表示不设置强制终止定时器 | `3` |
+
+**进程间通信**
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
 | `enable_message_bus` | `bool` | 启用消息总线。为 `true` 时底层将大数据切分为小块逐块发送 | `false` |
 | `max_package_size` | `int` | 进程可接收的最大数据量，单位为字节 | `2 * 1024 * 1024` |
-| `max_wait_time` | `int` | 重载或关闭时等待工作进程退出的最长秒数。`0` 表示不设置强制终止定时器 | `3` |
 
 - `enable_message_bus` 为 `true` 时 `max_package_size` 无效，底层拆分发送、合并接收。
 - `SWOOLE_IPC_MSGQUEUE` 模式下 `max_package_size` 无效，底层单次最多接收 `65536`。

@@ -118,68 +118,69 @@ public function set(array $settings): bool
 
 **Return value**: Returns `true` on success, `false` on failure.
 
-**Supported options**
+#### Connections and timeouts {#connection-options}
 
-| Option                     | Description                                                                                  | Example value                                                                   |
-|:------------------------|:--------------------------------------------------------------------------------------|:----------------------------------------------------------------------|
-| `timeout`               | **Global timeout** (seconds), uniformly controlling connect, read, and write timeouts. Lower priority than `connect_timeout`, `read_timeout`, and `write_timeout`. | `0.5`                                                                 |
-| `connect_timeout`       | **Connect timeout** (seconds), separately controlling the timeout of the TCP handshake phase.                                                       | `1.0`                                                                 |
-| `read_timeout`          | **Read timeout** (seconds), separately controlling how long `recv()` waits for data.                                                  | `0.5`                                                                 |
-| `write_timeout`         | **Write timeout** (seconds), separately controlling the timeout of `send()` when sending data.                                                  | `0.5`                                                                 |
-| `bind_address`          | In multi-NIC environments, forcibly bind a local IP address. Must be used together with `bind_port`.                                              | `'192.168.1.100'`                                                     |
-| `bind_port`             | Forcibly bind a local port number. Must be used together with `bind_address`.                                                     | `9501`                                                                |
-| [`socket_buffer_size`](/en/server/setting.html#socket-buffer-size)    | Total send buffer size (bytes).                                                                         | `1024 * 1024 * 2`                                                     |
-| [`open_tcp_nodelay`](/en/server/setting.html#open-tcp-nodelay)      | Disable the Nagle algorithm; small packets are sent immediately without waiting to be merged.                                                           | `true`                                                                |
-| `socks5_host`           | SOCKS5 proxy server IP or domain name.                                                                  | `'192.168.1.1'`                                                       |
-| `socks5_port`           | SOCKS5 proxy server port.                                                                       | `1080`                                                                |
-| `socks5_username`       | SOCKS5 proxy authentication username (optional).                                                                   | `'admin'`                                                             |
-| `socks5_password`       | SOCKS5 proxy authentication password (optional).                                                                    | `'123456'`                                                            |
-| `http_proxy_host`       | HTTP proxy server IP or domain name.                                                                    | `'192.168.1.1'`                                                       |
-| `http_proxy_port`       | HTTP proxy server port.                                                                         | `8080`                                                                |
-| `http_proxy_username`   | HTTP proxy authentication username (optional).                                                                     | `'admin'`                                                             |
-| `http_proxy_password`   | HTTP proxy authentication password (optional).                                                                      | `'123456'`                                                            |
-| `open_ssl`              | Enable SSL/TLS encryption (equivalent to using the `SWOOLE_SSL` flag in the constructor).                                           | `true`                                                                |
-| [`open_http2_protocol`](/en/server/setting.html#open-http2-protocol)   | Enable HTTP/2 protocol support (must be used on top of SSL).                                                          | `true`                                                                |
-| [`open_eof_check`](/en/server/setting.html#open-eof-check)        | Enable EOF boundary checking; stop receiving only when the packet ends with the delimiter.                                                       | `true`                                                                |
-| [`open_eof_split`](/en/server/setting.html#open-eof-split)        | Enable automatic EOF splitting; scan byte by byte and split complete packets by the delimiter.                                                        | `true`                                                                |
-| [`package_eof`](/en/server/setting.html#package-eof)           | Specify the EOF delimiter.                                                                           | `"\r\n"`                                                              |
-| `open_fastcgi_protocol` | Enable FastCGI protocol parsing.                                                                      | `true`                                                                |
-| [`open_mqtt_protocol`](/en/server/setting.html#open-mqtt-protocol)    | Enable MQTT protocol parsing.                                                                         | `true`                                                                |
-| [`open_length_check`](/en/server/setting.html#open-length-check)     | Enable length-checking protocol parsing.                                                                           | `true`                                                                |
-| [`package_length_type`](/en/server/setting.html#package-length-type)   | Length field type, consistent with the `pack()` function, e.g. `'N'` for a 4-byte unsigned long integer.                                         | `'N'`                                                                 |
-| [`package_length_offset`](/en/server/setting.html#package-length-offset) | Starting offset of the length field in the packet (bytes).                                                                  | `0`                                                                   |
-| [`package_body_offset`](/en/server/setting.html#package-body-offset-package-body-start)   | Starting offset of the packet body in the packet (bytes).                                                                  | `4`                                                                   |
-| [`package_length_func`](/en/server/setting.html#package-length-func)   | Custom length parsing function that returns the length of a complete packet.                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
-| [`package_max_length`](/en/server/setting.html#package-max-length)    | Maximum receivable packet size (bytes).                                                                       | `8192`                                                                |
-| [`ssl_protocols`](/en/server/setting.html#ssl-protocols)         | Allowed SSL/TLS protocol versions.                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
-| `ssl_verify_host` | Hostname verification with `ssl_verify_peer` and `ssl_host_name` | `true` |
-| `ssl_disable_compression` | In `v6.3.2` this uses the same logic as `ssl_compress`, which takes precedence. To disable compression set `ssl_compress = false` explicitly | `false` |
-| [`ssl_compress`](/en/server/setting.html#ssl-compress)          | Whether to enable SSL/TLS compression.                                                                      | `false`                                                               |
-| [`ssl_cert_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file)         | Client certificate file path (used for mutual authentication).                                                                   | `'/etc/ssl/client.crt'`                                               |
-| [`ssl_key_file`](/en/server/setting.html#ssl-cert-file-ssl-key-file)          | Client private key file path (used for mutual authentication).                                                                   | `'/etc/ssl/client.key'`                                               |
-| `ssl_passphrase`        | Private key file password (if encrypted).                                                                         | `'pass123'`                                                           |
-| `ssl_host_name`         | SNI domain name, used so the server returns the correct SSL certificate.                                                             | `'www.example.com'`                                                   |
-| [`ssl_verify_peer`](/en/server/setting.html#ssl-verify-peer)       | Whether to verify the peer certificate.                                                                             | `true`                                                                |
-| [`ssl_allow_self_signed`](/en/server/setting.html#ssl-allow-self-signed) | Whether to allow self-signed certificates.                                                                            | `true`                                                                |
-| [`ssl_cafile`](/en/server/setting.html#ssl-cafile)            | CA certificate file path, used to verify the peer certificate's signature.                                                                 | `'/etc/ssl/ca.crt'`                                                   |
-| [`ssl_capath`](/en/server/setting.html#ssl-capath)            | CA certificate directory path (must be a hash directory), used when `ssl_cafile` is unset or invalid.                                             | `'/etc/ssl/certs'`                                                    |
-| [`ssl_verify_depth`](/en/server/setting.html#ssl-verify-depth)      | Maximum depth for certificate chain verification; verification stops beyond this depth.                                                                   | `5`                                                                   |
-| [`ssl_ciphers`](/en/server/setting.html#ssl-ciphers)           | Set the OpenSSL cipher suite.                                                                    | `'ECDHE-RSA-AES128-GCM-SHA256'`                                       |
-| [`ssl_ecdh_curve`](/en/server/setting.html#ssl-ecdh-curve)        | Controls the elliptic curve used for ECDH key exchange.                                                                 | `'secp256r1'`                                                         |
-| `ssl_grease`            | Enable the TLS GREASE (anti-ossification) extension to improve compatibility with non-standard servers; only applies to Google's `BoringSSL`.                                 | `true`                                                                |
+These settings also apply to coroutine HTTP and HTTP/2 clients. Timeouts are in seconds. Individual timeouts override `timeout`.
 
-`http_proxy_user` is an alias of `http_proxy_username`. If both are supplied, `http_proxy_username` takes precedence.
+| Option | Description |
+|:---|:---|
+| `timeout` | Set the connect, read and write timeouts together. |
+| `connect_timeout` | Connection timeout. |
+| `read_timeout` | Read timeout. |
+| `write_timeout` | Write timeout. |
+| `bind_address` / `bind_port` | Bind a local address and port. With an address specified, omit the port or set it to `0` for automatic allocation. |
+| `socket_buffer_size` | Set the socket receive and send buffers in bytes. Must be positive. |
+| `open_tcp_nodelay` | Enable `TCP_NODELAY` to disable Nagle’s algorithm. |
+
+#### Proxy options {#proxy-options}
+
+TCP only. Provide the corresponding port with the proxy host. SOCKS5 takes precedence if both proxy types are configured.
+
+| Option | Description |
+|:---|:---|
+| `socks5_host` / `socks5_port` | SOCKS5 proxy address and port. |
+| `socks5_username` / `socks5_password` | SOCKS5 username and password. |
+| `http_proxy_host` / `http_proxy_port` | HTTP proxy address and port. |
+| `http_proxy_username` / `http_proxy_user` | HTTP proxy username. `http_proxy_username` takes precedence. |
+| `http_proxy_password` | HTTP proxy password. |
 
 **Example**
 
 ```php
 <?php
+$client = new Swoole\Coroutine\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'http_proxy_host' => '127.0.0.1',
     'http_proxy_port' => 8080,
     'http_proxy_user' => 'demo',
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
+```
+
+#### Framing and encryption {#client-protocol}
+
+| Category | Reference |
+|:---|:---|
+| Delimiters, length fields, MQTT and FastCGI | [Protocols and framing](/en/client/socket.html#packet-options) |
+| `open_ssl`, certificates and verification | [TLS options](/en/client/socket.html#tls-options) |
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Client(SWOOLE_SOCK_TCP);
+    $client->set([
+        'read_timeout' => 2.0,
+        'open_eof_split' => true,
+        'package_eof' => "\r\n",
+    ]);
+    if ($client->connect('127.0.0.1', 9501, 1.0)) {
+        $client->send("hello\r\n");
+        var_dump($client->recv());
+        $client->close();
+    }
+});
 ```
 
 ### connect

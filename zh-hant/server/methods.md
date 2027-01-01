@@ -40,6 +40,14 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 設置服務器運行時的配置 | 必填 |
 
+| 分類 | 配置說明 |
+|:---|:---|
+| 服務器配置 | [進程、任務和協議](/zh-hant/server/setting.html#worker-num) |
+| 共用參數 | [全局配置](/zh-hant/coroutine/coroutine_api.html#global-options), [協程調度](/zh-hant/coroutine/coroutine_api.html#coroutine-options) |
+| 監聽端口 | [`Server\Port::set()`](/zh-hant/server/class/port.html#set) |
+| 統計文件 | [`stats_file`](/zh-hant/server/setting.html#stats-file), [`stats_timer_interval`](/zh-hant/server/setting.html#stats-timer-interval) |
+| 服務發現 | [服務注冊與心跳](/zh-hant/name_resolver/registration.html) |
+
 **示例**
 
 ```php

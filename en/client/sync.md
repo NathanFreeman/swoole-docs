@@ -120,7 +120,7 @@ public function set(array $settings): bool
 
 Call before `connect()`. Later calls replace earlier values for the same string keys. Options are parsed when a new connection is established and invalid options can raise exceptions at that point.
 
-**Supported settings**
+#### Connections and buffers {#sync-connection}
 
 | Option | Description | Example |
 |:---|:---|:---|
@@ -128,7 +128,15 @@ Call before `connect()`. Later calls replace earlier values for the same string 
 | `bind_port` | Local port. Zero lets the OS choose | `0` |
 | `socket_buffer_size` | Socket buffer size in bytes | `1024 * 1024` |
 | `open_tcp_nodelay` | Disable the Nagle algorithm | `true` |
+
+The send buffer options `buffer_high_watermark` and `buffer_low_watermark` are for [asynchronous client](/en/client/async.html#set) watermark events.
+
+#### Protocols and framing {#sync-packets}
+
+| Option | Description | Example |
+|:---|:---|:---|
 | `open_eof_check` | Enable [delimiter framing](#delimiter-framing) | `true` |
+| `open_eof_split` | Enable delimiter detection and split at `package_eof`. Async clients receive one `receive` event per packet. | `true` |
 | `package_eof` | Frame delimiter | `"\r\n"` |
 | `open_length_check` | Enable [length framing](#length-framing) | `true` |
 | `package_length_type` | Length field format. `N` is an unsigned 32-bit integer in network byte order | `'N'` |
@@ -137,15 +145,7 @@ Call before `connect()`. Later calls replace earlier values for the same string 
 | `package_length_func` | Callback receiving buffered bytes. Return the full frame length, zero for more data or a negative value for malformed input | `$callback` |
 | `package_max_length` | Maximum frame length in bytes including header or delimiter | `1024 * 1024` |
 | `open_mqtt_protocol` | Parse MQTT frames | `true` |
-| `socks5_host` | SOCKS5 proxy address | `'127.0.0.1'` |
-| `socks5_port` | SOCKS5 port | `1080` |
-| `socks5_username` | Optional SOCKS5 username | `'user'` |
-| `socks5_password` | Optional SOCKS5 password | `'pass'` |
-| `http_proxy_host` | HTTP proxy address | `'127.0.0.1'` |
-| `http_proxy_port` | HTTP proxy port | `8080` |
-| `http_proxy_username` | Optional HTTP proxy username | `'user'` |
-| `http_proxy_password` | Optional HTTP proxy password | `'pass'` |
- |
+
 **Example**
 
 ```php
@@ -157,18 +157,45 @@ $client->set([
 ]);
 ```
 
-`http_proxy_user` is an alias of `http_proxy_username`. If both are supplied, `http_proxy_username` takes precedence.
+#### Proxy options {#sync-proxy}
+
+For SOCKS5 and HTTP proxy settings, see [Proxy options](/en/client/tcp_udp.html#proxy-options).
 
 **Example**
 
 ```php
 <?php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'http_proxy_host' => '127.0.0.1',
     'http_proxy_port' => 8080,
     'http_proxy_user' => 'demo',
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
+```
+
+#### TLS options {#sync-tls}
+
+Pass `SWOOLE_SSL` to the constructor or call [enableSSL()](#enablessl) after connecting. Configure the following subset in advance. See [TLS options](/en/client/socket.html#tls-options) for details.
+
+| Category | Options |
+|:---|:---|
+| Protocols and encryption | `ssl_protocols`, `ssl_ciphers`, `ssl_compress` |
+| Client certificate | `ssl_cert_file`, `ssl_key_file`, `ssl_passphrase` |
+| Server verification | `ssl_host_name`, `ssl_verify_peer`, `ssl_allow_self_signed`, `ssl_verify_depth`, `ssl_cafile`, `ssl_capath` |
+
+**Example**
+
+```php
+<?php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP | SWOOLE_SSL);
+$client->set([
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_peer' => true,
+]);
+if ($client->connect('example.com', 443, 3.0)) {
+    $client->close();
+}
 ```
 
 ### connect

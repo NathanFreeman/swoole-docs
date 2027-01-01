@@ -465,22 +465,38 @@ function swoole_async_set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 选项数组，可用的键见下表 | 必填 |
 
-可用的选项：
+同时支持以下选项和 [全局配置](/zh/coroutine/coroutine_api.html#global-options)。请在事件循环创建前设置。
+
+**协程与信号**
 
 | 选项 | 说明 | 默认值 |
 |:---|:---|:---|
 | `enable_coroutine` | 开关内置协程，详见 [enable_coroutine](/zh/server/setting.html#enable-coroutine) | 无 |
-| `enable_signalfd` | 开启和关闭 `signalfd` 特性的使用 | 无 |
+| `wait_signal` | 存在信号监听器时 Reactor 不会退出 | 无 |
+
+**异步线程池**
+
+| 选项 | 说明 | 默认值 |
+|:---|:---|:---|
 | `aio_core_worker_num` | 设置 AIO 最小线程数 | 无 |
 | `aio_worker_num` | 设置 AIO 最大线程数 | 无 |
 | `thread_num` / `min_thread_num` | 设置 AIO 最小线程数，与 `aio_core_worker_num` 等价 | 无 |
 | `max_thread_num` | 设置 AIO 最大线程数，与 `aio_worker_num` 等价 | 无 |
 | `aio_max_wait_time` | AIO 任务的最大等待时间 | 无 |
 | `aio_max_idle_time` | AIO 线程的最大空闲时间 | 无 |
-| `wait_signal` | 存在信号监听器时 Reactor 不会退出 | 无 |
+
+**DNS**
+
+| 选项 | 说明 | 默认值 |
+|:---|:---|:---|
 | `dns_cache_refresh_time` | DNS 缓存刷新时间 | 无 |
 | `dns_lookup_random` | DNS 解析存在多个结果时随机返回其中一个 | 无 |
 | `use_async_resolver` | 使用异步 DNS 解析器 | 无 |
+
+**io_uring**
+
+| 选项 | 说明 | 默认值 |
+|:---|:---|:---|
 | `iouring_entries` | io_uring 提交队列条目数，需编译时启用 [--enable-iouring](/zh/start/install.html#编译选项详解) | 无 |
 | `iouring_workers` | io_uring worker 数量，需编译时启用 `--enable-iouring` | 无 |
 | `iouring_flag` | io_uring 创建标志，需编译时启用 `--enable-iouring` | 无 |

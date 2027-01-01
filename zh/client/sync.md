@@ -120,7 +120,7 @@ public function set(array $settings): bool
 
 在 `connect()` 前调用。多次调用时，同名字符串键以最后一次为准。新建连接时才会解析配置，无效配置可能在此时抛出异常。
 
-**支持的配置项**
+#### 连接与缓冲区 {#sync-connection}
 
 | 配置项 | 说明 | 示例值 |
 |:---|:---|:---|
@@ -128,7 +128,15 @@ public function set(array $settings): bool
 | `bind_port` | 绑定本地端口，`0` 表示由系统分配 | `0` |
 | `socket_buffer_size` | 设置套接字缓冲区大小，单位为字节 | `1024 * 1024` |
 | `open_tcp_nodelay` | 启用 TCP_NODELAY，关闭 Nagle 算法 | `true` |
+
+发送缓冲区的 `buffer_high_watermark` 和 `buffer_low_watermark` 用于[异步客户端](/zh/client/async.html#set)的水位事件。
+
+#### 协议与分包 {#sync-packets}
+
+| 配置项 | 说明 | 示例值 |
+|:---|:---|:---|
 | `open_eof_check` | 启用结束符检查，见[按结束符收包](#按结束符收包) | `true` |
+| `open_eof_split` | 启用结束符检测并按 `package_eof` 分包。异步客户端每包触发一次 `receive` | `true` |
 | `package_eof` | 指定包结束符 | `"\r\n"` |
 | `open_length_check` | 启用长度检查，见[按长度收包](#按长度收包) | `true` |
 | `package_length_type` | 长度字段的格式，`N` 表示网络字节序的 32 位无符号整数 | `'N'` |
@@ -137,14 +145,6 @@ public function set(array $settings): bool
 | `package_length_func` | 自定义长度解析函数，接收已缓冲的字节串，返回完整包长。返回 `0` 表示还需数据，负数表示格式错误 | `$callback` |
 | `package_max_length` | 协议允许的最大包长，单位为字节，包含包头或结束符 | `1024 * 1024` |
 | `open_mqtt_protocol` | 按 MQTT 报文长度收包 | `true` |
-| `socks5_host` | SOCKS5 代理服务器地址 | `'127.0.0.1'` |
-| `socks5_port` | SOCKS5 代理服务器端口 | `1080` |
-| `socks5_username` | SOCKS5 代理认证用户名（可选） | `'user'` |
-| `socks5_password` | SOCKS5 代理认证密码（可选） | `'pass'` |
-| `http_proxy_host` | HTTP 代理服务器地址 | `'127.0.0.1'` |
-| `http_proxy_port` | HTTP 代理服务器端口 | `8080` |
-| `http_proxy_username` | HTTP 代理认证用户名（可选） | `'user'` |
-| `http_proxy_password` | HTTP 代理认证密码（可选） | `'pass'` |
 
 **示例**
 
@@ -157,18 +157,45 @@ $client->set([
 ]);
 ```
 
-`http_proxy_user` 是 `http_proxy_username` 的别名。两者同时设置时优先使用 `http_proxy_username`。
+#### 代理配置 {#sync-proxy}
+
+[代理配置](/zh/client/tcp_udp.html#proxy-options)中列出的 SOCKS5 和 HTTP 代理参数也适用于同步客户端。
 
 **示例**
 
 ```php
 <?php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'http_proxy_host' => '127.0.0.1',
     'http_proxy_port' => 8080,
     'http_proxy_user' => 'demo',
     'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
 ]);
+```
+
+#### TLS 配置 {#sync-tls}
+
+构造客户端时传入 `SWOOLE_SSL`，或在连接后调用 [enableSSL()](#enablessl)。请提前设置以下选项，具体含义见 [TLS 配置](/zh/client/socket.html#tls-options)。
+
+| 分类 | 配置项 |
+|:---|:---|
+| 协议与加密 | `ssl_protocols`, `ssl_ciphers`, `ssl_compress` |
+| 客户端证书 | `ssl_cert_file`, `ssl_key_file`, `ssl_passphrase` |
+| 服务端验证 | `ssl_host_name`, `ssl_verify_peer`, `ssl_allow_self_signed`, `ssl_verify_depth`, `ssl_cafile`, `ssl_capath` |
+
+**示例**
+
+```php
+<?php
+$client = new Swoole\Client(SWOOLE_SOCK_TCP | SWOOLE_SSL);
+$client->set([
+    'ssl_host_name' => 'example.com',
+    'ssl_verify_peer' => true,
+]);
+if ($client->connect('example.com', 443, 3.0)) {
+    $client->close();
+}
 ```
 
 ### connect

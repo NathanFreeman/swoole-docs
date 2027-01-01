@@ -1244,6 +1244,19 @@ $server->set([
 
 ## DNS 与套接字超时
 
+### name_resolver
+
+传入 `Swoole\NameResolver` 对象数组，为协程客户端注册名字解析器。连接服务名时，解析器可以返回实际的主机和端口。详见[使用示例](/zh/name_resolver/examples.html)。
+
+**示例**
+
+```php
+<?php
+$resolver = new Swoole\NameResolver\Redis('redis://127.0.0.1:6379');
+$server = new Swoole\Http\Server('127.0.0.1', 9501);
+$server->set(['name_resolver' => [$resolver]]);
+```
+
 ### dns_server
 
 设置 `DNS` 地址。
@@ -1253,6 +1266,22 @@ $server->set([
 ```php
 <?php
 $server->set(['dns_server' => '8.8.8.8']);
+```
+
+### dns_edns
+
+`v6.4.0` 新增。使用 `c-ares` 时，`false` 表示发送普通 DNS 查询，`true` 表示显式请求 EDNS。省略时沿用 `c-ares` 的默认行为。
+
+仅影响 `gethostbyname()` 和 `dnsLookup()` 发起的新 `c-ares` 查询，不影响内置解析器和已有 DNS 缓存。
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine::set(['dns_edns' => false]);
+Swoole\Coroutine\run(function () {
+    var_dump(Swoole\Coroutine\System::gethostbyname('example.com'));
+});
 ```
 
 ### socket_dns_timeout
@@ -2325,6 +2354,24 @@ $server->set([
 > - 设置后握手响应的 HTTP 头会增加 `Sec-WebSocket-Protocol: {$websocket_subprotocol}`。具体使用方法请参考 `WebSocket` 协议相关 `RFC` 文档。
 > - `WebSocket` 只提供了一个"全双工通信的管道"，但不管管道里传输的数据长什么样（是 JSON、是 XML、还是自定义二进制格式）。`Subprotocol` 就是告诉对方："我发的消息是按某某协议组织的，你能理解吗？"。
 
+### websocket_mask
+
+控制 `WebSocket` 发送帧的掩码。客户端默认启用，服务端默认关闭。端口与协程服务器共用此配置的解析逻辑，服务端发送的帧应保持无掩码。
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set(['websocket_mask' => true]);
+    if ($client->upgrade('/')) {
+        $client->push('hello');
+    }
+    $client->close();
+});
+```
+
 ### websocket_compression
 
 是否启用 `WebSocket` 帧数据的压缩功能。启用后，仍需配合 `SWOOLE_WEBSOCKET_FLAG_COMPRESS` 标志位，对具体的帧单独进行压缩。
@@ -2839,6 +2886,35 @@ $server->set([
 > `Swoole 6.0` 以上可以使用。
 
 ## 日志与调试
+
+### stats_file
+
+指定 [Server::stats()](/zh/server/methods.html#stats) 的统计文件路径。启用 `swoole.enable_library` 且设置此项时，编号为 `0` 的工作进程定期覆盖写入该文件。请确保目标目录可写。
+
+| 文件后缀 | 输出格式 |
+|:---|:---|
+| `.json` | JSON 对象 |
+| `.php` | 返回统计数组的 PHP 文件 |
+| 其他 | 每行一个统计项的文本文件 |
+
+### stats_timer_interval
+
+设置统计文件的更新间隔，单位为毫秒，默认为 `1000`。需同时设置 [stats_file](#stats-file)。
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Http\Server('127.0.0.1', 9501);
+$server->set([
+    'stats_file' => __DIR__ . '/stats.json',
+    'stats_timer_interval' => 5000,
+]);
+$server->on('request', function ($request, $response) {
+    $response->end('OK');
+});
+$server->start();
+```
 
 ### log_file
 

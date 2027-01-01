@@ -22,12 +22,36 @@ public function request(Swoole\Http2\Request $request, float $timeout = -1): Swo
 
 ### set
 
+继承 [HTTP/2 客户端的 set()](/zh/client/http2.html#set)。`request()` 未设置正超时时间时使用 `timeout`。
+
+```php
+public function set(array $settings): bool
+```
+
+#### 空闲连接检测 {#idle-options}
+
 | 配置项 | 说明 | 默认值 |
 |:---|:---|:---|
 | `heartbeat_check_interval` | 检查空闲连接的间隔，单位为秒。非正值使用默认值 | `3` |
 | `heartbeat_idle_time` | 无在途请求时的空闲关闭时间，非正值禁用自动关闭 | `10` 秒 |
 
 检查协程启动后修改这两项，要到连接关闭并重新建立时生效。
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http2\MultiplexClient('127.0.0.1', 9501);
+    $client->set([
+        'timeout' => 3.0,
+        'heartbeat_check_interval' => 2,
+        'heartbeat_idle_time' => 15,
+    ]);
+    var_dump($client->request(new Swoole\Http2\Request()));
+    $client->close();
+});
+```
 
 ### close
 

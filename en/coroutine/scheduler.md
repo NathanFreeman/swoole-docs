@@ -39,7 +39,7 @@ public function parallel(int $n, callable $func, mixed ...$param): void
 
 ### set
 
-Sets coroutine and global runtime options. Shares the same configuration entry point as [Server::set](/en/server/methods.html#set).
+Configures coroutine scheduling. These settings are shared with [Coroutine::set()](/en/coroutine/coroutine_api.html#set) and affect other coroutines in the same process.
 
 ```php
 public function set(array $settings): void
@@ -47,28 +47,31 @@ public function set(array $settings): void
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$settings` | Options array, available keys are listed below | Required |
+| `$settings` | Configuration array | Required |
 
-Common coroutine options:
-
-| Option | Description |
+| Category | Reference |
 |:---|:---|
-| `max_coroutine` / `max_coro_num` | Maximum number of coroutines |
-| `hook_flags` | Function-type mask for one-click coroutinization, see [Coroutine Hooks](/en/coroutine/hook.html) |
-| `enable_deadlock_check` | Enable coroutine deadlock detection |
-| `enable_preemptive_scheduler` | Enable the preemptive scheduler |
-| `c_stack_size` / `stack_size` | Coroutine C stack size |
-| `name_resolver` | Array of name resolver objects, see [Name Resolver](/en/name_resolver/overview.html) |
+| Coroutine limits, stack size and hooks | [Coroutine scheduling](/en/coroutine/coroutine_api.html#coroutine-options) |
+| DNS cache and `exit_condition` | [DNS cache and event loop](/en/coroutine/coroutine_api.html#scheduler-options) |
+| Logging, networking and HTTP/2 | [Global options](/en/coroutine/coroutine_api.html#global-options) |
 
-Scheduler-specific options:
+**Example**
 
-| Option | Description |
-|:---|:---|
-| `dns_cache_expire` | DNS cache expiration time, in seconds |
-| `dns_cache_capacity` | DNS cache capacity |
-| `exit_condition` | Event-loop exit condition callback, takes no arguments; returning `false` prevents the event loop from exiting |
-
-Global options such as `log_file`, `log_level`, `dns_server`, and `socket_read_timeout` are also supported, identical to the entries of the same name in [Server Configuration](/en/server/setting.html).
+```php
+<?php
+$scheduler = new Swoole\Coroutine\Scheduler();
+$scheduler->set([
+    'max_coroutine' => 128,
+    'dns_cache_expire' => 60,
+    'exit_condition' => static function (): bool {
+        return true;
+    },
+]);
+$scheduler->add(function () {
+    echo Swoole\Coroutine::getCid(), PHP_EOL;
+});
+$scheduler->start();
+```
 
 ### getOptions
 

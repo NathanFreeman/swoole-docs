@@ -39,7 +39,7 @@ public function parallel(int $n, callable $func, mixed ...$param): void
 
 ### set
 
-設置協程和全局運行時選項，與 [Server::set](/zh-hant/server/methods.html#set) 共用同一配置入口。
+設置協程調度參數。與 [Coroutine::set()](/zh-hant/coroutine/coroutine_api.html#set) 共用配置，修改後也會影響同一進程內的其他協程。
 
 ```php
 public function set(array $settings): void
@@ -47,28 +47,31 @@ public function set(array $settings): void
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$settings` | 選項數組，可用的鍵見下表 | 必填 |
+| `$settings` | 配置數組 | 必填 |
 
-常用的協程選項：
-
-| 選項 | 說明 |
+| 分類 | 配置說明 |
 |:---|:---|
-| `max_coroutine` / `max_coro_num` | 最大協程數量 |
-| `hook_flags` | 一鍵協程化的函數類型掩碼，詳見 [一鍵協程化](/zh-hant/coroutine/hook.html) |
-| `enable_deadlock_check` | 開啓協程死鎖檢測 |
-| `enable_preemptive_scheduler` | 開啓搶佔式調度 |
-| `c_stack_size` / `stack_size` | 協程 C 棧大小 |
-| `name_resolver` | 名字解析器對象數組，詳見 [名字解析器](/zh-hant/name_resolver/overview.html) |
+| 協程數量、棧大小、Hook | [協程調度](/zh-hant/coroutine/coroutine_api.html#coroutine-options) |
+| DNS 緩存與 `exit_condition` | [DNS 緩存與事件循環](/zh-hant/coroutine/coroutine_api.html#scheduler-options) |
+| 日志、網絡、HTTP/2 | [全局配置](/zh-hant/coroutine/coroutine_api.html#global-options) |
 
-調度器專屬選項：
+**示例**
 
-| 選項 | 說明 |
-|:---|:---|
-| `dns_cache_expire` | DNS 緩存過期時間，單位爲秒 |
-| `dns_cache_capacity` | DNS 緩存容量 |
-| `exit_condition` | 事件循環退出條件回調函數，無參數；返回 `false` 時阻止事件循環退出 |
-
-同時也支持 `log_file`、`log_level`、`dns_server`、`socket_read_timeout` 等全局選項，與 [服務器配置](/zh-hant/server/setting.html) 中的同名項一致。
+```php
+<?php
+$scheduler = new Swoole\Coroutine\Scheduler();
+$scheduler->set([
+    'max_coroutine' => 128,
+    'dns_cache_expire' => 60,
+    'exit_condition' => static function (): bool {
+        return true;
+    },
+]);
+$scheduler->add(function () {
+    echo Swoole\Coroutine::getCid(), PHP_EOL;
+});
+$scheduler->start();
+```
 
 ### getOptions
 

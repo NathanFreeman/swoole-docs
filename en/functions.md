@@ -465,22 +465,38 @@ function swoole_async_set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | The options array; available keys are listed below | Required |
 
-Available options:
+This function also accepts the [global options](/en/coroutine/coroutine_api.html#global-options). Configure them before the event loop starts.
+
+**Coroutines and signals**
 
 | Option | Description | Default |
 |:---|:---|:---|
 | `enable_coroutine` | Enables or disables built-in coroutines, see [enable_coroutine](/en/server/setting.html#enable-coroutine) | None |
-| `enable_signalfd` | Enables or disables the `signalfd` feature | None |
+| `wait_signal` | The reactor will not exit while signal listeners exist | None |
+
+**Asynchronous thread pool**
+
+| Option | Description | Default |
+|:---|:---|:---|
 | `aio_core_worker_num` | Sets the minimum number of AIO threads | None |
 | `aio_worker_num` | Sets the maximum number of AIO threads | None |
 | `thread_num` / `min_thread_num` | Sets the minimum number of AIO threads, equivalent to `aio_core_worker_num` | None |
 | `max_thread_num` | Sets the maximum number of AIO threads, equivalent to `aio_worker_num` | None |
 | `aio_max_wait_time` | The maximum wait time for AIO tasks | None |
 | `aio_max_idle_time` | The maximum idle time for AIO threads | None |
-| `wait_signal` | The reactor will not exit while signal listeners exist | None |
+
+**DNS**
+
+| Option | Description | Default |
+|:---|:---|:---|
 | `dns_cache_refresh_time` | The DNS cache refresh time | None |
 | `dns_lookup_random` | Returns a random result when DNS resolution yields multiple results | None |
 | `use_async_resolver` | Uses the async DNS resolver | None |
+
+**io_uring**
+
+| Option | Description | Default |
+|:---|:---|:---|
 | `iouring_entries` | The io_uring submission queue entry count; requires [--enable-iouring](/en/start/install.html#build-options) at compile time | None |
 | `iouring_workers` | The number of io_uring workers; requires `--enable-iouring` at compile time | None |
 | `iouring_flag` | io_uring creation flags; requires `--enable-iouring` at compile time | None |

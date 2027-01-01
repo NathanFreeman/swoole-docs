@@ -106,9 +106,67 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | Runtime configuration of the `HTTP` coroutine server | Required |
 
-**Return value**: Returns `true` on success and `false` on failure.
+**Return value** Returns `true` after merging the settings. The server applies them in `start()`, where invalid values may throw `Swoole\Exception`.
 
-Starting with `v6.4.0`, use [`http_compression_preferred`](/en/server/setting.html#http-compression-preferred) to choose between equally weighted response encodings.
+Call `set()` before startup. Later calls replace earlier values for the same key. Coroutine servers do not manage worker processes through `worker_num` or `task_worker_num`.
+
+#### Request parsing and response compression {#http-parsing}
+
+| Category | Options |
+|:---|:---|
+| Request parsing | [`http_parse_cookie`](/en/server/setting.html#http-parse-cookie), [`http_parse_post`](/en/server/setting.html#http-parse-post), [`http_parse_files`](/en/server/setting.html#http-parse-files) |
+| Upload directory | [`upload_tmp_dir`](/en/server/setting.html#upload-tmp-dir) |
+| Compression and preference | [`http_compression`](/en/server/setting.html#http-compression), [`http_compression_preferred`](/en/server/setting.html#http-compression-preferred) |
+| Level and threshold | [`http_compression_level / compression_level / http_gzip_level`](/en/server/setting.html#http-compression-level-compression-level-http-gzip-level), [`http_compression_min_length / compression_min_length`](/en/server/setting.html#http-compression-min-length-compression-min-length) |
+| Response types | [`http_compression_types / compression_types`](/en/server/setting.html#http-compression-types-compression-types) |
+
+`http_compression_preferred` is available from `v6.4.0`. Only the asynchronous server reads `upload_max_filesize`.
+
+#### Static files {#static-files}
+
+| Category | Options |
+|:---|:---|
+| Root and paths | [`enable_static_handler`](/en/server/setting.html#enable-static-handler), [`document_root`](/en/server/setting.html#document-root), [`static_handler_locations`](/en/server/setting.html#static-handler-locations) |
+| Indexes and rewriting | [`http_index_files`](/en/server/setting.html#http-index-files), [`http_autoindex`](/en/server/setting.html#http-autoindex), [`url_rewrite_rules`](/en/server/setting.html#url-rewrite-rules) |
+
+#### WebSocket {#ws-server}
+
+| Category | Options |
+|:---|:---|
+| Messages and handshake | [`websocket_compression`](/en/server/setting.html#websocket-compression), [`websocket_subprotocol`](/en/server/setting.html#websocket-subprotocol), [`websocket_mask`](/en/server/setting.html#websocket-mask) |
+| Control frames | [`open_websocket_ping_frame`](/en/server/setting.html#open-websocket-ping-frame), [`open_websocket_pong_frame`](/en/server/setting.html#open-websocket-pong-frame), [`open_websocket_close_frame`](/en/server/setting.html#open-websocket-close-frame) |
+
+These keys use the shared WebSocket parser. Call `upgrade()` to upgrade the connection and keep the server default of unmasked outgoing frames.
+
+#### Sockets and TLS {#http-socket}
+
+| Category | Reference |
+|:---|:---|
+| Socket buffers and `TCP_NODELAY` | [Connections and timeouts](/en/client/tcp_udp.html#connection-options) |
+| Protocol flags and certificates | [Protocols and framing](/en/client/socket.html#packet-options), [TLS options](/en/client/socket.html#tls-options) |
+| Client-only settings | [Proxy options](/en/client/tcp_udp.html#proxy-options) apply to outbound connections only |
+
+The underlying socket shares a parser with coroutine clients. Set the listening address and port in the constructor. The server parses HTTP messages itself. Leave client proxies, connection timeouts and custom framing unset.
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Http\Server('127.0.0.1', 9501);
+    $server->set([
+        'http_parse_cookie' => true,
+        'http_compression' => true,
+        'http_compression_min_length' => 1024,
+        'http_compression_types' => ['text/plain'],
+    ]);
+    $server->handle('/', function ($request, $response) {
+        $response->header('Content-Type', 'text/plain');
+        $response->end(str_repeat("Hello Swoole\n", 128));
+    });
+    $server->start();
+});
+```
 
 ### handle
 

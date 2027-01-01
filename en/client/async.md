@@ -91,21 +91,29 @@ public function set(array $settings): bool
 
 **Common settings**
 
-| Option | Description | Example |
-|:---|:---|:---|
-| `open_eof_split` | Split frames by delimiter and trigger `receive` once per complete frame | `true` |
-| `package_eof` | Frame delimiter | `"\r\n"` |
-| `package_max_length` | Maximum frame size in bytes | `8192` |
-| `buffer_high_watermark` | Output high watermark in bytes | `512 * 1024` |
-| `buffer_low_watermark` | Output low watermark in bytes | `128 * 1024` |
- |
+| Category | Reference |
+|:---|:---|
+| Connections and framing | [Connections and buffers](/en/client/sync.html#sync-connection), [Protocols and framing](/en/client/sync.html#sync-packets) |
+| Proxy and encryption | [Proxy options](/en/client/tcp_udp.html#proxy-options), [Client TLS options](/en/client/sync.html#sync-tls) |
+
+#### Send buffer watermarks {#async-buffers}
+
+| Option | Description |
+|:---|:---|
+| `buffer_high_watermark` | Trigger `bufferFull` at the high watermark in bytes. |
+| `buffer_low_watermark` | Trigger `bufferEmpty` when the buffer drains to the low watermark in bytes. |
+
 **Example**
 
 ```php
+<?php
+$client = new Swoole\Async\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'open_eof_split' => true,
     'package_eof' => "\r\n",
     'package_max_length' => 8192,
+    'buffer_high_watermark' => 512 * 1024,
+    'buffer_low_watermark' => 128 * 1024,
 ]);
 ```
 

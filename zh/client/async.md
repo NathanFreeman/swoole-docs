@@ -89,23 +89,29 @@ public function set(array $settings): bool
 
 **返回值**：配置合并成功返回 `true`。建立连接时才会解析配置。
 
-**常用配置项**
+| 分类 | 配置说明 |
+|:---|:---|
+| 连接、结束符和长度协议 | [连接与缓冲区](/zh/client/sync.html#sync-connection), [协议与分包](/zh/client/sync.html#sync-packets) |
+| 代理与加密 | [代理配置](/zh/client/tcp_udp.html#proxy-options), [客户端 TLS 配置](/zh/client/sync.html#sync-tls) |
 
-| 配置项 | 说明 | 示例值 |
-|:---|:---|:---|
-| `open_eof_split` | 按结束符拆包，每个完整的数据包触发一次 `receive` | `true` |
-| `package_eof` | 数据包结束符 | `"\r\n"` |
-| `package_max_length` | 最大包长，单位为字节 | `8192` |
-| `buffer_high_watermark` | 输出缓冲区的高水位，单位为字节 | `512 * 1024` |
-| `buffer_low_watermark` | 输出缓冲区的低水位，单位为字节 | `128 * 1024` |
+#### 发送缓冲区水位 {#async-buffers}
+
+| 配置项 | 说明 |
+|:---|:---|
+| `buffer_high_watermark` | 发送缓冲区达到高水位时触发 `bufferFull`，单位为字节。 |
+| `buffer_low_watermark` | 缓冲区回落到低水位时触发 `bufferEmpty`，单位为字节。 |
 
 **示例**
 
 ```php
+<?php
+$client = new Swoole\Async\Client(SWOOLE_SOCK_TCP);
 $client->set([
     'open_eof_split' => true,
     'package_eof' => "\r\n",
     'package_max_length' => 8192,
+    'buffer_high_watermark' => 512 * 1024,
+    'buffer_low_watermark' => 128 * 1024,
 ]);
 ```
 

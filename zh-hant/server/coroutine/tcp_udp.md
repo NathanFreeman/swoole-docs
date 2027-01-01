@@ -33,6 +33,38 @@ public function set(array $setting): void
 |:---|:---|:---|
 | `$setting` | 服務器運行配置 | 必填 |
 
+在 `start()` 前調用。多次調用時合並配置，同名鍵以最後一次為準。啟動時，服務器會將配置傳給監聽套接字和已接受連接的 [Socket::setProtocol()](/zh-hant/client/socket.html#setprotocol)。
+
+| 分類 | 配置說明 |
+|:---|:---|
+| 結束符、長度字段、MQTT、FastCGI | [協議與分包](/zh-hant/client/socket.html#packet-options) |
+| `open_ssl`、證書、私鑰與客戶端驗證 | [TLS 配置](/zh-hant/client/socket.html#tls-options) |
+
+使用 `Connection::recv()` 讀取分包後的數據。讀取超時通過 `recv($timeout)` 指定。
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Server('127.0.0.1', 9501);
+    $server->set([
+        'open_eof_split' => true,
+        'package_eof' => "\r\n",
+        'package_max_length' => 8192,
+    ]);
+    $server->handle(function ($conn) {
+        while (($packet = $conn->recv(5.0)) !== false && $packet !== '') {
+            if ($conn->send($packet) === false) {
+                break;
+            }
+        }
+        $conn->close();
+    });
+    $server->start();
+});
+```
+
 ### handle
 
 設置連接處理函數。

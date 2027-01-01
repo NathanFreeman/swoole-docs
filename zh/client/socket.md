@@ -463,25 +463,82 @@ public function setProtocol(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 协议配置信息 | 必填 |
 
-**返回值**：操作成功返回 `true`，发送失败返回 `false`，并设置 `errCode` 属性。
+**返回值**：设置成功返回 `true`，失败返回 `false`。无效的配置值可能抛出 `Swoole\Exception`。
 
-| 参数                                                                     | 说明                                                                                      |
-|------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| open_ssl                                                               | 开启ssl连接                                                                                 |
-| [ssl_cert_file](/zh/server/setting.html#ssl-cert-file-ssl-key-file)    | 设置SSL隧道加密                                                                               |
-| [ssl_key_file](/zh/server/setting.html#ssl-cert-file-ssl-key-file)     | 设置SSL隧道加密                                                                               |
-| [open_eof_check](/zh/server/setting.html#open-eof-check)               | 此选项用于检测客户端发来的数据：仅当数据包`结尾`匹配指定分隔符`（如 \r\n）`时，底层才会停止接收数据；否则，数据将被持续拼接，直到超出缓存区限制或接收超时才会中止。  |
-| [open_eof_split](/zh/server/setting.html#open-eof-split)               | 底层逐字节扫描数据流，每次遇到指定分隔符`（如 \r\n）`就自动切分并交付一个完整数据包给[worker进程](/zh/server/process_thread.html#worker)。 |
-| [open_http2_protocol](/zh/server/setting.html#open-http2-protocol)     | 启用`http2`协议报文解析。                                                                        |
-| [open_mqtt_protocol](/zh/server/setting.html#open-mqtt-protocol)       | 启用`mqtt`协议报文解析。                                                                         |
-| open_fastcgi_protocol                                                  | 是否开启 `fastcgi` 协议解析                                                                     |
-| [open_length_check](/zh/server/setting.html#open-length-check)         | 启用数据包长度检测协议解析功能。                                                                        |
-| [package_eof](/zh/server/setting.html#package-eof)                     | 设置数据包指定分隔符                                                                              |
-| [package_length_type](/zh/server/setting.html#package-length-type)     | 指定长度字段的类型（如 'N' 表示 4 字节无符号长整型）。与 `PHP` 的 `pack` 函数一样。告诉服务器：长度字段占几个字节，以及这些字节的排列顺序（字节序）。  |
-| [package_length_offset](/zh/server/setting.html#package-length-offset) | 定位长度字段位置的核心参数。它告诉服务器：“长度字段这个值，存放在整个数据包的第几个字节”                                           |
-| [package_body_offset](/zh/server/setting.html#package-body-offset-package-body-start)     | 为包体数据起始位置的偏移量。告诉服务器：真正的业务数据（包体）从数据包的第几个字节开始。                                            |
-| [package_length_func](/zh/server/setting.html#package-length-func)     | 自定义一个 `PHP` 函数来告诉 `Swoole`一个完整数据包究竟有多长。                                                 |
-| [package_max_length](/zh/server/setting.html#package-max-length)       | 设置能接收的最大数据包尺寸，单位为字节。默认值：`2M` 即 `2 * 1024 * 1024`，最小值为`64K`。                             |
+#### 协议与分包 {#packet-options}
+
+使用 [recvPacket()](#recvpacket) 按协议接收完整数据包。结束符、长度字段和内置协议解析器应按实际协议选择一种。
+
+| 分类 | 配置项 |
+|:---|:---|
+| 结束符检测 | [`open_eof_check`](/zh/server/setting.html#open-eof-check), [`open_eof_split`](/zh/server/setting.html#open-eof-split), [`package_eof`](/zh/server/setting.html#package-eof) |
+| 长度字段 | [`open_length_check`](/zh/server/setting.html#open-length-check), [`package_length_type`](/zh/server/setting.html#package-length-type), [`package_length_offset`](/zh/server/setting.html#package-length-offset), [`package_length_func`](/zh/server/setting.html#package-length-func) |
+| 最大包长 | [`package_max_length`](/zh/server/setting.html#package-max-length) |
+| MQTT | [`open_mqtt_protocol`](/zh/server/setting.html#open-mqtt-protocol) |
+
+| 配置项 | 说明 |
+|:---|:---|
+| `package_body_offset` | 包体起始位置，单位为字节。套接字使用此键，`package_body_start` 仅用于服务器端口。 |
+| `open_fastcgi_protocol` | 按 FastCGI 记录头解析包长。 |
+| `open_http2_protocol` | 设置底层套接字的 HTTP/2 标志。需要发送 HTTP/2 请求时请使用 [HTTP/2 客户端](/zh/client/http2.html)。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $socket = new Swoole\Coroutine\Socket(AF_INET, SOCK_STREAM, 0);
+    $socket->setProtocol([
+        'open_eof_split' => true,
+        'package_eof' => "\r\n",
+        'package_max_length' => 8192,
+    ]);
+    if ($socket->connect('127.0.0.1', 9501, 1.0)) {
+        $socket->sendAll("ping\r\n");
+        var_dump($socket->recvPacket(2.0));
+    }
+    $socket->close();
+});
+```
+
+#### TLS 配置 {#tls-options}
+
+需编译启用 OpenSSL。以下证书和验证选项在套接字已启用 TLS 时读取。客户端和服务端应根据各自的角色选择参数。
+
+| 配置项 | 说明 |
+|:---|:---|
+| `open_ssl` | 启用 TLS。使用 HTTP 或 HTTP/2 客户端时，建议在构造时传入 `ssl = true`。 |
+| `ssl_protocols` | 允许的协议版本掩码，例如 `SWOOLE_SSL_TLSv1_2`。 |
+| `ssl_cert_file` / `ssl_key_file` | 本端证书和私钥的文件路径，必须配对设置。 |
+| `ssl_passphrase` | 解密私钥使用的口令。 |
+| `ssl_host_name` | 客户端握手时使用的服务器主机名。 |
+| `ssl_verify_peer` | 验证对端证书。 |
+| `ssl_verify_host` | 客户端校验证书中的主机名，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用。 |
+| `ssl_client_cert_file` | 服务端验证客户端证书时使用的 CA 文件。客户端提供自身证书请用 `ssl_cert_file`。 |
+| `ssl_cafile` / `ssl_capath` | 验证对端使用的 CA 文件或哈希证书目录。 |
+| `ssl_verify_depth` | 证书链的最大验证深度。 |
+| `ssl_allow_self_signed` | 是否允许自签名证书。 |
+| `ssl_ciphers` / `ssl_ecdh_curve` | 密码套件列表和椭圆曲线名称。 |
+| `ssl_compress` / `ssl_disable_compression` | 两个键按相同逻辑解析，优先使用 `ssl_compress`。设置 `ssl_compress = false` 关闭 TLS 压缩。 |
+| `ssl_grease` | 仅在使用 BoringSSL 时可用，控制 TLS GREASE。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('example.com', 443, true);
+    $client->set([
+        'ssl_host_name' => 'example.com',
+        'ssl_verify_peer' => true,
+        'ssl_verify_host' => true,
+        'timeout' => 5.0,
+    ]);
+    $client->get('/');
+    var_dump($client->statusCode);
+    $client->close();
+});
+```
 
 ### sslHandshake
 

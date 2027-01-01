@@ -120,49 +120,36 @@ public function set(array $settings): bool
 
 **返回值**：成功返回 `true`，失败返回 `false`。
 
-| 该方法支持的配置项                                                                      | 说明                                                                                                 |
-|--------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| [backlog](/zh/server/setting.html#backlog)                                     | 控制 TCP 全连接队列（Accept Queue）的最大长度。                                                                   |
-| [socket_buffer_size](/zh/server/setting.html#socket-buffer-size)               | 该配置控制着服务端向客户端发送数据的缓冲区大小                                                                            |
-| [heartbeat_idle_time](/zh/server/setting.html#heartbeat-idle-time)             | 客户端 TCP 连接最大允许空闲的时间，单位为秒。表示一个客户端连接如果 heartbeat_idle_time 秒内未向服务器发送任何数据，此连接将被强制关闭。                      |
-| [buffer_high_watermark](/zh/server/setting.html#buffer-high-watermark)         | 设置服务端和客户端的缓冲区的高水位线。它本身不直接限制内存大小，而是作为一个预警阈值。单位为字节                                                   |
-| [buffer_low_watermark](/zh/server/setting.html#buffer-low-watermark)           | 设置服务端和客户端的缓冲区的低水位线。它本身不直接限制内存大小，而是作为一个预警阈值。单位为字节                                                   |
-| [max_idle_time](/zh/server/setting.html#max-idle-time)                         | 该配置指定 TCP 连接的最大空闲时长。若连接在 max_idle_time 内未发生任何读写操作，底层将主动关闭该连接                                       |
-| [open_tcp_nodelay](/zh/server/setting.html#open-tcp-nodelay)                   | 关闭 Nagle 算法，让小数据包能立刻被发送出去，而不是等待合并。                                                                 |
-| [tcp_defer_accept](/zh/server/setting.html#tcp-defer-accept)                   | tcp_defer_accept 参数用于控制服务器在新建 TCP 连接时，是否延迟分配套接字和应用层资源                                              |
-| [open_tcp_keepalive](/zh/server/setting.html#open-tcp-keepalive)               | 开启 TCP 的 KeepAlive 机制，让操作系统内核自动检测连接是否仍然有效，并自动清理已失效的连接。                                             |
-| [tcp_keepidle](/zh/server/setting.html#tcp-keepidle)                           | TCP 连接在空闲多长时间后，系统内核才开始发送第一个 KeepAlive 探测包，检测这个连接是否还活着。                                             |
-| [tcp_keepinterval](/zh/server/setting.html#tcp-keepinterval)                   | TCP KeepAlive 探测包的发送间隔。它决定了在第一次探测没有收到响应后，每隔多久重新发送一次探测包。                                            |
-| [tcp_keepcount](/zh/server/setting.html#tcp-keepcount)                         | TCP KeepAlive 探测失败后，关闭连接前的最大重试次数。它决定了在收到探测包的响应之前，系统愿意尝试多少次。                                        |
-| [tcp_user_timeout](/zh/server/setting.html#tcp-user-timeout)                   | 当发送方发送数据后，如果迟迟收不到对方的 ACK 确认，TCP 会按指数退避算法重传数据。累计重传时间一旦超过 tcp_user_timeout 的值，连接会被关闭。                  |
-| [tcp_fastopen](/zh/server/setting.html#tcp-fastopen)                           | 开启 TCP 快速握手特性，它允许在三次握手过程中就携带应用数据，从而减少一个 RTT（往返时间）的延迟。                                              |
-| [open_eof_check](/zh/server/setting.html#open-eof-check)                       | 此选项用于检测客户端发来的数据：仅当数据包结尾匹配指定分隔符（如 `\r\n`）时，底层才会停止接收数据；否则，数据将被持续拼接，直到超出缓存区限制或接收超时才会中止。                 |
-| [open_eof_split](/zh/server/setting.html#open-eof-split)                       | 底层逐字节扫描数据流，每次遇到指定分隔符（如 `\r\n`）就自动切分并交付一个完整数据包                                                        |
-| [package_eof](/zh/server/setting.html#package-eof)                             | 设置数据包指定分隔符。                                                                                        |
-| [open_length_check](/zh/server/setting.html#open-length-check)                 | 启用数据包长度检测协议解析功能。                                                                                   |
-| [package_length_type](/zh/server/setting.html#package-length-type)             | 指定长度字段的类型（如 'N' 表示 4 字节无符号长整型）。与 PHP 的 pack 函数一样。                                                  |
-| [package_length_offset](/zh/server/setting.html#package-length-offset)         | 定位长度字段位置的核心参数。它告诉服务器：“长度字段这个值，存放在整个数据包的第几个字节”。                                                     |
-| [package_body_offset](/zh/server/setting.html#package-body-offset-package-body-start)             | 定位包体数据起始位置的偏移量。告诉服务器：真正的业务数据（包体）从数据包的第几个字节开始。                                                      |
-| [package_length_func](/zh/server/setting.html#package-length-func)             | 自定义一个 PHP 函数来告诉 Swoole 一个完整数据包究竟有多长。这个函数会接收当前接收到的部分数据（存储在一个缓冲区中），然后你需要在这个函数里实现你的核心逻辑：解析并返回整个数据包的长度。 |
-| [package_max_length](/zh/server/setting.html#package-max-length)               | 设置能接收的最大数据包尺寸，单位为字节。                                                                               |
-| [open_http_protocol](/zh/server/setting.html#open-http-protocol)               | 开启 HTTP 协议                                                                                         |
-| [open_websocket_protocol](/zh/server/setting.html#open-websocket-protocol)     | 开启 WebSocket 协议                                                                                    |
-| [open_http2_protocol](/zh/server/setting.html#open-http2-protocol)             | 开启 HTTP2 协议                                                                                        |
-| [open_mqtt_protocol](/zh/server/setting.html#open-mqtt-protocol)               | 开启 MQTT 协议                                                                                         |
-| [open_redis_protocol](/zh/server/setting.html#open-redis-protocol)             | 开启 Redis 协议                                                                                        |
-| [ssl_compress](/zh/server/setting.html#ssl-compress)                           | 设置是否启用 SSL/TLS 压缩                                                                                  |
-| [ssl_protocols](/zh/server/setting.html#ssl-protocols)                         | 设置 OpenSSL 隧道加密的协议                                                                                 |
-| [ssl_verify_peer](/zh/server/setting.html#ssl-verify-peer)                     | 服务 SSL 设置验证对端证书                                                                                    |
-| [ssl_allow_self_signed](/zh/server/setting.html#ssl-allow-self-signed)         | 允许自签名证书                                                                                            |
-| [ssl_client_cert_file](/zh/server/setting.html#ssl-client-cert-file)           | 根证书，用于验证客户端证书                                                                                      |
-| [ssl_cafile](/zh/server/setting.html#ssl-cafile)                               | 用来验证远端证书所用到的 CA 证书。本选项值为 CA 证书在本地文件系统的全路径及文件名。                                                                                            |
-| [ssl_capath](/zh/server/setting.html#ssl-capath)                               | 如果未设置 ssl_cafile，或者 ssl_cafile 所指的文件不存在时，会在 ssl_capath 所指定的目录搜索适用的证书。该目录必须是已经经过哈希处理的证书目录。                                                                                            |
-| [ssl_verify_depth](/zh/server/setting.html#ssl-verify-depth)                   | 如果证书链条层次太深，超过了本选项的设定值，则终止验证。                                                                        |
-| [ssl_prefer_server_ciphers](/zh/server/setting.html#ssl-prefer-server-ciphers) | 决定当客户端（浏览器）和服务器建立加密连接时，由谁来选择使用哪种加密算法（密码套件）。                                                                               |
-| [ssl_ciphers](/zh/server/setting.html#ssl-ciphers)                             | 设置 OpenSSL 加密算法，默认值为：`EECDH+AESGCM:EDH+AESGCM:AES256+EECDH:AES256+EDH`                                                                                   |
-| [ssl_ecdh_curve](/zh/server/setting.html#ssl-ecdh-curve)                       | 专门控制 ECDH 密钥交换过程中所使用的椭圆曲线。                                                                         |
-| [ssl_dhparam](/zh/server/setting.html#ssl-dhparam)                             | 用于指定 Diffie-Hellman (DH) 密钥交换所使用的强参数。当服务器使用老式的 DHE 加密套件时，这个指令告诉服务器应该使用哪个“大质数文件”来生成临时的会话密钥，从而保证安全性。                                                                     |
-| [ssl_sni_certs](/zh/server/setting.html#ssl-sni-certs)                         | 设置 SNI (Server Name Identification) 证书。                                                             |
+端口只接收与监听、协议和加密相关的配置。进程数、任务和日志等选项请用 [Server::set()](/zh/server/methods.html#set) 设置。
+
+#### 监听与连接 {#port-network}
+
+| 分类 | 配置项 |
+|:---|:---|
+| 连接队列与空闲检测 | [`backlog`](/zh/server/setting.html#backlog), [`max_idle_time`](/zh/server/setting.html#max-idle-time), [`heartbeat_idle_time`](/zh/server/setting.html#heartbeat-idle-time) |
+| 内核缓冲区 | [`kernel_socket_recv_buffer_size`](/zh/server/setting.html#kernel-socket-recv-buffer-size), [`kernel_socket_send_buffer_size`](/zh/server/setting.html#kernel-socket-send-buffer-size) |
+| 发送缓冲区 | [`socket_buffer_size`](/zh/server/setting.html#socket-buffer-size), [`buffer_low_watermark`](/zh/server/setting.html#buffer-low-watermark), [`buffer_high_watermark`](/zh/server/setting.html#buffer-high-watermark) |
+| TCP | [`open_tcp_nodelay`](/zh/server/setting.html#open-tcp-nodelay), [`tcp_defer_accept`](/zh/server/setting.html#tcp-defer-accept), [`tcp_fastopen`](/zh/server/setting.html#tcp-fastopen), [`tcp_user_timeout`](/zh/server/setting.html#tcp-user-timeout) |
+| TCP 保活 | [`open_tcp_keepalive`](/zh/server/setting.html#open-tcp-keepalive), [`tcp_keepidle`](/zh/server/setting.html#tcp-keepidle), [`tcp_keepinterval`](/zh/server/setting.html#tcp-keepinterval), [`tcp_keepcount`](/zh/server/setting.html#tcp-keepcount) |
+
+#### 协议与分包 {#port-protocol}
+
+| 分类 | 配置项 |
+|:---|:---|
+| 协议开关 | [`open_http_protocol`](/zh/server/setting.html#open-http-protocol), [`open_http2_protocol`](/zh/server/setting.html#open-http2-protocol), [`open_websocket_protocol`](/zh/server/setting.html#open-websocket-protocol), [`open_mqtt_protocol`](/zh/server/setting.html#open-mqtt-protocol), [`open_redis_protocol`](/zh/server/setting.html#open-redis-protocol) |
+| WebSocket 握手与帧 | [`websocket_subprotocol`](/zh/server/setting.html#websocket-subprotocol), [`websocket_compression`](/zh/server/setting.html#websocket-compression), [`websocket_mask`](/zh/server/setting.html#websocket-mask) |
+| 控制帧 | [`open_websocket_ping_frame`](/zh/server/setting.html#open-websocket-ping-frame), [`open_websocket_pong_frame`](/zh/server/setting.html#open-websocket-pong-frame), [`open_websocket_close_frame`](/zh/server/setting.html#open-websocket-close-frame) |
+| 结束符 | [`open_eof_check`](/zh/server/setting.html#open-eof-check), [`open_eof_split`](/zh/server/setting.html#open-eof-split), [`package_eof`](/zh/server/setting.html#package-eof) |
+| 长度字段 | [`open_length_check`](/zh/server/setting.html#open-length-check), [`package_length_type`](/zh/server/setting.html#package-length-type), [`package_length_offset`](/zh/server/setting.html#package-length-offset), [`package_body_offset / package_body_start`](/zh/server/setting.html#package-body-offset-package-body-start) |
+| 自定义分包与长度上限 | [`package_length_func`](/zh/server/setting.html#package-length-func), [`package_max_length`](/zh/server/setting.html#package-max-length) |
+
+#### 证书与加密 {#port-tls}
+
+| 分类 | 配置项 |
+|:---|:---|
+| 证书与私钥 | [`ssl_cert_file / ssl_key_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file), [`ssl_sni_certs`](/zh/server/setting.html#ssl-sni-certs) |
+| 对端验证 | [`ssl_verify_peer`](/zh/server/setting.html#ssl-verify-peer), [`ssl_client_cert_file`](/zh/server/setting.html#ssl-client-cert-file), [`ssl_allow_self_signed`](/zh/server/setting.html#ssl-allow-self-signed), [`ssl_verify_depth`](/zh/server/setting.html#ssl-verify-depth), [`ssl_cafile`](/zh/server/setting.html#ssl-cafile), [`ssl_capath`](/zh/server/setting.html#ssl-capath) |
+| 协议与算法 | [`ssl_protocols`](/zh/server/setting.html#ssl-protocols), [`ssl_compress`](/zh/server/setting.html#ssl-compress), [`ssl_prefer_server_ciphers`](/zh/server/setting.html#ssl-prefer-server-ciphers), [`ssl_ciphers`](/zh/server/setting.html#ssl-ciphers), [`ssl_ecdh_curve`](/zh/server/setting.html#ssl-ecdh-curve), [`ssl_dhparam`](/zh/server/setting.html#ssl-dhparam) |
 
 **示例**
 
@@ -170,9 +157,18 @@ public function set(array $settings): bool
 <?php
 $server = new Swoole\Server('127.0.0.1', 9501);
 $port = $server->listen('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
-if ($port !== false) {
-    var_dump($port->set(['open_http_protocol' => true]));
+if ($port === false) {
+    exit(1);
 }
+$port->set([
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+    'package_max_length' => 8192,
+]);
+$server->on('receive', function ($server, $fd, $reactorId, $data) {
+    $server->send($fd, $data);
+});
+$server->start();
 ```
 
 ### getCallback

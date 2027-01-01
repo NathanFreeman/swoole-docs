@@ -33,6 +33,38 @@ public function set(array $setting): void
 |:---|:---|:---|
 | `$setting` | 服务器运行配置 | 必填 |
 
+在 `start()` 前调用。多次调用时合并配置，同名键以最后一次为准。启动时，服务器会将配置传给监听套接字和已接受连接的 [Socket::setProtocol()](/zh/client/socket.html#setprotocol)。
+
+| 分类 | 配置说明 |
+|:---|:---|
+| 结束符、长度字段、MQTT、FastCGI | [协议与分包](/zh/client/socket.html#packet-options) |
+| `open_ssl`、证书、私钥与客户端验证 | [TLS 配置](/zh/client/socket.html#tls-options) |
+
+使用 `Connection::recv()` 读取分包后的数据。读取超时通过 `recv($timeout)` 指定。
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Server('127.0.0.1', 9501);
+    $server->set([
+        'open_eof_split' => true,
+        'package_eof' => "\r\n",
+        'package_max_length' => 8192,
+    ]);
+    $server->handle(function ($conn) {
+        while (($packet = $conn->recv(5.0)) !== false && $packet !== '') {
+            if ($conn->send($packet) === false) {
+                break;
+            }
+        }
+        $conn->close();
+    });
+    $server->start();
+});
+```
+
 ### handle
 
 设置连接处理函数。

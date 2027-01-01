@@ -261,12 +261,19 @@ Sets parameters.
 public function set(array $settings): void
 ```
 
+**Coroutines and worker shutdown**
+
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
 | `enable_coroutine` | `bool` | Whether to enable coroutines | `false` |
+| `max_wait_time` | `int` | Seconds to wait for workers to exit during reload or shutdown. `0` disables the forced termination timer. | `3` |
+
+**Interprocess communication**
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
 | `enable_message_bus` | `bool` | Enables the message bus. When `true`, the underlying layer splits large data into small chunks and sends them one by one | `false` |
 | `max_package_size` | `int` | The maximum amount of data a process can receive, in bytes | `2 * 1024 * 1024` |
-| `max_wait_time` | `int` | Seconds to wait for workers to exit during reload or shutdown. `0` disables the forced termination timer. | `3` |
 
 - When `enable_message_bus` is `true`, `max_package_size` has no effect; the underlying layer splits on send and merges on receive.
 - In `SWOOLE_IPC_MSGQUEUE` mode, `max_package_size` has no effect; the underlying layer receives at most `65536` bytes at a time.

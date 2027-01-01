@@ -40,6 +40,14 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | Sets the server runtime configuration | Required |
 
+| Category | Reference |
+|:---|:---|
+| Server options | [Workers, tasks and protocols](/en/server/setting.html#worker-num) |
+| Shared settings | [Global options](/en/coroutine/coroutine_api.html#global-options), [Coroutine scheduling](/en/coroutine/coroutine_api.html#coroutine-options) |
+| Listeners | [`Server\Port::set()`](/en/server/class/port.html#set) |
+| Statistics | [`stats_file`](/en/server/setting.html#stats-file), [`stats_timer_interval`](/en/server/setting.html#stats-timer-interval) |
+| Service discovery | [Registration and heartbeats](/en/name_resolver/registration.html) |
+
 **Example**
 
 ```php

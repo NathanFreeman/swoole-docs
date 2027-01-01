@@ -106,9 +106,67 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | `HTTP` 協程服務器運行配置 | 必填 |
 
-**返回值**：執行成功返回 `true`，操作失敗返回 `false`。
+**返回值**：配置合並成功返回 `true`。在 `start()` 時應用配置，部分無效參數會在啟動時拋出 `Swoole\Exception`。
 
-從 `v6.4.0` 起，可通過 [`http_compression_preferred`](/zh-hant/server/setting.html#http-compression-preferred) 指定客戶端對多種壓縮算法給出相同權重時的首選算法。
+啟動前可以多次調用 `set()`，同名配置以最後一次為準。協程服務器沒有 `worker_num` 或 `task_worker_num` 等進程管理選項。
+
+#### 請求解析與響應壓縮 {#http-parsing}
+
+| 分類 | 配置項 |
+|:---|:---|
+| 請求解析 | [`http_parse_cookie`](/zh-hant/server/setting.html#http-parse-cookie), [`http_parse_post`](/zh-hant/server/setting.html#http-parse-post), [`http_parse_files`](/zh-hant/server/setting.html#http-parse-files) |
+| 上傳臨時目錄 | [`upload_tmp_dir`](/zh-hant/server/setting.html#upload-tmp-dir) |
+| 壓縮開關與首選算法 | [`http_compression`](/zh-hant/server/setting.html#http-compression), [`http_compression_preferred`](/zh-hant/server/setting.html#http-compression-preferred) |
+| 壓縮等級與閾值 | [`http_compression_level / compression_level / http_gzip_level`](/zh-hant/server/setting.html#http-compression-level-compression-level-http-gzip-level), [`http_compression_min_length / compression_min_length`](/zh-hant/server/setting.html#http-compression-min-length-compression-min-length) |
+| 響應類型 | [`http_compression_types / compression_types`](/zh-hant/server/setting.html#http-compression-types-compression-types) |
+
+`http_compression_preferred` 從 `v6.4.0` 起可用。`upload_max_filesize` 由異步服務器解析，協程 HTTP 服務器未讀取此項。
+
+#### 靜態文件 {#static-files}
+
+| 分類 | 配置項 |
+|:---|:---|
+| 目錄與路徑 | [`enable_static_handler`](/zh-hant/server/setting.html#enable-static-handler), [`document_root`](/zh-hant/server/setting.html#document-root), [`static_handler_locations`](/zh-hant/server/setting.html#static-handler-locations) |
+| 索引與重寫 | [`http_index_files`](/zh-hant/server/setting.html#http-index-files), [`http_autoindex`](/zh-hant/server/setting.html#http-autoindex), [`url_rewrite_rules`](/zh-hant/server/setting.html#url-rewrite-rules) |
+
+#### WebSocket {#ws-server}
+
+| 分類 | 配置項 |
+|:---|:---|
+| 消息與握手 | [`websocket_compression`](/zh-hant/server/setting.html#websocket-compression), [`websocket_subprotocol`](/zh-hant/server/setting.html#websocket-subprotocol), [`websocket_mask`](/zh-hant/server/setting.html#websocket-mask) |
+| 控制幀 | [`open_websocket_ping_frame`](/zh-hant/server/setting.html#open-websocket-ping-frame), [`open_websocket_pong_frame`](/zh-hant/server/setting.html#open-websocket-pong-frame), [`open_websocket_close_frame`](/zh-hant/server/setting.html#open-websocket-close-frame) |
+
+上述參數由共用的 WebSocket 解析器讀取。協程服務器通過 `upgrade()` 升級連接，發送幀時保持服務端默認的無掩碼行為。
+
+#### 套接字與 TLS {#http-socket}
+
+| 分類 | 配置說明 |
+|:---|:---|
+| 套接字緩沖區與 `TCP_NODELAY` | [連接與超時](/zh-hant/client/tcp_udp.html#connection-options) |
+| 協議標志與證書 | [協議與分包](/zh-hant/client/socket.html#packet-options), [TLS 配置](/zh-hant/client/socket.html#tls-options) |
+| 客戶端專用參數 | [代理配置](/zh-hant/client/tcp_udp.html#proxy-options) 僅用於出站連接 |
+
+傳給底層套接字的參數與協程客戶端共用解析代碼。監聽地址和端口由構造函數指定，HTTP 消息由服務器解析。無需配置客戶端代理、連接超時或自定義分包規則。
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Http\Server('127.0.0.1', 9501);
+    $server->set([
+        'http_parse_cookie' => true,
+        'http_compression' => true,
+        'http_compression_min_length' => 1024,
+        'http_compression_types' => ['text/plain'],
+    ]);
+    $server->handle('/', function ($request, $response) {
+        $response->header('Content-Type', 'text/plain');
+        $response->end(str_repeat("Hello Swoole\n", 128));
+    });
+    $server->start();
+});
+```
 
 ### handle
 

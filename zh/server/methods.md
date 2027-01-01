@@ -40,6 +40,14 @@ public function set(array $settings): bool
 |:---|:---|:---|
 | `$settings` | 设置服务器运行时的配置 | 必填 |
 
+| 分类 | 配置说明 |
+|:---|:---|
+| 服务器配置 | [进程、任务和协议](/zh/server/setting.html#worker-num) |
+| 共用参数 | [全局配置](/zh/coroutine/coroutine_api.html#global-options), [协程调度](/zh/coroutine/coroutine_api.html#coroutine-options) |
+| 监听端口 | [`Server\Port::set()`](/zh/server/class/port.html#set) |
+| 统计文件 | [`stats_file`](/zh/server/setting.html#stats-file), [`stats_timer_interval`](/zh/server/setting.html#stats-timer-interval) |
+| 服务发现 | [服务注册与心跳](/zh/name_resolver/registration.html) |
+
 **示例**
 
 ```php

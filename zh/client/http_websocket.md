@@ -250,66 +250,72 @@ public function set(array $settings): bool
 
 **返回值**：操作成功返回 `true`，操作失败返回 `false`。
 
-**支持的配置**
+#### 连接与代理 {#http-connection}
 
-| 配置项                         | 正确说明                                                                                  | 示例值                                                                   |
-|:----------------------------|:--------------------------------------------------------------------------------------|:----------------------------------------------------------------------|
-| `max_retries`               | 设置连接失败时的最大重试次数。                                                                       | `3`                                                                   |
-| `defer`                     | 启用延迟收包模式。请求发出后不立即等待响应，协程可以处理其他任务，稍后再通过 `recv()` 获取结果，提升并发能力。                          | `true`                                                                |
-| `keep_alive`                | 启用 HTTP 持久连接，复用同一个 TCP 连接发送多个请求，提高效率。                                                 | `true`                                                                |
-| [`http_compression`](/zh/server/setting.html#http-compression)          | 启用 HTTP 请求压缩（如 gzip），减少传输数据量。                                                         | `true`                                                                |
-| `body_decompression`        | 启用后，自动对服务器返回的压缩响应体（如 gzip 内容）进行解压。                                                    | `true`                                                                |
-| `write_func`                | 自定义数据发送函数的回调。                                                                         | `function($client, $data) { /* ... */ }`                              |
-| [`websocket_subprotocol`](/zh/server/setting.html#websocket-subprotocol)     | 设置 WebSocket 握手时希望使用的子协议。                                                             | `'chat'`                                                              |
-| `websocket_mask`            | 设置是否对 WebSocket 帧数据应用掩码。根据 RFC 标准，客户端发送的数据必须掩码，默认为 `true`。                            | `true`                                                                |
-| [`websocket_compression`](/zh/server/setting.html#websocket-compression)     | 启用 WebSocket 消息压缩。需服务端支持，且依赖 `zlib` 库。                                                | `true`                                                                |
-| [`open_websocket_ping_frame`](/zh/server/setting.html#open-websocket-ping-frame) | 开启后，服务端发来的 Ping 帧不再由底层自动回复 Pong，而是通过 `recv()` 返回给使用者自行处理（Swoole 6.1+ 底层默认自动处理控制帧）。 | `true`                                                                |
-| [`open_websocket_pong_frame`](/zh/server/setting.html#open-websocket-pong-frame) | 开启后，服务端发来的 Pong 帧不再由底层自动处理，而是通过 `recv()` 返回给使用者自行处理（Swoole 6.1+ 底层默认自动处理控制帧）。 | `true`                                                                |
-| `timeout`                   | **全局超时**（秒），统一控制连接、读取、写入的超时时间。优先级低于 `connect_timeout`、`read_timeout`、`write_timeout`。 | `0.5`                                                                 |
-| `connect_timeout`           | **连接超时**（秒），单独控制 TCP 握手阶段的超时时间。                                                       | `1.0`                                                                 |
-| `read_timeout`              | **读取超时**（秒），单独控制等待数据的超时时间。                                                            | `0.5`                                                                 |
-| `write_timeout`             | **写入超时**（秒），单独控制发送数据的超时时间。                                                            | `0.5`                                                                 |
-| `bind_address`              | 多网卡环境下，强制绑定本地 IP 地址。需与 `bind_port` 同时使用。                                              | `'192.168.1.100'`                                                     |
-| `bind_port`                 | 强制绑定本地端口号。需与 `bind_address` 同时使用。                                                     | `9501`                                                                |
-| `collect_stats` | 收集请求统计，完成后通过 `$client->stats` 读取。默认关闭 | `true` |
-| [`socket_buffer_size`](/zh/server/setting.html#socket-buffer-size)        | 发送缓冲区总大小（字节）。                                                                         | `1024 * 1024 * 2`                                                     |
-| [`open_tcp_nodelay`](/zh/server/setting.html#open-tcp-nodelay)          | 关闭 Nagle 算法，小数据包立即发送，不等待合并。                                                           | `true`                                                                |
-| `socks5_host`               | SOCKS5 代理服务器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
-| `socks5_port`               | SOCKS5 代理服务器端口。                                                                       | `1080`                                                                |
-| `socks5_username`           | SOCKS5 代理认证用户名（可选）。                                                                   | `'admin'`                                                             |
-| `socks5_password`           | SOCKS5 代理认证密码（可选）。                                                                    | `'123456'`                                                            |
-| `http_proxy_host`           | HTTP 代理服务器 IP 或域名。                                                                    | `'192.168.1.1'`                                                       |
-| `http_proxy_port`           | HTTP 代理服务器端口。                                                                         | `8080`                                                                |
-| `http_proxy_username`       | HTTP 代理认证用户名（可选）。                                                                     | `'admin'`                                                             |
-| `http_proxy_password`       | HTTP 代理认证密码（可选）。                                                                      | `'123456'`                                                            |
-| [`open_http2_protocol`](/zh/server/setting.html#open-http2-protocol)       | 启用 HTTP/2 协议支持（需在 SSL 之上使用）。                                                          | `true`                                                                |
-| [`open_eof_check`](/zh/server/setting.html#open-eof-check)            | 启用 EOF 边界检测，仅当数据包结尾匹配分隔符时才停止接收。                                                       | `true`                                                                |
-| [`open_eof_split`](/zh/server/setting.html#open-eof-split)            | 启用 EOF 自动切分，逐字节扫描并按分隔符切分完整数据包。                                                        | `true`                                                                |
-| [`package_eof`](/zh/server/setting.html#package-eof)               | 指定 EOF 分隔符。                                                                           | `"\r\n"`                                                              |
-| `open_fastcgi_protocol`     | 启用 FastCGI 协议解析。                                                                      | `true`                                                                |
-| [`open_mqtt_protocol`](/zh/server/setting.html#open-mqtt-protocol)        | 启用 MQTT 协议解析。                                                                         | `true`                                                                |
-| [`open_length_check`](/zh/server/setting.html#open-length-check)         | 启用长度检测协议解析。                                                                           | `true`                                                                |
-| [`package_length_type`](/zh/server/setting.html#package-length-type)       | 长度字段类型，与 `pack()` 函数一致，如 `'N'` 表示 4 字节无符号长整型。                                         | `'N'`                                                                 |
-| [`package_length_offset`](/zh/server/setting.html#package-length-offset)     | 长度字段在数据包中的起始偏移量（字节）。                                                                  | `0`                                                                   |
-| [`package_body_offset`](/zh/server/setting.html#package-body-offset-package-body-start)       | 包体数据在数据包中的起始偏移量（字节）。                                                                  | `4`                                                                   |
-| [`package_length_func`](/zh/server/setting.html#package-length-func)       | 自定义长度解析函数，返回完整数据包的长度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
-| [`package_max_length`](/zh/server/setting.html#package-max-length)        | 最大可接收数据包大小（字节）。                                                                       | `8192`                                                                |
-| [`ssl_protocols`](/zh/server/setting.html#ssl-protocols)             | 允许的 SSL/TLS 协议版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
-| `ssl_verify_host` | 控制 TLS 主机名验证，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
-| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同逻辑解析，后者优先。禁用压缩建议直接设置 `ssl_compress = false` | `false` |
-| [`ssl_compress`](/zh/server/setting.html#ssl-compress)              | 是否启用 SSL/TLS 压缩。                                                                      | `false`                                                               |
-| [`ssl_cert_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)             | 客户端证书文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
-| [`ssl_key_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)              | 客户端私钥文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
-| `ssl_passphrase`            | 私钥文件密码（若已加密）。                                                                         | `'pass123'`                                                           |
-| `ssl_host_name`             | SNI 域名，用于服务端返回正确的 SSL 证书。                                                             | `'www.example.com'`                                                   |
-| [`ssl_verify_peer`](/zh/server/setting.html#ssl-verify-peer)           | 是否验证对端证书。                                                                             | `true`                                                                |
-| [`ssl_allow_self_signed`](/zh/server/setting.html#ssl-allow-self-signed)     | 是否允许自签名证书。                                                                            | `true`                                                                |
-| [`ssl_cafile`](/zh/server/setting.html#ssl-cafile)                | CA 证书文件路径，用于验证对端证书签名。                                                                 | `'/etc/ssl/ca.crt'`                                                   |
-| [`ssl_capath`](/zh/server/setting.html#ssl-capath)                | CA 证书目录路径（需为哈希目录），`ssl_cafile` 未设置或无效时使用。                                             | `'/etc/ssl/certs'`                                                    |
-| [`ssl_verify_depth`](/zh/server/setting.html#ssl-verify-depth)          | 证书链验证的最大深度，超过则终止验证。                                                                   | `5`                                                                   |
-| [`ssl_ciphers`](/zh/server/setting.html#ssl-ciphers)               | 设置 OpenSSL 加密算法套件。                                                                    | `'ECDHE-RSA-AES128-GCM-SHA256'`                                       |
-| [`ssl_ecdh_curve`](/zh/server/setting.html#ssl-ecdh-curve)            | 控制 ECDH 密钥交换所使用的椭圆曲线。                                                                 | `'secp256r1'`                                                         |
-| `ssl_grease`                | 启用 TLS GREASE（防僵化）扩展，增强与不标准服务端的兼容，只适用于谷歌的`BoringSSL`。                                 | `true`                                                                |
+| 分类 | 配置说明 |
+|:---|:---|
+| 超时、地址绑定与缓冲区 | [连接与超时](/zh/client/tcp_udp.html#connection-options) |
+| SOCKS5 / HTTP | [代理配置](/zh/client/tcp_udp.html#proxy-options) |
+| 证书、主机名与验证 | [TLS 配置](/zh/client/socket.html#tls-options) |
+
+使用 HTTPS 时，将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需设置 [Socket 分包参数](/zh/client/socket.html#packet-options)。
+
+#### 请求与响应 {#http-options}
+
+| 配置项 | 说明 |
+|:---|:---|
+| `keep_alive` | 允许多个请求复用连接。 |
+| `max_retries` | 最大重试次数，默认 `0`。遇到 `502`、`503` 等可重试响应时，请确认业务允许重复请求。 |
+| `defer` | 延迟接收响应，发送请求后调用 `recv()` 读取结果。 |
+| `http_compression` | 客户端未指定 `Accept-Encoding` 时，自动声明可接受的响应压缩算法。 |
+| `body_decompression` | 自动解压收到的压缩响应体。 |
+| `write_func` | 分块接收响应体的回调，参数为客户端对象和本次收到的字符串。显式返回 `false` 可中断接收。 |
+| `collect_stats` | 启用统计，完成后通过 `$client->stats` 读取。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set([
+        'timeout' => 3.0,
+        'http_compression' => true,
+        'body_decompression' => true,
+        'write_func' => static function ($client, string $chunk) {
+            echo $chunk;
+        },
+    ]);
+    $client->get('/');
+    $client->close();
+});
+```
+
+#### WebSocket {#ws-options}
+
+| 配置项 | 说明 |
+|:---|:---|
+| `websocket_mask` | 发送帧时使用掩码，客户端默认 `true`。 |
+| `websocket_compression` | 协商 WebSocket 消息压缩，需编译启用 zlib。 |
+| `websocket_subprotocol` | 共用解析器接收此键。客户端发起握手时请通过 `setHeaders()` 显式发送 `Sec-WebSocket-Protocol`。 |
+| `open_websocket_ping_frame` | 将 Ping 帧交给 `recv()`，由应用回复 Pong。 |
+| `open_websocket_pong_frame` | 将 Pong 帧交给 `recv()`。 |
+| `open_websocket_close_frame` | 将 Close 帧交给 `recv()`，便于读取关闭码和原因。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set(['open_websocket_close_frame' => true]);
+    $client->setHeaders(['Sec-WebSocket-Protocol' => 'chat']);
+    if ($client->upgrade('/chat')) {
+        var_dump($client->recv(3.0));
+    }
+    $client->close();
+});
+```
 
 ### setDefer
 

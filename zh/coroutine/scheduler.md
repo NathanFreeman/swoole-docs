@@ -39,7 +39,7 @@ public function parallel(int $n, callable $func, mixed ...$param): void
 
 ### set
 
-设置协程和全局运行时选项，与 [Server::set](/zh/server/methods.html#set) 共用同一配置入口。
+设置协程调度参数。与 [Coroutine::set()](/zh/coroutine/coroutine_api.html#set) 共用配置，修改后也会影响同一进程内的其他协程。
 
 ```php
 public function set(array $settings): void
@@ -47,28 +47,31 @@ public function set(array $settings): void
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$settings` | 选项数组，可用的键见下表 | 必填 |
+| `$settings` | 配置数组 | 必填 |
 
-常用的协程选项：
-
-| 选项 | 说明 |
+| 分类 | 配置说明 |
 |:---|:---|
-| `max_coroutine` / `max_coro_num` | 最大协程数量 |
-| `hook_flags` | 一键协程化的函数类型掩码，详见 [一键协程化](/zh/coroutine/hook.html) |
-| `enable_deadlock_check` | 开启协程死锁检测 |
-| `enable_preemptive_scheduler` | 开启抢占式调度 |
-| `c_stack_size` / `stack_size` | 协程 C 栈大小 |
-| `name_resolver` | 名字解析器对象数组，详见 [名字解析器](/zh/name_resolver/overview.html) |
+| 协程数量、栈大小、Hook | [协程调度](/zh/coroutine/coroutine_api.html#coroutine-options) |
+| DNS 缓存与 `exit_condition` | [DNS 缓存与事件循环](/zh/coroutine/coroutine_api.html#scheduler-options) |
+| 日志、网络、HTTP/2 | [全局配置](/zh/coroutine/coroutine_api.html#global-options) |
 
-调度器专属选项：
+**示例**
 
-| 选项 | 说明 |
-|:---|:---|
-| `dns_cache_expire` | DNS 缓存过期时间，单位为秒 |
-| `dns_cache_capacity` | DNS 缓存容量 |
-| `exit_condition` | 事件循环退出条件回调函数，无参数；返回 `false` 时阻止事件循环退出 |
-
-同时也支持 `log_file`、`log_level`、`dns_server`、`socket_read_timeout` 等全局选项，与 [服务器配置](/zh/server/setting.html) 中的同名项一致。
+```php
+<?php
+$scheduler = new Swoole\Coroutine\Scheduler();
+$scheduler->set([
+    'max_coroutine' => 128,
+    'dns_cache_expire' => 60,
+    'exit_condition' => static function (): bool {
+        return true;
+    },
+]);
+$scheduler->add(function () {
+    echo Swoole\Coroutine::getCid(), PHP_EOL;
+});
+$scheduler->start();
+```
 
 ### getOptions
 

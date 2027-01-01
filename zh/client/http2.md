@@ -112,7 +112,7 @@ public function __construct(string $host, int $port = 80, bool $open_ssl = false
 
 ### set
 
-设置客户端参数，如超时时间、并发流限制等。
+设置 HTTP/2 客户端参数。
 
 ```php
 public function set(array $settings): bool
@@ -124,56 +124,40 @@ public function set(array $settings): bool
 
 **返回值**：执行成功返回 `true`，操作失败返回 `false`。
 
-**支持的配置**
+#### 连接与代理 {#http2-connection}
 
-| 配置项                     | 正确说明                                                                                  | 示例值                                                                   |
-|:------------------------|:--------------------------------------------------------------------------------------|:----------------------------------------------------------------------|
-| `timeout`               | **全局超时**（秒），统一控制连接、读取、写入的超时时间。优先级低于 `connect_timeout`、`read_timeout`、`write_timeout`。 | `0.5`                                                                 |
-| `connect_timeout`       | **连接超时**（秒），单独控制 TCP 握手阶段的超时时间。                                                       | `1.0`                                                                 |
-| `read_timeout`          | **读取超时**（秒），单独控制 `recv()` 等待数据的超时时间。                                                  | `0.5`                                                                 |
-| `write_timeout`         | **写入超时**（秒），单独控制 `send()` 发送数据的超时时间。                                                  | `0.5`                                                                 |
-| `bind_address`          | 多网卡环境下，强制绑定本地 IP 地址。需与 `bind_port` 同时使用。                                              | `'192.168.1.100'`                                                     |
-| `bind_port`             | 强制绑定本地端口号。需与 `bind_address` 同时使用。                                                     | `9501`                                                                |
-| `http2_max_buffered_response_bytes` | 上传期间读取响应时允许缓冲的字节数上限，必须为正数，默认 64 MiB | `64 * 1024 * 1024` |
-| [`socket_buffer_size`](/zh/server/setting.html#socket-buffer-size)    | 发送缓冲区总大小（字节）。                                                                         | `1024 * 1024 * 2`                                                     |
-| [`open_tcp_nodelay`](/zh/server/setting.html#open-tcp-nodelay)      | 关闭 Nagle 算法，小数据包立即发送，不等待合并。                                                           | `true`                                                                |
-| `socks5_host`           | SOCKS5 代理服务器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
-| `socks5_port`           | SOCKS5 代理服务器端口。                                                                       | `1080`                                                                |
-| `socks5_username`       | SOCKS5 代理认证用户名（可选）。                                                                   | `'admin'`                                                             |
-| `socks5_password`       | SOCKS5 代理认证密码（可选）。                                                                    | `'123456'`                                                            |
-| `http_proxy_host`       | HTTP 代理服务器 IP 或域名。                                                                    | `'192.168.1.1'`                                                       |
-| `http_proxy_port`       | HTTP 代理服务器端口。                                                                         | `8080`                                                                |
-| `http_proxy_username`   | HTTP 代理认证用户名（可选）。                                                                     | `'admin'`                                                             |
-| `http_proxy_password`   | HTTP 代理认证密码（可选）。                                                                      | `'123456'`                                                            |
-| `open_ssl`              | 启用 SSL/TLS 加密（等同于在构造函数中使用 `SWOOLE_SSL` 标志）。                                           | `true`                                                                |
-| [`open_http2_protocol`](/zh/server/setting.html#open-http2-protocol)   | 启用 HTTP/2 协议支持（需在 SSL 之上使用）。                                                          | `true`                                                                |
-| [`open_eof_check`](/zh/server/setting.html#open-eof-check)        | 启用 EOF 边界检测，仅当数据包结尾匹配分隔符时才停止接收。                                                       | `true`                                                                |
-| [`open_eof_split`](/zh/server/setting.html#open-eof-split)        | 启用 EOF 自动切分，逐字节扫描并按分隔符切分完整数据包。                                                        | `true`                                                                |
-| [`package_eof`](/zh/server/setting.html#package-eof)           | 指定 EOF 分隔符。                                                                           | `"\r\n"`                                                              |
-| `open_fastcgi_protocol` | 启用 FastCGI 协议解析。                                                                      | `true`                                                                |
-| [`open_mqtt_protocol`](/zh/server/setting.html#open-mqtt-protocol)    | 启用 MQTT 协议解析。                                                                         | `true`                                                                |
-| [`open_length_check`](/zh/server/setting.html#open-length-check)     | 启用长度检测协议解析。                                                                           | `true`                                                                |
-| [`package_length_type`](/zh/server/setting.html#package-length-type)   | 长度字段类型，与 `pack()` 函数一致，如 `'N'` 表示 4 字节无符号长整型。                                         | `'N'`                                                                 |
-| [`package_length_offset`](/zh/server/setting.html#package-length-offset) | 长度字段在数据包中的起始偏移量（字节）。                                                                  | `0`                                                                   |
-| [`package_body_offset`](/zh/server/setting.html#package-body-offset-package-body-start)   | 包体数据在数据包中的起始偏移量（字节）。                                                                  | `4`                                                                   |
-| [`package_length_func`](/zh/server/setting.html#package-length-func)   | 自定义长度解析函数，返回完整数据包的长度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
-| [`package_max_length`](/zh/server/setting.html#package-max-length)    | 最大可接收数据包大小（字节）。                                                                       | `8192`                                                                |
-| [`ssl_protocols`](/zh/server/setting.html#ssl-protocols)         | 允许的 SSL/TLS 协议版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
-| `ssl_verify_host` | 控制 TLS 主机名验证，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
-| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同逻辑解析，后者优先。禁用压缩建议直接设置 `ssl_compress = false` | `false` |
-| [`ssl_compress`](/zh/server/setting.html#ssl-compress)          | 是否启用 SSL/TLS 压缩。                                                                      | `false`                                                               |
-| [`ssl_cert_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)         | 客户端证书文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
-| [`ssl_key_file`](/zh/server/setting.html#ssl-cert-file-ssl-key-file)          | 客户端私钥文件路径（双向验证时使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
-| `ssl_passphrase`        | 私钥文件密码（若已加密）。                                                                         | `'pass123'`                                                           |
-| `ssl_host_name`         | SNI 域名，用于服务端返回正确的 SSL 证书。                                                             | `'www.example.com'`                                                   |
-| [`ssl_verify_peer`](/zh/server/setting.html#ssl-verify-peer)       | 是否验证对端证书。                                                                             | `true`                                                                |
-| [`ssl_allow_self_signed`](/zh/server/setting.html#ssl-allow-self-signed) | 是否允许自签名证书。                                                                            | `true`                                                                |
-| [`ssl_cafile`](/zh/server/setting.html#ssl-cafile)            | CA 证书文件路径，用于验证对端证书签名。                                                                 | `'/etc/ssl/ca.crt'`                                                   |
-| [`ssl_capath`](/zh/server/setting.html#ssl-capath)            | CA 证书目录路径（需为哈希目录），`ssl_cafile` 未设置或无效时使用。                                             | `'/etc/ssl/certs'`                                                    |
-| [`ssl_verify_depth`](/zh/server/setting.html#ssl-verify-depth)      | 证书链验证的最大深度，超过则终止验证。                                                                   | `5`                                                                   |
-| [`ssl_ciphers`](/zh/server/setting.html#ssl-ciphers)           | 设置 OpenSSL 加密算法套件。                                                                    | `'ECDHE-RSA-AES128-GCM-SHA256'`                                       |
-| [`ssl_ecdh_curve`](/zh/server/setting.html#ssl-ecdh-curve)        | 控制 ECDH 密钥交换所使用的椭圆曲线。                                                                 | `'secp256r1'`                                                         |
-| `ssl_grease`            | 启用 TLS GREASE（防僵化）扩展，增强与不标准服务端的兼容，只适用于谷歌的`BoringSSL`。                                 | `true`                                                                |
+| 分类 | 配置说明 |
+|:---|:---|
+| 超时、地址绑定与缓冲区 | [连接与超时](/zh/client/tcp_udp.html#connection-options) |
+| SOCKS5 / HTTP | [代理配置](/zh/client/tcp_udp.html#proxy-options) |
+| 证书、主机名与验证 | [TLS 配置](/zh/client/socket.html#tls-options) |
+
+使用 HTTPS 时，将构造函数的第三个参数设为 `true`。客户端自行处理 HTTP 消息边界，无需设置 [Socket 分包参数](/zh/client/socket.html#packet-options)。
+
+#### 响应缓冲区 {#http2-buffer}
+
+| 配置项 | 说明 |
+|:---|:---|
+| `http2_max_buffered_response_bytes` | 上传请求体期间，客户端为响应暂存的数据量上限，单位为字节。必须大于 `0`，默认为 `64 * 1024 * 1024`。 |
+
+`http2_max_concurrent_streams`、`http2_init_window_size` 等属于 [全局配置](/zh/coroutine/coroutine_api.html#global-options)，在创建客户端前通过 `Swoole\Coroutine::set()` 设置。
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http2\Client('127.0.0.1', 9501);
+    $client->set([
+        'connect_timeout' => 2.0,
+        'http2_max_buffered_response_bytes' => 8 * 1024 * 1024,
+    ]);
+    if ($client->connect()) {
+        var_dump($client->stats());
+        $client->close();
+    }
+});
+```
 
 ### connect
 

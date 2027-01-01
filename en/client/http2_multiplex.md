@@ -22,12 +22,36 @@ public function request(Swoole\Http2\Request $request, float $timeout = -1): Swo
 
 ### set
 
+Inherits [HTTP/2 Client::set()](/en/client/http2.html#set). When `request()` receives no positive timeout, it uses `timeout`.
+
+```php
+public function set(array $settings): bool
+```
+
+#### Idle connections {#idle-options}
+
 | Setting | Purpose | Default |
 |:---|:---|:---|
 | `heartbeat_check_interval` | Seconds between idle checks. Nonpositive values use the default | `3` |
 | `heartbeat_idle_time` | Idle time with no pending requests. Nonpositive values disable automatic closure | `10` seconds |
 
 Changes to these options after the checker starts take effect on the next connection.
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http2\MultiplexClient('127.0.0.1', 9501);
+    $client->set([
+        'timeout' => 3.0,
+        'heartbeat_check_interval' => 2,
+        'heartbeat_idle_time' => 15,
+    ]);
+    var_dump($client->request(new Swoole\Http2\Request()));
+    $client->close();
+});
+```
 
 ### close
 

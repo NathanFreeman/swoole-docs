@@ -250,66 +250,72 @@ public function set(array $settings): bool
 
 **返回值**：操作成功返回 `true`，操作失敗返回 `false`。
 
-**支持的配置**
+#### 連接與代理 {#http-connection}
 
-| 配置項                         | 正確說明                                                                                  | 示例值                                                                   |
-|:----------------------------|:--------------------------------------------------------------------------------------|:----------------------------------------------------------------------|
-| `max_retries`               | 設置連接失敗時的最大重試次數。                                                                       | `3`                                                                   |
-| `defer`                     | 啓用延遲收包模式。請求發出後不立即等待響應，協程可以處理其他任務，稍後再通過 `recv()` 獲取結果，提升併發能力。                          | `true`                                                                |
-| `keep_alive`                | 啓用 HTTP 持久連接，複用同一個 TCP 連接發送多個請求，提高效率。                                                 | `true`                                                                |
-| [`http_compression`](/zh-hant/server/setting.html#http-compression)          | 啓用 HTTP 請求壓縮（如 gzip），減少傳輸數據量。                                                         | `true`                                                                |
-| `body_decompression`        | 啓用後，自動對服務器返回的壓縮響應體（如 gzip 內容）進行解壓。                                                    | `true`                                                                |
-| `write_func`                | 自定義數據發送函數的回調。                                                                         | `function($client, $data) { /* ... */ }`                              |
-| [`websocket_subprotocol`](/zh-hant/server/setting.html#websocket-subprotocol)     | 設置 WebSocket 握手時希望使用的子協議。                                                             | `'chat'`                                                              |
-| `websocket_mask`            | 設置是否對 WebSocket 幀數據應用掩碼。根據 RFC 標準，客戶端發送的數據必須掩碼，默認爲 `true`。                            | `true`                                                                |
-| [`websocket_compression`](/zh-hant/server/setting.html#websocket-compression)     | 啓用 WebSocket 消息壓縮。需服務端支持，且依賴 `zlib` 庫。                                                | `true`                                                                |
-| [`open_websocket_ping_frame`](/zh-hant/server/setting.html#open-websocket-ping-frame) | 開啓後，服務端發來的 Ping 幀不再由底層自動回覆 Pong，而是通過 `recv()` 返回給使用者自行處理（Swoole 6.1+ 底層默認自動處理控制幀）。 | `true`                                                                |
-| [`open_websocket_pong_frame`](/zh-hant/server/setting.html#open-websocket-pong-frame) | 開啓後，服務端發來的 Pong 幀不再由底層自動處理，而是通過 `recv()` 返回給使用者自行處理（Swoole 6.1+ 底層默認自動處理控制幀）。 | `true`                                                                |
-| `timeout`                   | **全局超時**（秒），統一控制連接、讀取、寫入的超時時間。優先級低於 `connect_timeout`、`read_timeout`、`write_timeout`。 | `0.5`                                                                 |
-| `connect_timeout`           | **連接超時**（秒），單獨控制 TCP 握手階段的超時時間。                                                       | `1.0`                                                                 |
-| `read_timeout`              | **讀取超時**（秒），單獨控制等待數據的超時時間。                                                            | `0.5`                                                                 |
-| `write_timeout`             | **寫入超時**（秒），單獨控制發送數據的超時時間。                                                            | `0.5`                                                                 |
-| `bind_address`              | 多網卡環境下，強制綁定本地 IP 地址。需與 `bind_port` 同時使用。                                              | `'192.168.1.100'`                                                     |
-| `bind_port`                 | 強制綁定本地端口號。需與 `bind_address` 同時使用。                                                     | `9501`                                                                |
-| `collect_stats` | 收集請求統計，完成后通過 `$client->stats` 讀取。默認關閉 | `true` |
-| [`socket_buffer_size`](/zh-hant/server/setting.html#socket-buffer-size)        | 發送緩衝區總大小（字節）。                                                                         | `1024 * 1024 * 2`                                                     |
-| [`open_tcp_nodelay`](/zh-hant/server/setting.html#open-tcp-nodelay)          | 關閉 Nagle 算法，小數據包立即發送，不等待合併。                                                           | `true`                                                                |
-| `socks5_host`               | SOCKS5 代理服務器 IP 或域名。                                                                  | `'192.168.1.1'`                                                       |
-| `socks5_port`               | SOCKS5 代理服務器端口。                                                                       | `1080`                                                                |
-| `socks5_username`           | SOCKS5 代理認證用戶名（可選）。                                                                   | `'admin'`                                                             |
-| `socks5_password`           | SOCKS5 代理認證密碼（可選）。                                                                    | `'123456'`                                                            |
-| `http_proxy_host`           | HTTP 代理服務器 IP 或域名。                                                                    | `'192.168.1.1'`                                                       |
-| `http_proxy_port`           | HTTP 代理服務器端口。                                                                         | `8080`                                                                |
-| `http_proxy_username`       | HTTP 代理認證用戶名（可選）。                                                                     | `'admin'`                                                             |
-| `http_proxy_password`       | HTTP 代理認證密碼（可選）。                                                                      | `'123456'`                                                            |
-| [`open_http2_protocol`](/zh-hant/server/setting.html#open-http2-protocol)       | 啓用 HTTP/2 協議支持（需在 SSL 之上使用）。                                                          | `true`                                                                |
-| [`open_eof_check`](/zh-hant/server/setting.html#open-eof-check)            | 啓用 EOF 邊界檢測，僅當數據包結尾匹配分隔符時才停止接收。                                                       | `true`                                                                |
-| [`open_eof_split`](/zh-hant/server/setting.html#open-eof-split)            | 啓用 EOF 自動切分，逐字節掃描並按分隔符切分完整數據包。                                                        | `true`                                                                |
-| [`package_eof`](/zh-hant/server/setting.html#package-eof)               | 指定 EOF 分隔符。                                                                           | `"\r\n"`                                                              |
-| `open_fastcgi_protocol`     | 啓用 FastCGI 協議解析。                                                                      | `true`                                                                |
-| [`open_mqtt_protocol`](/zh-hant/server/setting.html#open-mqtt-protocol)        | 啓用 MQTT 協議解析。                                                                         | `true`                                                                |
-| [`open_length_check`](/zh-hant/server/setting.html#open-length-check)         | 啓用長度檢測協議解析。                                                                           | `true`                                                                |
-| [`package_length_type`](/zh-hant/server/setting.html#package-length-type)       | 長度字段類型，與 `pack()` 函數一致，如 `'N'` 表示 4 字節無符號長整型。                                         | `'N'`                                                                 |
-| [`package_length_offset`](/zh-hant/server/setting.html#package-length-offset)     | 長度字段在數據包中的起始偏移量（字節）。                                                                  | `0`                                                                   |
-| [`package_body_offset`](/zh-hant/server/setting.html#package-body-offset-package-body-start)       | 包體數據在數據包中的起始偏移量（字節）。                                                                  | `4`                                                                   |
-| [`package_length_func`](/zh-hant/server/setting.html#package-length-func)       | 自定義長度解析函數，返回完整數據包的長度。                                                                 | `function($data) { return 4 + unpack('N', substr($data, 0, 4))[1]; }` |
-| [`package_max_length`](/zh-hant/server/setting.html#package-max-length)        | 最大可接收數據包大小（字節）。                                                                       | `8192`                                                                |
-| [`ssl_protocols`](/zh-hant/server/setting.html#ssl-protocols)             | 允許的 SSL/TLS 協議版本。                                                                     | `SWOOLE_SSLv23_METHOD`                                                |
-| `ssl_verify_host` | 控制 TLS 主機名驗證，配合 `ssl_verify_peer` 和 `ssl_host_name` 使用 | `true` |
-| `ssl_disable_compression` | `v6.3.2` 按 `ssl_compress` 的相同邏輯解析，后者優先。禁用壓縮建議直接設置 `ssl_compress = false` | `false` |
-| [`ssl_compress`](/zh-hant/server/setting.html#ssl-compress)              | 是否啓用 SSL/TLS 壓縮。                                                                      | `false`                                                               |
-| [`ssl_cert_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)             | 客戶端證書文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.crt'`                                               |
-| [`ssl_key_file`](/zh-hant/server/setting.html#ssl-cert-file-ssl-key-file)              | 客戶端私鑰文件路徑（雙向驗證時使用）。                                                                   | `'/etc/ssl/client.key'`                                               |
-| `ssl_passphrase`            | 私鑰文件密碼（若已加密）。                                                                         | `'pass123'`                                                           |
-| `ssl_host_name`             | SNI 域名，用於服務端返回正確的 SSL 證書。                                                             | `'www.example.com'`                                                   |
-| [`ssl_verify_peer`](/zh-hant/server/setting.html#ssl-verify-peer)           | 是否驗證對端證書。                                                                             | `true`                                                                |
-| [`ssl_allow_self_signed`](/zh-hant/server/setting.html#ssl-allow-self-signed)     | 是否允許自簽名證書。                                                                            | `true`                                                                |
-| [`ssl_cafile`](/zh-hant/server/setting.html#ssl-cafile)                | CA 證書文件路徑，用於驗證對端證書籤名。                                                                 | `'/etc/ssl/ca.crt'`                                                   |
-| [`ssl_capath`](/zh-hant/server/setting.html#ssl-capath)                | CA 證書目錄路徑（需爲哈希目錄），`ssl_cafile` 未設置或無效時使用。                                             | `'/etc/ssl/certs'`                                                    |
-| [`ssl_verify_depth`](/zh-hant/server/setting.html#ssl-verify-depth)          | 證書鏈驗證的最大深度，超過則終止驗證。                                                                   | `5`                                                                   |
-| [`ssl_ciphers`](/zh-hant/server/setting.html#ssl-ciphers)               | 設置 OpenSSL 加密算法套件。                                                                    | `'ECDHE-RSA-AES128-GCM-SHA256'`                                       |
-| [`ssl_ecdh_curve`](/zh-hant/server/setting.html#ssl-ecdh-curve)            | 控制 ECDH 密鑰交換所使用的橢圓曲線。                                                                 | `'secp256r1'`                                                         |
-| `ssl_grease`                | 啓用 TLS GREASE（防僵化）擴展，增強與不標準服務端的兼容，只適用於谷歌的`BoringSSL`。                                 | `true`                                                                |
+| 分類 | 配置說明 |
+|:---|:---|
+| 超時、地址綁定與緩沖區 | [連接與超時](/zh-hant/client/tcp_udp.html#connection-options) |
+| SOCKS5 / HTTP | [代理配置](/zh-hant/client/tcp_udp.html#proxy-options) |
+| 證書、主機名與驗證 | [TLS 配置](/zh-hant/client/socket.html#tls-options) |
+
+使用 HTTPS 時，將構造函數的第三個參數設為 `true`。客戶端自行處理 HTTP 消息邊界，無需設置 [Socket 分包參數](/zh-hant/client/socket.html#packet-options)。
+
+#### 請求與響應 {#http-options}
+
+| 配置項 | 說明 |
+|:---|:---|
+| `keep_alive` | 允許多個請求複用連接。 |
+| `max_retries` | 最大重試次數，默認 `0`。遇到 `502`、`503` 等可重試響應時，請確認業務允許重復請求。 |
+| `defer` | 延遲接收響應，發送請求後調用 `recv()` 讀取結果。 |
+| `http_compression` | 客戶端未指定 `Accept-Encoding` 時，自動聲明可接受的響應壓縮算法。 |
+| `body_decompression` | 自動解壓收到的壓縮響應體。 |
+| `write_func` | 分塊接收響應體的回調，參數為客戶端對象和本次收到的字符串。顯式返回 `false` 可中斷接收。 |
+| `collect_stats` | 啟用統計，完成後通過 `$client->stats` 讀取。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set([
+        'timeout' => 3.0,
+        'http_compression' => true,
+        'body_decompression' => true,
+        'write_func' => static function ($client, string $chunk) {
+            echo $chunk;
+        },
+    ]);
+    $client->get('/');
+    $client->close();
+});
+```
+
+#### WebSocket {#ws-options}
+
+| 配置項 | 說明 |
+|:---|:---|
+| `websocket_mask` | 發送幀時使用掩碼，客戶端默認 `true`。 |
+| `websocket_compression` | 協商 WebSocket 消息壓縮，需編譯啟用 zlib。 |
+| `websocket_subprotocol` | 共用解析器接收此鍵。客戶端發起握手時請通過 `setHeaders()` 顯式發送 `Sec-WebSocket-Protocol`。 |
+| `open_websocket_ping_frame` | 將 Ping 幀交給 `recv()`，由應用回復 Pong。 |
+| `open_websocket_pong_frame` | 將 Pong 幀交給 `recv()`。 |
+| `open_websocket_close_frame` | 將 Close 幀交給 `recv()`，便於讀取關閉碼和原因。 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set(['open_websocket_close_frame' => true]);
+    $client->setHeaders(['Sec-WebSocket-Protocol' => 'chat']);
+    if ($client->upgrade('/chat')) {
+        var_dump($client->recv(3.0));
+    }
+    $client->close();
+});
+```
 
 ### setDefer
 
