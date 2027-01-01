@@ -171,6 +171,7 @@ export default defineConfig({
                     {text: '函数', link: '/zh/functions.md'},
                     {text: '性能分析与内存检测', link: '/zh/tracer.md'},
                     {text: '版本更新', link: '/zh/version_update.md'},
+                    {text: '关于 Swoole', link: '/zh/question/swoole.md'},
                     {text: '捐赠', link: '/zh/contribute/donation.md'}
                 ],
 
@@ -349,6 +350,7 @@ export default defineConfig({
                     {text: '函數', link: '/zh-hant/functions.md'},
                     {text: '性能分析與內存檢測', link: '/zh-hant/tracer.md'},
                     {text: '版本更新', link: '/zh-hant/version_update.md'},
+                    {text: '關於 Swoole', link: '/zh-hant/question/swoole.md'},
                     {text: '捐贈', link: '/zh-hant/contribute/donation.md'}
                 ],
 
@@ -524,6 +526,7 @@ export default defineConfig({
                     {text: 'Functions', link: '/en/functions.md'},
                     {text: 'Profiling and Memory Diagnostics', link: '/en/tracer.md'},
                     {text: 'Version Updates', link: '/en/version_update.md'},
+                    {text: 'About Swoole', link: '/en/question/swoole.md'},
                     {text: 'Donation', link: '/en/contribute/donation.md'}
                 ],
 
