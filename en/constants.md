@@ -23,7 +23,7 @@ foreach (get_defined_constants() as $name => $value) {
 |:---|:---|
 | Version string and numeric ID | `SWOOLE_VERSION`, `SWOOLE_VERSION_ID` |
 | Version components and suffix | `SWOOLE_EXTRA_VERSION`, `SWOOLE_MAJOR_VERSION`, `SWOOLE_MINOR_VERSION`, `SWOOLE_RELEASE_VERSION` |
-| Debugging, short names, HTTP/2 and compression | `SWOOLE_DEBUG`, `SWOOLE_HAVE_BROTLI`, `SWOOLE_HAVE_COMPRESSION`, `SWOOLE_HAVE_ZLIB` |
+| Debugging, short names, HTTP/2 and compression | `SWOOLE_DEBUG`, `SWOOLE_HAVE_BROTLI`, `SWOOLE_HAVE_COMPRESSION`, `SWOOLE_HAVE_ZLIB`, `SWOOLE_HAVE_ZSTD` (`v6.4.0`) |
 | Debugging, short names, HTTP/2 and compression | `SWOOLE_USE_HTTP2`, `SWOOLE_USE_SHORTNAME` |
 
 ## Networking and events
@@ -100,6 +100,7 @@ Swoole\Coroutine\run(function () {
 
 | Use | Constants |
 |:---|:---|
+| [`http_compression_preferred`](/en/server/setting.html#http-compression-preferred) (`v6.4.0`) | `SWOOLE_HTTP_COMPRESS_NONE`, `SWOOLE_HTTP_COMPRESS_GZIP`, `SWOOLE_HTTP_COMPRESS_DEFLATE`, `SWOOLE_HTTP_COMPRESS_BR`, `SWOOLE_HTTP_COMPRESS_ZSTD` |
 | [HTTP client failures](/en/client/http_websocket.html#statuscode) | `SWOOLE_HTTP_CLIENT_ESTATUS_CONNECT_FAILED`, `SWOOLE_HTTP_CLIENT_ESTATUS_REQUEST_TIMEOUT`, `SWOOLE_HTTP_CLIENT_ESTATUS_SEND_FAILED`, `SWOOLE_HTTP_CLIENT_ESTATUS_SERVER_RESET` |
 | HTTP/2 frame types | `SWOOLE_HTTP2_TYPE_CONTINUATION`, `SWOOLE_HTTP2_TYPE_DATA`, `SWOOLE_HTTP2_TYPE_GOAWAY`, `SWOOLE_HTTP2_TYPE_HEADERS` |
 | HTTP/2 frame types | `SWOOLE_HTTP2_TYPE_PING`, `SWOOLE_HTTP2_TYPE_PRIORITY`, `SWOOLE_HTTP2_TYPE_PUSH_PROMISE`, `SWOOLE_HTTP2_TYPE_RST_STREAM` |

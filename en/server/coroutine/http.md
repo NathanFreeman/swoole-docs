@@ -108,6 +108,8 @@ public function set(array $settings): bool
 
 **Return value**: Returns `true` on success and `false` on failure.
 
+Starting with `v6.4.0`, use [`http_compression_preferred`](/en/server/setting.html#http-compression-preferred) to choose between equally weighted response encodings.
+
 ### handle
 
 Register a callback function to handle HTTP requests under the path indicated by the `$pattern` parameter.

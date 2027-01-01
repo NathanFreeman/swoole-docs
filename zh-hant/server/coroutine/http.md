@@ -108,6 +108,8 @@ public function set(array $settings): bool
 
 **返回值**：執行成功返回 `true`，操作失敗返回 `false`。
 
+從 `v6.4.0` 起，可通過 [`http_compression_preferred`](/zh-hant/server/setting.html#http-compression-preferred) 指定客戶端對多種壓縮算法給出相同權重時的首選算法。
+
 ### handle
 
 註冊回調函數以處理參數 `$pattern` 所指示路徑下的 HTTP 請求。

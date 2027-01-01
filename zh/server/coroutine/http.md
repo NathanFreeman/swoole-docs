@@ -108,6 +108,8 @@ public function set(array $settings): bool
 
 **返回值**：执行成功返回 `true`，操作失败返回 `false`。
 
+从 `v6.4.0` 起，可通过 [`http_compression_preferred`](/zh/server/setting.html#http-compression-preferred) 指定客户端对多种压缩算法给出相同权重时的首选算法。
+
 ### handle
 
 注册回调函数以处理参数 `$pattern` 所指示路径下的 HTTP 请求。
