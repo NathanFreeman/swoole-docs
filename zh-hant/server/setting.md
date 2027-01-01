@@ -1257,6 +1257,31 @@ $server = new Swoole\Http\Server('127.0.0.1', 9501);
 $server->set(['name_resolver' => [$resolver]]);
 ```
 
+### 服務注冊與心跳 {#service-registration}
+
+監聽通配地址時請指定可訪問的地址。詳見[服務注冊與心跳](/zh-hant/name_resolver/registration.html)。
+
+| 配置項 | 類型 | 說明 | 默認值 |
+|:---|:---|:---|:---|
+| `service_name` | `string` | 注冊的服務名稱 | 未設置 |
+| `service_resolver` | `object` | 注冊使用的名字解析器，省略時需唯一匹配 | 未設置 |
+| `service_address` | `string` | 客戶端可訪問的服務地址 | 監聽值 |
+| `service_port` | `int` | 注冊的服務端口 | 監聽值 |
+| `service_options` | `array` | 傳給解析器的注冊選項 | `[]` |
+| `service_heartbeat_interval` | `float` | 服務續約間隔（秒） | `5.0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+]);
+```
+
 ### dns_server
 
 設置 `DNS` 地址。
@@ -2208,8 +2233,8 @@ $http2->set([
 
 ```php
 <?php
-$http2->set([
-  'http2_enable_push' => 0x2
+Swoole\Coroutine::set([
+  'http2_enable_push' => 1
 ]);
 ```
 

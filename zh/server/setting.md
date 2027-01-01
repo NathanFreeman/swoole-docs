@@ -1257,6 +1257,31 @@ $server = new Swoole\Http\Server('127.0.0.1', 9501);
 $server->set(['name_resolver' => [$resolver]]);
 ```
 
+### 服务注册与心跳 {#service-registration}
+
+监听通配地址时请指定可访问的地址。详见[服务注册与心跳](/zh/name_resolver/registration.html)。
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| `service_name` | `string` | 注册的服务名称 | 未设置 |
+| `service_resolver` | `object` | 注册使用的名字解析器，省略时需唯一匹配 | 未设置 |
+| `service_address` | `string` | 客户端可访问的服务地址 | 监听值 |
+| `service_port` | `int` | 注册的服务端口 | 监听值 |
+| `service_options` | `array` | 传给解析器的注册选项 | `[]` |
+| `service_heartbeat_interval` | `float` | 服务续约间隔（秒） | `5.0` |
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+]);
+```
+
 ### dns_server
 
 设置 `DNS` 地址。
@@ -2208,8 +2233,8 @@ $http2->set([
 
 ```php
 <?php
-$http2->set([
-  'http2_enable_push' => 0x2
+Swoole\Coroutine::set([
+  'http2_enable_push' => 1
 ]);
 ```
 

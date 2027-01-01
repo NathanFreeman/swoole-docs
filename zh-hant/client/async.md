@@ -109,7 +109,7 @@ $client->set([
 
 | 配置項 | 類型 | 說明 | 默認值 |
 |:---|:---|:---|:---|
-| `buffer_high_watermark` | `int` | 觸發 `BufferFull` 的發送緩沖區字節數 | `0` |
+| `buffer_high_watermark` | `int` | 注冊 `bufferFull` 回調後，`0` 表示使用發送緩沖區的 80%（字節） | `0` |
 | `buffer_low_watermark` | `int` | 緩沖區回落後觸發 `BufferEmpty` 的閾值（字節） | `0` |
 
 **示例**

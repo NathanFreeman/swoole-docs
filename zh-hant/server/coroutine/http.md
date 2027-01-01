@@ -144,6 +144,8 @@ $server->set([
 
 #### 靜態文件 {#static-files}
 
+協程 HTTP 服務器從 `v6.4.0` 起支持以下靜態文件配置。
+
 <!-- @include: @/includes/zh-hant/settings.md#static-enable-static-handler -->
 
 **示例**
@@ -179,20 +181,24 @@ $server->set([
 |:---|:---|:---|:---|
 <!-- @include: @/includes/zh-hant/settings.md#connection-timeout -->
 <!-- @include: @/includes/zh-hant/settings.md#connection-socket-buffer-size -->
-<!-- @include: @/includes/zh-hant/settings.md#connection-open-tcp-nodelay -->
+| `open_tcp_nodelay` | `bool` | 設置監聽套接字的 TCP_NODELAY，新連接初始化時會啟用此選項 | `true` |
+| `package_max_length` | `int` | HTTP/1 請求頭與請求體的總長度上限，也用於限制 HTTP/2 請求體（字節） | `2097152` |
+| `open_http2_protocol` | `bool` | 啟用 TLS 時設置 HTTP/2 協商標志。明文連接通過 HTTP/2 前言識別 | `false` |
 
 **示例**
 
 ```php
 <?php
 $server->set([
-    'socket_buffer_size' => 1048576,
+    'package_max_length' => 4 * 1024 * 1024,
 ]);
 ```
 
 #### TLS 配置 {#set-tls}
 
-<!-- @include: @/includes/zh-hant/settings.md#tls-http -->
+`ssl_host_name` 和 `ssl_verify_host` 用於客戶端校驗服務器主機名。服務端驗證客戶端證書時使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
+
+<!-- @include: @/includes/zh-hant/settings.md#tls-coroutine-server -->
 
 **示例**
 

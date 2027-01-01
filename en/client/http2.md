@@ -160,6 +160,8 @@ $client->set([
 
 #### TLS settings {#set-tls}
 
+`ssl_client_cert_file` is for server-side verification. To present a client certificate, set `ssl_cert_file` and `ssl_key_file`.
+
 <!-- @include: @/includes/en/settings.md#tls-http -->
 
 **Example**

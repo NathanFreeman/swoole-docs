@@ -254,9 +254,9 @@ HTTPS 連接請將構造函數的第三個參數設為 `true`。客戶端自行�
 
 #### 連接與超時 {#http-connection}
 
-單項超時優先於 `timeout`。未設置時沿用全局套接字配置，下表列出初始值。
+`connect_timeout` 控制連接超時。等待 HTTP 響應時優先使用 `recv($timeout)` 的非零參數，其次是 `timeout`，兩者均為零或省略時使用全局讀取超時。`read_timeout` 設置底層套接字的讀取超時。
 
-<!-- @include: @/includes/zh-hant/settings.md#connection-tcp-udp -->
+<!-- @include: @/includes/zh-hant/settings.md#connection-http-client -->
 
 **示例**
 
@@ -264,7 +264,7 @@ HTTPS 連接請將構造函數的第三個參數設為 `true`。客戶端自行�
 <?php
 $client->set([
     'connect_timeout' => 2.0,
-    'read_timeout' => 5.0,
+    'timeout' => 5.0,
 ]);
 ```
 
@@ -285,6 +285,8 @@ $client->set([
 ```
 
 #### TLS 配置 {#set-tls}
+
+`ssl_client_cert_file` 用於服務端驗證客戶端。客戶端需要提供自己的證書時，請設置 `ssl_cert_file` 和 `ssl_key_file`。
 
 <!-- @include: @/includes/zh-hant/settings.md#tls-http -->
 
@@ -325,6 +327,7 @@ $client->set([
 
 | 配置項 | 類型 | 說明 | 默認值 |
 |:---|:---|:---|:---|
+| `package_max_length` | `int` | 接收 WebSocket 幀的長度上限（字節），不限制普通 HTTP 響應體 | `2097152` |
 | `websocket_mask` | `bool` | 發送幀時使用掩碼，客戶端默認 `true`。 | `true` |
 | `websocket_compression` | `bool` | 協商 WebSocket 消息壓縮，需編譯啟用 zlib。 | `false` |
 | `websocket_subprotocol` | `string` | 共用解析器接收此鍵。客戶端發起握手時請通過 `setHeaders()` 顯式發送 `Sec-WebSocket-Protocol`。 | 未設置 |
@@ -338,6 +341,7 @@ $client->set([
 <?php
 $client->set([
     'open_websocket_close_frame' => true,
+    'package_max_length' => 4 * 1024 * 1024,
 ]);
 ```
 

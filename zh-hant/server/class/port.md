@@ -138,6 +138,8 @@ $port->set([
 
 #### 發送緩沖區水位 {#set-buffers}
 
+水位必須滿足 `0 <= buffer_low_watermark < buffer_high_watermark <= socket_buffer_size`，其中高水位按實際生效值計算。
+
 <!-- @include: @/includes/zh-hant/settings.md#buffers-buffer-high-watermark -->
 
 **示例**

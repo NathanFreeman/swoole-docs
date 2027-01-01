@@ -120,6 +120,8 @@ public function set(array $settings): bool
 
 #### 連接與超時 {#connection-options}
 
+`connect()` 的第三個參數非零時，會覆蓋連接超時，並在連接成功後覆蓋讀寫超時。
+
 單項超時優先於 `timeout`。未設置時沿用全局套接字配置，下表列出初始值。
 
 <!-- @include: @/includes/zh-hant/settings.md#connection-tcp-udp -->

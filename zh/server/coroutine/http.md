@@ -144,6 +144,8 @@ $server->set([
 
 #### 静态文件 {#static-files}
 
+协程 HTTP 服务器从 `v6.4.0` 起支持以下静态文件配置。
+
 <!-- @include: @/includes/zh/settings.md#static-enable-static-handler -->
 
 **示例**
@@ -179,20 +181,24 @@ $server->set([
 |:---|:---|:---|:---|
 <!-- @include: @/includes/zh/settings.md#connection-timeout -->
 <!-- @include: @/includes/zh/settings.md#connection-socket-buffer-size -->
-<!-- @include: @/includes/zh/settings.md#connection-open-tcp-nodelay -->
+| `open_tcp_nodelay` | `bool` | 设置监听套接字的 TCP_NODELAY，新连接初始化时会启用此选项 | `true` |
+| `package_max_length` | `int` | HTTP/1 请求头与请求体的总长度上限，也用于限制 HTTP/2 请求体（字节） | `2097152` |
+| `open_http2_protocol` | `bool` | 启用 TLS 时设置 HTTP/2 协商标志。明文连接通过 HTTP/2 前言识别 | `false` |
 
 **示例**
 
 ```php
 <?php
 $server->set([
-    'socket_buffer_size' => 1048576,
+    'package_max_length' => 4 * 1024 * 1024,
 ]);
 ```
 
 #### TLS 配置 {#set-tls}
 
-<!-- @include: @/includes/zh/settings.md#tls-http -->
+`ssl_host_name` 和 `ssl_verify_host` 用于客户端校验服务器主机名。服务端验证客户端证书时使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
+
+<!-- @include: @/includes/zh/settings.md#tls-coroutine-server -->
 
 **示例**
 

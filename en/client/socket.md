@@ -485,7 +485,7 @@ $socket->setProtocol([
 
 #### TLS settings {#tls-options}
 
-<!-- @include: @/includes/en/settings.md#tls-http -->
+<!-- @include: @/includes/en/settings.md#tls-socket -->
 
 **Example**
 

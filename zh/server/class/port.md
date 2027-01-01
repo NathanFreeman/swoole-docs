@@ -138,6 +138,8 @@ $port->set([
 
 #### 发送缓冲区水位 {#set-buffers}
 
+水位必须满足 `0 <= buffer_low_watermark < buffer_high_watermark <= socket_buffer_size`，其中高水位按实际生效值计算。
+
 <!-- @include: @/includes/zh/settings.md#buffers-buffer-high-watermark -->
 
 **示例**

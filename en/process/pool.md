@@ -261,11 +261,17 @@ Sets parameters.
 public function set(array $settings): void
 ```
 
+| Parameter | Description | Default |
+|:---|:---|:---|
+| `$settings` | Pool and runtime settings | Required |
+
+Call before `start()`. Coroutine mode requires `SWOOLE_IPC_NONE` or `SWOOLE_IPC_UNIXSOCK` in the constructor.
+
 **Coroutines and worker shutdown**
 
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
-| `enable_coroutine` | `bool` | Whether to enable coroutines | `false` |
+| `enable_coroutine` | `bool` | Enable coroutine mode. Inherits the fourth constructor argument if omitted | `false` |
 | `max_wait_time` | `int` | Seconds to wait for workers to exit during reload or shutdown. `0` disables the forced termination timer. | `3` |
 
 **Example**
@@ -322,6 +328,110 @@ $pool->on('Message', function (Process\Pool $pool, string $data) {
 });
 
 $pool->start();
+```
+
+#### Shared runtime settings {#pool-runtime}
+
+The following settings also affect the current process. Only `Coroutine::set()` and `Scheduler::set()` read `dns_cache_expire`, `dns_cache_capacity` and `exit_condition`.
+
+#### Coroutine scheduling {#set-coro}
+
+<!-- @include: @/includes/en/settings.md#coro-max-coroutine -->
+
+**Example**
+
+```php
+<?php
+$pool->set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
+
+#### Global socket and DNS settings {#set-global}
+
+<!-- @include: @/includes/en/settings.md#global-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+$pool->set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/en/settings.md#http2-coroutine-api -->
+
+**Example**
+
+```php
+<?php
+$pool->set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### Logging and debugging {#set-logs}
+
+<!-- @include: @/includes/en/settings.md#logs-log-file -->
+
+**Example**
+
+```php
+<?php
+$pool->set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### Events and signals {#set-events}
+
+<!-- @include: @/includes/en/settings.md#events-enable-signalfd -->
+
+**Example**
+
+```php
+<?php
+$pool->set([
+    'enable_signalfd' => true,
+]);
+```
+
+#### Asynchronous thread pool {#set-aio}
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| [`aio_core_worker_num`](/en/server/setting.html#aio-core-worker-num) | `int` | Core AIO thread count | `CPU` |
+| [`aio_worker_num`](/en/server/setting.html#aio-worker-num) | `int` | Maximum AIO thread count | `CPU×8` |
+<!-- @include: @/includes/en/settings.md#aio-aio-max-wait-time -->
+
+**Example**
+
+```php
+<?php
+$pool->set([
+    'aio_core_worker_num' => 4,
+    'aio_worker_num' => 16,
+]);
+```
+
+#### io_uring {#set-uring}
+
+<!-- @include: @/includes/en/settings.md#uring-iouring-entries -->
+
+**Example**
+
+```php
+<?php
+$pool->set([
+    'iouring_entries' => 4096,
+]);
 ```
 
 ### on

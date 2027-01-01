@@ -1257,6 +1257,31 @@ $server = new Swoole\Http\Server('127.0.0.1', 9501);
 $server->set(['name_resolver' => [$resolver]]);
 ```
 
+### Service registration and heartbeats {#service-registration}
+
+For wildcard listeners, specify a reachable address. See [Service registration and heartbeats](/en/name_resolver/registration.html).
+
+| Option | Type | Description | Default |
+|:---|:---|:---|:---|
+| `service_name` | `string` | Service name to register | Unset |
+| `service_resolver` | `object` | Resolver for registration, requires a unique match if omitted | Unset |
+| `service_address` | `string` | Client-accessible address | Listener value |
+| `service_port` | `int` | Advertised service port | Listener value |
+| `service_options` | `array` | Registration options passed to the resolver | `[]` |
+| `service_heartbeat_interval` | `float` | Seconds between registration renewals | `5.0` |
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'service_name' => 'orders',
+    'service_resolver' => new Swoole\NameResolver\Redis('redis://127.0.0.1:6379'),
+    'service_address' => '127.0.0.1',
+    'service_port' => 9501,
+]);
+```
+
 ### dns_server
 
 Sets the `DNS` address.
@@ -2206,8 +2231,8 @@ The switch controlling whether the `HTTP/2` server enables `Server Push`.
 
 ```php
 <?php
-$http2->set([
-  'http2_enable_push' => 0x2
+Swoole\Coroutine::set([
+  'http2_enable_push' => 1
 ]);
 ```
 

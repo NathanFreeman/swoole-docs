@@ -109,7 +109,7 @@ $client->set([
 
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
-| `buffer_high_watermark` | `int` | 触发 `BufferFull` 的发送缓冲区字节数 | `0` |
+| `buffer_high_watermark` | `int` | 注册 `bufferFull` 回调后，`0` 表示使用发送缓冲区的 80%（字节） | `0` |
 | `buffer_low_watermark` | `int` | 缓冲区回落后触发 `BufferEmpty` 的阈值（字节） | `0` |
 
 **示例**

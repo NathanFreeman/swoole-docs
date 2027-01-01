@@ -160,6 +160,8 @@ $client->set([
 
 #### TLS 配置 {#set-tls}
 
+`ssl_client_cert_file` 用于服务端验证客户端。客户端需要提供自己的证书时，请设置 `ssl_cert_file` 和 `ssl_key_file`。
+
 <!-- @include: @/includes/zh/settings.md#tls-http -->
 
 **示例**

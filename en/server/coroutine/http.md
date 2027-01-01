@@ -144,6 +144,8 @@ $server->set([
 
 #### Static files {#static-files}
 
+The coroutine HTTP server supports these static file settings starting with `v6.4.0`.
+
 <!-- @include: @/includes/en/settings.md#static-enable-static-handler -->
 
 **Example**
@@ -179,20 +181,24 @@ The constructor sets the listening address and port. The server parses HTTP mess
 |:---|:---|:---|:---|
 <!-- @include: @/includes/en/settings.md#connection-timeout -->
 <!-- @include: @/includes/en/settings.md#connection-socket-buffer-size -->
-<!-- @include: @/includes/en/settings.md#connection-open-tcp-nodelay -->
+| `open_tcp_nodelay` | `bool` | Set TCP_NODELAY on the listener. Accepted sockets enable it during initialization | `true` |
+| `package_max_length` | `int` | Maximum combined HTTP/1 header and body size. Also limits HTTP/2 request bodies in bytes | `2097152` |
+| `open_http2_protocol` | `bool` | Set the HTTP/2 negotiation flag for TLS. Cleartext HTTP/2 is detected by its connection preface | `false` |
 
 **Example**
 
 ```php
 <?php
 $server->set([
-    'socket_buffer_size' => 1048576,
+    'package_max_length' => 4 * 1024 * 1024,
 ]);
 ```
 
 #### TLS settings {#set-tls}
 
-<!-- @include: @/includes/en/settings.md#tls-http -->
+`ssl_host_name` and `ssl_verify_host` are client hostname checks. Use `ssl_verify_peer` and `ssl_client_cert_file` for server-side client certificate verification.
+
+<!-- @include: @/includes/en/settings.md#tls-coroutine-server -->
 
 **Example**
 

@@ -111,7 +111,7 @@ $client->set([
 
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
-| `buffer_high_watermark` | `int` | Buffered bytes that trigger `BufferFull` | `0` |
+| `buffer_high_watermark` | `int` | With a `bufferFull` callback, zero selects 80% of the send buffer in bytes | `0` |
 | `buffer_low_watermark` | `int` | Low threshold in bytes for `BufferEmpty` | `0` |
 
 **Example**

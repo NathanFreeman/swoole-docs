@@ -68,6 +68,8 @@ $client->set([
 
 #### TLS 配置 {#set-tls}
 
+`ssl_client_cert_file` 用於服務端驗證客戶端。客戶端需要提供自己的證書時，請設置 `ssl_cert_file` 和 `ssl_key_file`。
+
 <!-- @include: @/includes/zh-hant/settings.md#tls-http -->
 
 **示例**
@@ -98,12 +100,14 @@ $client->set([
 
 #### 空閑連接檢測 {#idle-options}
 
+`request()` 未指定正超時且未配置 `timeout` 時，等待響應沒有時間上限。
+
 檢查協程啟動後修改這兩項，需要重新連接才會生效。
 
 | 配置項 | 類型 | 說明 | 默認值 |
 |:---|:---|:---|:---|
-| `heartbeat_check_interval` | `int` | 檢查空閑連接的間隔，單位為秒。非正值使用默認值 | `3` |
-| `heartbeat_idle_time` | `int` | 無在途請求時的空閑關閉時間，非正值禁用自動關閉 | `10` |
+| `heartbeat_check_interval` | `float` | 檢查空閑連接的間隔，單位為秒。非正值使用默認值 | `3` |
+| `heartbeat_idle_time` | `float` | 無在途請求時的空閑關閉時間，非正值禁用自動關閉 | `10` |
 
 **示例**
 

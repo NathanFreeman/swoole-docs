@@ -138,6 +138,8 @@ $port->set([
 
 #### Send buffer watermarks {#set-buffers}
 
+The effective thresholds must satisfy `0 <= buffer_low_watermark < buffer_high_watermark <= socket_buffer_size`.
+
 <!-- @include: @/includes/en/settings.md#buffers-buffer-high-watermark -->
 
 **Example**

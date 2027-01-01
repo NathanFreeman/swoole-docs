@@ -120,6 +120,8 @@ public function set(array $settings): bool
 
 #### Connections and timeouts {#connection-options}
 
+A nonzero third argument to `connect()` overrides the connection timeout and, after connecting, both I/O timeouts.
+
 Individual timeouts override `timeout`. Omitted values inherit global socket settings. The table shows their initial values.
 
 <!-- @include: @/includes/en/settings.md#connection-tcp-udp -->

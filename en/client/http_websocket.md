@@ -254,9 +254,9 @@ Set the third constructor argument to `true` for HTTPS. The client handles HTTP 
 
 #### Connections and timeouts {#http-connection}
 
-Individual timeouts override `timeout`. Omitted values inherit global socket settings. The table shows their initial values.
+`connect_timeout` controls connection establishment. HTTP response reads use a nonzero `recv($timeout)` argument, then `timeout`, then the global read timeout. `read_timeout` sets the underlying socket read timeout.
 
-<!-- @include: @/includes/en/settings.md#connection-tcp-udp -->
+<!-- @include: @/includes/en/settings.md#connection-http-client -->
 
 **Example**
 
@@ -264,7 +264,7 @@ Individual timeouts override `timeout`. Omitted values inherit global socket set
 <?php
 $client->set([
     'connect_timeout' => 2.0,
-    'read_timeout' => 5.0,
+    'timeout' => 5.0,
 ]);
 ```
 
@@ -285,6 +285,8 @@ $client->set([
 ```
 
 #### TLS settings {#set-tls}
+
+`ssl_client_cert_file` is for server-side verification. To present a client certificate, set `ssl_cert_file` and `ssl_key_file`.
 
 <!-- @include: @/includes/en/settings.md#tls-http -->
 
@@ -325,6 +327,7 @@ $client->set([
 
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
+| `package_max_length` | `int` | Receive limit in bytes for WebSocket frames. Does not limit regular HTTP response bodies | `2097152` |
 | `websocket_mask` | `bool` | Mask outgoing frames. Defaults to `true` on clients. | `true` |
 | `websocket_compression` | `bool` | Negotiate WebSocket compression. Requires zlib. | `false` |
 | `websocket_subprotocol` | `string` | The shared parser accepts this key. Send `Sec-WebSocket-Protocol` explicitly with `setHeaders()` for the client handshake. | Unset |
@@ -338,6 +341,7 @@ $client->set([
 <?php
 $client->set([
     'open_websocket_close_frame' => true,
+    'package_max_length' => 4 * 1024 * 1024,
 ]);
 ```
 

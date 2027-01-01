@@ -68,6 +68,8 @@ $client->set([
 
 #### TLS settings {#set-tls}
 
+`ssl_client_cert_file` is for server-side verification. To present a client certificate, set `ssl_cert_file` and `ssl_key_file`.
+
 <!-- @include: @/includes/en/settings.md#tls-http -->
 
 **Example**
@@ -98,12 +100,14 @@ $client->set([
 
 #### Idle connection checks {#idle-options}
 
+If `request()` has no positive timeout and `timeout` is unset, the response wait is unbounded.
+
 After the heartbeat coroutine starts, changes take effect on reconnection.
 
 | Option | Type | Description | Default |
 |:---|:---|:---|:---|
-| `heartbeat_check_interval` | `int` | Seconds between idle checks. Nonpositive values use the default | `3` |
-| `heartbeat_idle_time` | `int` | Idle time with no pending requests. Nonpositive values disable automatic closure | `10` |
+| `heartbeat_check_interval` | `float` | Seconds between idle checks. Nonpositive values use the default | `3` |
+| `heartbeat_idle_time` | `float` | Idle time with no pending requests. Nonpositive values disable automatic closure | `10` |
 
 **Example**
 

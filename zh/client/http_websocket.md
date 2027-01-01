@@ -254,9 +254,9 @@ HTTPS 连接请将构造函数的第三个参数设为 `true`。客户端自行�
 
 #### 连接与超时 {#http-connection}
 
-单项超时优先于 `timeout`。未设置时沿用全局套接字配置，下表列出初始值。
+`connect_timeout` 控制连接超时。等待 HTTP 响应时优先使用 `recv($timeout)` 的非零参数，其次是 `timeout`，两者均为零或省略时使用全局读取超时。`read_timeout` 设置底层套接字的读取超时。
 
-<!-- @include: @/includes/zh/settings.md#connection-tcp-udp -->
+<!-- @include: @/includes/zh/settings.md#connection-http-client -->
 
 **示例**
 
@@ -264,7 +264,7 @@ HTTPS 连接请将构造函数的第三个参数设为 `true`。客户端自行�
 <?php
 $client->set([
     'connect_timeout' => 2.0,
-    'read_timeout' => 5.0,
+    'timeout' => 5.0,
 ]);
 ```
 
@@ -285,6 +285,8 @@ $client->set([
 ```
 
 #### TLS 配置 {#set-tls}
+
+`ssl_client_cert_file` 用于服务端验证客户端。客户端需要提供自己的证书时，请设置 `ssl_cert_file` 和 `ssl_key_file`。
 
 <!-- @include: @/includes/zh/settings.md#tls-http -->
 
@@ -325,6 +327,7 @@ $client->set([
 
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
+| `package_max_length` | `int` | 接收 WebSocket 帧的长度上限（字节），不限制普通 HTTP 响应体 | `2097152` |
 | `websocket_mask` | `bool` | 发送帧时使用掩码，客户端默认 `true`。 | `true` |
 | `websocket_compression` | `bool` | 协商 WebSocket 消息压缩，需编译启用 zlib。 | `false` |
 | `websocket_subprotocol` | `string` | 共用解析器接收此键。客户端发起握手时请通过 `setHeaders()` 显式发送 `Sec-WebSocket-Protocol`。 | 未设置 |
@@ -338,6 +341,7 @@ $client->set([
 <?php
 $client->set([
     'open_websocket_close_frame' => true,
+    'package_max_length' => 4 * 1024 * 1024,
 ]);
 ```
 

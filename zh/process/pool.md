@@ -261,11 +261,17 @@ $pool->start();
 public function set(array $settings): void
 ```
 
+| 参数 | 说明 | 默认值 |
+|:---|:---|:---|
+| `$settings` | 进程池及运行时配置 | 必填 |
+
+在 `start()` 前设置。启用协程时，构造函数的 IPC 类型只能是 `SWOOLE_IPC_NONE` 或 `SWOOLE_IPC_UNIXSOCK`。
+
 **协程与进程退出**
 
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
-| `enable_coroutine` | `bool` | 是否启用协程 | `false` |
+| `enable_coroutine` | `bool` | 启用协程，省略时沿用构造函数的第 4 个参数 | `false` |
 | `max_wait_time` | `int` | 重载或关闭时等待工作进程退出的最长秒数。`0` 表示不设置强制终止定时器 | `3` |
 
 **示例**
@@ -322,6 +328,110 @@ $pool->on('Message', function (Process\Pool $pool, string $data) {
 });
 
 $pool->start();
+```
+
+#### 共用运行时配置 {#pool-runtime}
+
+以下配置也会影响当前进程的运行环境。`dns_cache_expire`、`dns_cache_capacity` 和 `exit_condition` 仅由 `Coroutine::set()` 或 `Scheduler::set()` 读取。
+
+#### 协程调度 {#set-coro}
+
+<!-- @include: @/includes/zh/settings.md#coro-max-coroutine -->
+
+**示例**
+
+```php
+<?php
+$pool->set([
+    'max_coroutine' => 5000,
+    'enable_deadlock_check' => true,
+]);
+```
+
+#### 全局套接字与 DNS {#set-global}
+
+<!-- @include: @/includes/zh/settings.md#global-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+$pool->set([
+    'socket_connect_timeout' => 3.0,
+    'socket_read_timeout' => 10.0,
+]);
+```
+
+#### HTTP/2 {#set-http2}
+
+<!-- @include: @/includes/zh/settings.md#http2-coroutine-api -->
+
+**示例**
+
+```php
+<?php
+$pool->set([
+    'http2_max_concurrent_streams' => 64,
+    'http2_max_headers' => 200,
+]);
+```
+
+#### 日志与调试 {#set-logs}
+
+<!-- @include: @/includes/zh/settings.md#logs-log-file -->
+
+**示例**
+
+```php
+<?php
+$pool->set([
+    'log_level' => SWOOLE_LOG_WARNING,
+    'log_date_with_microseconds' => true,
+]);
+```
+
+#### 事件与信号 {#set-events}
+
+<!-- @include: @/includes/zh/settings.md#events-enable-signalfd -->
+
+**示例**
+
+```php
+<?php
+$pool->set([
+    'enable_signalfd' => true,
+]);
+```
+
+#### 异步线程池 {#set-aio}
+
+| 配置项 | 类型 | 说明 | 默认值 |
+|:---|:---|:---|:---|
+| [`aio_core_worker_num`](/zh/server/setting.html#aio-core-worker-num) | `int` | AIO 核心线程数 | `CPU` |
+| [`aio_worker_num`](/zh/server/setting.html#aio-worker-num) | `int` | AIO 线程数上限 | `CPU×8` |
+<!-- @include: @/includes/zh/settings.md#aio-aio-max-wait-time -->
+
+**示例**
+
+```php
+<?php
+$pool->set([
+    'aio_core_worker_num' => 4,
+    'aio_worker_num' => 16,
+]);
+```
+
+#### io_uring {#set-uring}
+
+<!-- @include: @/includes/zh/settings.md#uring-iouring-entries -->
+
+**示例**
+
+```php
+<?php
+$pool->set([
+    'iouring_entries' => 4096,
+]);
 ```
 
 ### on

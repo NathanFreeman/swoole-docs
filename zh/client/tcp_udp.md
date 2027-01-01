@@ -120,6 +120,8 @@ public function set(array $settings): bool
 
 #### 连接与超时 {#connection-options}
 
+`connect()` 的第三个参数非零时，会覆盖连接超时，并在连接成功后覆盖读写超时。
+
 单项超时优先于 `timeout`。未设置时沿用全局套接字配置，下表列出初始值。
 
 <!-- @include: @/includes/zh/settings.md#connection-tcp-udp -->

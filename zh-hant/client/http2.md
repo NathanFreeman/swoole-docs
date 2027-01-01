@@ -160,6 +160,8 @@ $client->set([
 
 #### TLS 配置 {#set-tls}
 
+`ssl_client_cert_file` 用於服務端驗證客戶端。客戶端需要提供自己的證書時，請設置 `ssl_cert_file` 和 `ssl_key_file`。
+
 <!-- @include: @/includes/zh-hant/settings.md#tls-http -->
 
 **示例**

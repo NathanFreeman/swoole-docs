@@ -68,6 +68,8 @@ $client->set([
 
 #### TLS 配置 {#set-tls}
 
+`ssl_client_cert_file` 用于服务端验证客户端。客户端需要提供自己的证书时，请设置 `ssl_cert_file` 和 `ssl_key_file`。
+
 <!-- @include: @/includes/zh/settings.md#tls-http -->
 
 **示例**
@@ -98,12 +100,14 @@ $client->set([
 
 #### 空闲连接检测 {#idle-options}
 
+`request()` 未指定正超时且未配置 `timeout` 时，等待响应没有时间上限。
+
 检查协程启动后修改这两项，需要重新连接才会生效。
 
 | 配置项 | 类型 | 说明 | 默认值 |
 |:---|:---|:---|:---|
-| `heartbeat_check_interval` | `int` | 检查空闲连接的间隔，单位为秒。非正值使用默认值 | `3` |
-| `heartbeat_idle_time` | `int` | 无在途请求时的空闲关闭时间，非正值禁用自动关闭 | `10` |
+| `heartbeat_check_interval` | `float` | 检查空闲连接的间隔，单位为秒。非正值使用默认值 | `3` |
+| `heartbeat_idle_time` | `float` | 无在途请求时的空闲关闭时间，非正值禁用自动关闭 | `10` |
 
 **示例**
 

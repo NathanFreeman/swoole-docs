@@ -55,7 +55,9 @@ $server->set([
 
 #### TLS 配置 {#set-tls}
 
-<!-- @include: @/includes/zh/settings.md#tls-http -->
+`ssl_host_name` 和 `ssl_verify_host` 用于客户端校验服务器主机名。服务端验证客户端证书时使用 `ssl_verify_peer` 和 `ssl_client_cert_file`。
+
+<!-- @include: @/includes/zh/settings.md#tls-coroutine-server -->
 
 **示例**
 
