@@ -2,6 +2,80 @@
 
 `Swoole\Coroutine\Client` is a coroutineized wrapper around the underlying `Socket`, designed to provide a unified client programming interface for the `TCP`, `UDP`, and `Unix Socket` protocols. To use it, simply create a `Swoole\Coroutine\Client` object and start building network requests.
 
+## Properties
+
+### type
+
+Socket type passed to the constructor.
+
+```php
+public int $type;
+```
+
+### setting
+
+Client options supplied to `set()`.
+
+```php
+public ?array $setting;
+```
+
+### fd
+
+File descriptor of the underlying socket. Initially `-1`.
+
+```php
+public int $fd;
+```
+
+### socket
+
+Coroutine socket for this connection. It becomes `null` when released.
+
+```php
+public ?\Swoole\Coroutine\Socket $socket;
+```
+
+### connected
+
+Local connection state. Check the result of each I/O operation to detect a peer disconnect.
+
+```php
+public bool $connected;
+```
+
+### errCode
+
+Error code after a failed operation.
+
+```php
+public int $errCode;
+```
+
+### errMsg
+
+Message for the reported error.
+
+```php
+public string $errMsg;
+```
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Client(SWOOLE_SOCK_TCP);
+    $client->set(['read_timeout' => 2.0]);
+    if (!$client->connect('127.0.0.1', 9501, 1.0)) {
+        var_dump($client->errCode, $client->errMsg);
+        return;
+    }
+    var_dump($client->connected, $client->fd, $client->socket);
+    $client->close();
+});
+```
+
 ## Methods
 
 ### __construct
@@ -93,6 +167,20 @@ public function set(array $settings): bool
 | [`ssl_ciphers`](/en/server/setting.html#ssl-ciphers)           | Set the OpenSSL cipher suite.                                                                    | `'ECDHE-RSA-AES128-GCM-SHA256'`                                       |
 | [`ssl_ecdh_curve`](/en/server/setting.html#ssl-ecdh-curve)        | Controls the elliptic curve used for ECDH key exchange.                                                                 | `'secp256r1'`                                                         |
 | `ssl_grease`            | Enable the TLS GREASE (anti-ossification) extension to improve compatibility with non-standard servers; only applies to Google's `BoringSSL`.                                 | `true`                                                                |
+
+`http_proxy_user` is an alias of `http_proxy_username`. If both are supplied, `http_proxy_username` takes precedence.
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'http_proxy_host' => '127.0.0.1',
+    'http_proxy_port' => 8080,
+    'http_proxy_user' => 'demo',
+    'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
+]);
+```
 
 ### connect
 

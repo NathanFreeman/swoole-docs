@@ -66,7 +66,7 @@ public function write(string $content): bool
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$content` | 要發送的數據內容，最大長度不得超過 `2M`，受 `buffer_output_size` 配置項控制 | 必填 |
+| `$content` | 要發送的響應內容。進程模式下請留意 [output_buffer_size](/zh-hant/server/setting.html#output-buffer-size) 的限制 | 必填 |
 
 **返回值**：調用成功，返回 `true`，調用失敗或連接上下文不存在，返回 `false`。
 
@@ -103,7 +103,7 @@ public function end(?string $content = null): bool
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$content` | 要發送的數據內容，最大長度不得超過 `2M`，受 `buffer_output_size` 配置項控制 | `null` |
+| `$content` | 要發送的響應內容。進程模式下請留意 [output_buffer_size](/zh-hant/server/setting.html#output-buffer-size) 的限制 | `null` |
 
 **返回值**：調用成功，返回 `true`，調用失敗或連接上下文不存在，返回 `false`。
 
@@ -193,6 +193,12 @@ $server->start();
 ```
 
 ### cookie
+
+`setCookie()` 是 `cookie()` 的別名，參數和返回值相同。
+
+```php
+$response->setCookie('theme', 'light');
+```
 
 `HTTP` 響應攜帶的 `COOKIE` 信息，格式爲鍵值對數組。
 
@@ -309,7 +315,19 @@ $server->start();
 > - `Swoole` 允許設置多個相同 `$key` 的 `COOKIE`。
 > - 推薦使用 [Swoole\Http\Cookie](/zh-hant/server/class/cookie.html) 作爲方法的第一個入參，這樣設置起來簡單，不用再設置方法的剩餘參數。
 
+`setRawCookie()` 是 `rawcookie()` 的別名，參數和返回值相同。
+
+```php
+$response->setRawCookie('theme', 'light');
+```
+
 ### header
+
+`setHeader()` 是 `header()` 的別名，參數和返回值相同。
+
+```php
+$response->setHeader('Content-Type', 'text/plain');
+```
 
 `HTTP` 響應的頭部信息。類型爲數組，所有 `key` 均爲小寫。
 
@@ -489,13 +507,13 @@ $http->start();
 構造新的 `Swoole\Http\Response` 對象。
 
 ```php
-public static function create(object|array|int $server = -1, int $fd = -1): Response|false
+public static function create(object|array|int $server, int $fd = -1): Response|false
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
-| `$server` | [`Swoole\Server`](/zh-hant/server/tcp_udp.html) 或者 `Swoole\Coroutine\Socket` 對象，數組或者文件描述符 | `-1` |
-| `$fd` | 文件描述符。如果參數 `$server` 是 `Swoole\Server` 對象，`$fd` 是必填的 | `-1` |
+| `$server` | 連接的會話 ID、`Swoole\Server`、`Swoole\Coroutine\Socket` 或由服務器或套接字與未綁定響應的 `Swoole\Http\Request` 組成的數組 | 必填 |
+| `$fd` | 連接的會話 ID。直接傳入 `Swoole\Server` 或數組首項為該對象時必填 | `-1` |
 
 **返回值**：調用成功返回一個新的 `Swoole\Http\Response` 對象，調用失敗返回 `false`。
 
@@ -504,23 +522,17 @@ public static function create(object|array|int $server = -1, int $fd = -1): Resp
 ```php
 <?php
 use Swoole\Http\Server;
-use Swoole\Http\Request;
 use Swoole\Http\Response;
-use Swoole\Coroutine\Socket;
 
-$http = new Server('0.0.0.0', 9501);
-$http->on('request', function (Request $request, Response $response) use ($http) {
-    $response->detach();  // 必須執行detach
-    $newResponse = Response::create($response->fd);  // 可以傳入文件描述符來創建新的Response對象
-    $newResponse = Response::create($http);  // 可以傳入`Swoole\Server`或者它的子類來創建新的Response對象
-    $newResponse = Response::create([$http, $response]);  // 可以傳入數組，第一個是`Swoole\Server`或者它的子類，第二個是Response對象
-    
-    $socket = new Socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
-    $socket->connect('127.0.0.1', 9501);
-    $newResponse = Response::create($socket); // 可以傳入 Swoole\Coroutine\Socket 對象來創建新的 Response 對象
-    $newResponse->end('Hello World');
+$http = new Server('127.0.0.1', 9501);
+$http->on('request', function ($request, $response) use ($http) {
+    $fd = $response->fd;
+    $response->detach();
+    $reply = Response::create($http, $fd);
+    if ($reply !== false) {
+        $reply->end('Hello World');
+    }
 });
-
 $http->start();
 ```
 

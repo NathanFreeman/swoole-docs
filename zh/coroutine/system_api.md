@@ -301,12 +301,12 @@ run(function () use ($process) {
 和上述 [`wait`](#wait) 方法基本一致，不同的是此方法可以指定等待特定的进程。
 
 ```php
-public static function waitPid(int $pid = -1, float $timeout = -1): array|false
+public static function waitPid(int $pid, float $timeout = -1): array|false
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$pid` | 进程 ID，`-1` 表示任意进程，此时等价于 `wait` 方法；其它值可为任意自然数 | `-1` |
+| `$pid` | 进程 ID，`-1` 表示任意进程，此时等价于 `wait` 方法；其它值可为任意自然数 | 必填 |
 | `$timeout` | 超时时间，负数表示永不超时，单位为秒，最小精度为毫秒（`0.001` 秒） | `-1` |
 
 **返回值**：操作成功会返回一个数组，包含子进程的 `PID`、退出状态码、被哪种信号 `KILL`，失败返回 `false`。

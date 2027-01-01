@@ -4,6 +4,80 @@ If you have already read [Multi-Port Listening](/en/server/port.html), you will 
 
 You cannot `new` this object directly; instead, it is created through the main server's [listen](/en/server/methods.html#listen) method.
 
+## Properties
+
+### host
+
+Address bound to this listener.
+
+```php
+public string $host;
+```
+
+### port
+
+Listening port number.
+
+```php
+public int $port;
+```
+
+### type
+
+Type of the listening socket.
+
+```php
+public int $type;
+```
+
+### sock
+
+File descriptor of the listening socket.
+
+```php
+public int $sock;
+```
+
+### ssl
+
+Whether this port uses `SSL/TLS`.
+
+```php
+public bool $ssl;
+```
+
+### setting
+
+Options for this listener.
+
+```php
+public ?array $setting;
+```
+
+### connections
+
+Iterates over connections on this port only. See [Server::$connections](/en/server/properties.html#connections).
+
+```php
+public \Swoole\Connection\Iterator $connections;
+```
+
+**Example**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$port = $server->listen('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+if ($port === false) {
+    exit(1);
+}
+$server->on('receive', function ($server, $fd, $reactorId, $data) use ($port) {
+    var_dump($port->host, $port->port, $port->sock, count($port->connections));
+    $server->send($fd, $data);
+});
+$server->start();
+```
+
 ## Methods
 
 ### on
@@ -37,12 +111,14 @@ public function on(string $event_name, callable $callback): bool
 Configures different communication protocols for the main port and extra ports. For example, the main port handles `WebSocket` while an extra port handles `TCP` stream processing.
 
 ```php
-public function set(array $settings): void
+public function set(array $settings): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$settings` | Sets the server's runtime configuration | Required |
+
+**Return value** Returns `true` on success or `false` on failure.
 
 | Configuration options supported by this method | Description |
 |--------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
@@ -87,6 +163,17 @@ public function set(array $settings): void
 | [ssl_ecdh_curve](/en/server/setting.html#ssl-ecdh-curve)                       | Specifically controls the elliptic curve used during ECDH key exchange. |
 | [ssl_dhparam](/en/server/setting.html#ssl-dhparam)                             | Specifies strong parameters for Diffie-Hellman (DH) key exchange. When the server uses legacy DHE cipher suites, this directive tells the server which "large prime file" to use to generate ephemeral session keys, ensuring security. |
 | [ssl_sni_certs](/en/server/setting.html#ssl-sni-certs)                         | Sets SNI (Server Name Identification) certificates. |
+
+**Example**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$port = $server->listen('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+if ($port !== false) {
+    var_dump($port->set(['open_http_protocol' => true]));
+}
+```
 
 ### getCallback
 

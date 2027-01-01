@@ -202,6 +202,21 @@ PECL/PIE 或源碼安裝執行 `./configure` 時，可添加以下參數以開�
 | `--enable-debug-log` | 開啓內核 DEBUG 日誌。 | **生產環境禁用**，Swoole 4.2+。 |
 | `--enable-trace-log` | 開啓追蹤日誌，打印詳細調試信息。 | **僅供內核開發使用** |
 | `--enable-swoole-coro-time` | 啓用協程運行時間計算。 | |
+| `--with-nghttp2-dir=DIR` | 指定 `nghttp2` 的安裝前綴，編譯時從該目錄查找頭文件和庫。 | 例如 `/opt/nghttp2` |
+| `--enable-thread-context` | 使用線程實現協程上下文切換。 | 與 `--enable-swoole-thread` 的用途不同 |
+| `--enable-asan` | 啟用 `AddressSanitizer` 檢查內存訪問錯誤。 | 開發測試 |
+| `--enable-swoole-coverage` | 生成擴展測試的代碼覆蓋率數據。 | 開發測試 |
+| `--enable-swoole-dev` | 啟用擴展開發使用的編譯選項。 | 開發測試 |
+
+**示例**
+
+在源碼目錄使用自定義路徑下的 `nghttp2` 編譯擴展。
+
+```shell
+phpize
+./configure --with-nghttp2-dir=/opt/nghttp2
+make
+```
 
 ## 特殊平臺與環境
 

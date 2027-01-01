@@ -15,6 +15,28 @@
 > [!NOTE]
 > Thread locks require `PHP` in `ZTS` mode and `Swoole` compiled with the `--enable-swoole-thread` option; otherwise the `Swoole\Thread\Lock` class does not exist.
 
+## Properties
+
+### errCode
+
+Error code for process, thread and coroutine locks. Initially `0`. When the underlying lock or unlock operation fails, the method returns `false` and records the error here. Success leaves the previous code unchanged.
+
+```php
+public int $errCode;
+```
+
+**Example**
+
+```php
+<?php
+$lock = new Swoole\Lock(SWOOLE_MUTEX);
+if ($lock->lock(LOCK_EX)) {
+    $lock->unlock();
+} else {
+    var_dump($lock->errCode);
+}
+```
+
 ## Methods
 
 ### __construct

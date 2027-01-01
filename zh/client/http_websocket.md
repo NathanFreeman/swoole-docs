@@ -125,6 +125,34 @@ public int $downloadOffset;
 public int $statusCode;
 ```
 
+请求失败时，`statusCode` 可能为负数。用 `errCode` 和 `errMsg` 查看具体原因。
+
+| 常量 | 值 | 说明 |
+|:---|:---|:---|
+| `SWOOLE_HTTP_CLIENT_ESTATUS_CONNECT_FAILED` | `-1` | 建立连接失败 |
+| `SWOOLE_HTTP_CLIENT_ESTATUS_REQUEST_TIMEOUT` | `-2` | 请求超时 |
+| `SWOOLE_HTTP_CLIENT_ESTATUS_SERVER_RESET` | `-3` | 服务端断开连接 |
+| `SWOOLE_HTTP_CLIENT_ESTATUS_SEND_FAILED` | `-4` | 发送请求失败 |
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set(['timeout' => 1.0]);
+    $client->get('/');
+    if ($client->statusCode === SWOOLE_HTTP_CLIENT_ESTATUS_REQUEST_TIMEOUT) {
+        echo "timeout\n";
+    } elseif ($client->statusCode < 0) {
+        var_dump($client->errCode, $client->errMsg);
+    } else {
+        var_dump($client->statusCode);
+    }
+    $client->close();
+});
+```
+
 ### headers
 
 > [!TIP]
@@ -554,7 +582,7 @@ public function addData(string $data, string $name, ?string $type = null, ?strin
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
-| `$data` | 数据内容【必选参数，最大长度不得超过 `buffer_output_size`】 | 必填 |
+| `$data` | 要发送的 WebSocket 消息内容 | 必填 |
 | `$name` | 表单的名称【必选参数，对应服务端 `$_FILES['name']`】 | 必填 |
 | `$type` | 文件的 `MIME` 格式【可选参数，默认为 `application/octet-stream`】（原文记作 `$mimeType`） | `null` |
 | `$filename` | 文件名称【可选参数，默认为 `$name`】 | `null` |

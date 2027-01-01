@@ -202,6 +202,21 @@ When running `./configure` during a PECL/PIE or source installation, the followi
 | `--enable-debug-log` | Enables kernel DEBUG logging. | **Disable in production**, Swoole 4.2+. |
 | `--enable-trace-log` | Enables trace logging, printing detailed debug information. | **For kernel development only** |
 | `--enable-swoole-coro-time` | Enables coroutine runtime measurement. | |
+| `--with-nghttp2-dir=DIR` | Search this installation prefix for `nghttp2` headers and libraries. | For example, `/opt/nghttp2` |
+| `--enable-thread-context` | Use a thread-based coroutine context. | Independent of `--enable-swoole-thread` |
+| `--enable-asan` | Enable `AddressSanitizer` to detect memory access errors. | Development and testing |
+| `--enable-swoole-coverage` | Collect code coverage data for extension tests. | Development and testing |
+| `--enable-swoole-dev` | Enable compiler flags for extension development. | Development and testing |
+
+**Example**
+
+Build the extension from the source directory with a custom `nghttp2` installation.
+
+```shell
+phpize
+./configure --with-nghttp2-dir=/opt/nghttp2
+make
+```
 
 ## Special Platforms and Environments
 

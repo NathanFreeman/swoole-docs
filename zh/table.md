@@ -441,6 +441,12 @@ $table->set('zzz', ['name' => '张三', 'age' => 20, 'gender' => 1]);
 $table->exists('zzz');
 ```
 
+`exist()` 是 `exists()` 的别名，参数和返回值相同。
+
+```php
+var_dump($table->exist('user:1'));
+```
+
 ### incr
 
 将 `Swoole\Table::TYPE_INT` 或者 `Swoole\Table::TYPE_FLOAT` 类型的值原子自增。
@@ -642,6 +648,31 @@ $table->set('yyy', ['name' => '赵二', 'age' => 20, 'gender' => 1]);
 var_dump($table->stats());
 ```
 
+### Iterator
+
+`foreach` 遍历共享内存表时会依次调用以下方法。
+
+| 方法 | 说明 |
+|:---|:---|
+| `rewind()` | 回到起始位置 |
+| `valid()` | 判断当前位置是否有记录 |
+| `key()` | 获取当前行的键 |
+| `current()` | 获取当前行的数据 |
+| `next()` | 移到下一行 |
+
+**示例**
+
+```php
+<?php
+$table = new Swoole\Table(1024);
+$table->column('count', Swoole\Table::TYPE_INT);
+$table->create();
+$table->set('visits', ['count' => 1]);
+for ($table->rewind(); $table->valid(); $table->next()) {
+    echo $table->key(), ' ', $table->current()['count'], PHP_EOL;
+}
+```
+
 ## 在异步服务器中使用
 
 `Swoole\Table` 必须在 `$server->start()` 之前创建。异步服务器启动时会 `fork` 出多个 `worker` 进程，`start()` 之前创建的 `Table` 会被所有 `worker` 进程继承，各进程读写的是同一块共享内存；若在 `onWorkerStart` 回调中创建，每个 `worker` 进程会各自创建一张独立的表，数据无法在进程间共享。
@@ -682,5 +713,3 @@ $server->start();
 - `Swoole\Table` 类实现了 [Iterator（迭代器）接口](https://www.php.net/manual/zh/class.iterator.php) 和 [Countable接口](https://www.php.net/manual/zh/class.countable.php)，可以使用 `foreach` 进行遍历。
 - 请勿在遍历期间 `Swoole\Table` 进行删除操作（可将所有 `key` 取出后进行删除）。
 - 应用代码无需加锁，`Swoole\Table` 内置行锁自旋锁，所有操作均是 `多线程 / 多进程` 安全。用户层完全不需要考虑数据同步问题。
-
-

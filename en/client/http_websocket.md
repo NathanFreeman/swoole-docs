@@ -125,6 +125,34 @@ The status code of the current request.
 public int $statusCode;
 ```
 
+If a request fails, `statusCode` can be negative. Check `errCode` and `errMsg` for details.
+
+| Constant | Value | Meaning |
+|:---|:---|:---|
+| `SWOOLE_HTTP_CLIENT_ESTATUS_CONNECT_FAILED` | `-1` | Connection failed |
+| `SWOOLE_HTTP_CLIENT_ESTATUS_REQUEST_TIMEOUT` | `-2` | Request timed out |
+| `SWOOLE_HTTP_CLIENT_ESTATUS_SERVER_RESET` | `-3` | Server reset the connection |
+| `SWOOLE_HTTP_CLIENT_ESTATUS_SEND_FAILED` | `-4` | Failed to send the request |
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Http\Client('127.0.0.1', 9501);
+    $client->set(['timeout' => 1.0]);
+    $client->get('/');
+    if ($client->statusCode === SWOOLE_HTTP_CLIENT_ESTATUS_REQUEST_TIMEOUT) {
+        echo "timeout\n";
+    } elseif ($client->statusCode < 0) {
+        var_dump($client->errCode, $client->errMsg);
+    } else {
+        var_dump($client->statusCode);
+    }
+    $client->close();
+});
+```
+
 ### headers
 
 > [!TIP]
@@ -554,7 +582,7 @@ public function addData(string $data, string $name, ?string $type = null, ?strin
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$data` | Data content [required; the maximum length must not exceed `buffer_output_size`] | Required |
+| `$data` | WebSocket message payload | Required |
 | `$name` | Form field name [required; corresponds to `$_FILES['name']` on the server side] | Required |
 | `$type` | `MIME` type of the file [optional; defaults to `application/octet-stream`] (referred to as `$mimeType` in the original text) | `null` |
 | `$filename` | File name [optional; defaults to `$name`] | `null` |

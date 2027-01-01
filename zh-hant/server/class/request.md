@@ -73,6 +73,24 @@ $http->on('request', function(Request $request, Response $response) {
 $http->start(); 
 ```
 
+### trailer
+
+接收到的 `HTTP/2` 請求尾部字段。沒有尾部字段時可以用 `??` 指定默認值。
+
+```php
+public ?array $trailer;
+```
+
+**示例**
+
+```php
+<?php
+$server->on('request', function ($request, $response) {
+    $checksum = $request->trailer['x-checksum'] ?? '';
+    $response->end($checksum);
+});
+```
+
 ### server
 
 `HTTP` 請求相關的服務器信息，相當於 `PHP` 的 `$_SERVER` 數組。包含了 `HTTP` 請求的方法，`URL` 路徑，客戶端 `IP` 等信息。
@@ -204,6 +222,26 @@ $http->start();
 | `tmp_name` | 上傳的臨時文件，文件名以 `/tmp/swoole.upfile` 開頭 |
 | `error` | 錯誤碼 |
 | `size` | 上傳文件大小 |
+
+### tmpfiles
+
+保存上傳文件的臨時路徑。需要保留文件時，請在請求對象釋放之前將文件移到目標目錄。表單字段、原文件名等信息見 [files](#files)。
+
+```php
+public ?array $tmpfiles;
+```
+
+**示例**
+
+```php
+<?php
+$server->on('request', function ($request, $response) {
+    foreach ($request->tmpfiles ?? [] as $path) {
+        var_dump($path, filesize($path));
+    }
+    $response->end('OK');
+});
+```
 
 ## 方法
 

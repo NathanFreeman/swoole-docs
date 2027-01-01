@@ -115,3 +115,24 @@ $server->on('receive', function(Server $server, int $fd, int $reactorId, string 
 });
 $server->start();
 ```
+
+### __toString
+
+把幀對象轉換成字符串時自動調用。返回值是包含幀頭和載荷的二進制數據。只需要消息內容時讀取 `$frame->data`。
+
+```php
+public function __toString(): string
+```
+
+**示例**
+
+```php
+<?php
+use Swoole\WebSocket\Frame;
+
+$frame = new Frame();
+$frame->opcode = WEBSOCKET_OPCODE_TEXT;
+$frame->data = 'hello';
+$bytes = (string) $frame;
+var_dump(bin2hex($bytes), Frame::unpack($bytes)->data);
+```

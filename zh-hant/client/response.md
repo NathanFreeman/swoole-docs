@@ -33,7 +33,7 @@ public int $statusCode = 0;
 
 ### pipeline
 
-是否啓用流式發送模式。默認 `false`。爲 `true` 時保持 `HTTP/2` 流打開。
+`true` 表示這次只讀到部分響應，還需繼續讀取同一 `streamId` 的後續數據。默認值為 `false`。分段發送請求體由 [Request::$pipeline](/zh-hant/client/request.html#pipeline) 控制。
 
 ```php
 public bool $pipeline = false;
@@ -45,6 +45,35 @@ public bool $pipeline = false;
 
 ```php
 public array $headers = [];
+```
+
+### trailers
+
+`HTTP/2` 響應正文之後收到的尾部字段。為兼容已有代碼，這些字段也會寫入 `headers`。分段讀取時，在最後一次響應中檢查 `trailers`。
+
+```php
+public ?array $trailers;
+```
+
+**示例**
+
+以下示例在協程內使用已連接的客戶端，僅發送一個請求。
+
+```php
+<?php
+$request = new Swoole\Http2\Request();
+$request->path = '/stream';
+$request->usePipelineRead = true;
+if ($client->send($request) === false) {
+    return;
+}
+while (($response = $client->read(5.0)) !== false) {
+    echo $response->data ?? '';
+    if (!$response->pipeline) {
+        var_dump($response->trailers ?? []);
+        break;
+    }
+}
 ```
 
 ### set_cookie_headers

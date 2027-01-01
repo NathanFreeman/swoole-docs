@@ -115,3 +115,24 @@ $server->on('receive', function(Server $server, int $fd, int $reactorId, string 
 });
 $server->start();
 ```
+
+### __toString
+
+Casting a frame to a string packs the header and payload into a binary WebSocket frame. Read `$frame->data` for the payload alone.
+
+```php
+public function __toString(): string
+```
+
+**Example**
+
+```php
+<?php
+use Swoole\WebSocket\Frame;
+
+$frame = new Frame();
+$frame->opcode = WEBSOCKET_OPCODE_TEXT;
+$frame->data = 'hello';
+$bytes = (string) $frame;
+var_dump(bin2hex($bytes), Frame::unpack($bytes)->data);
+```

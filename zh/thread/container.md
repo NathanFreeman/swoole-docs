@@ -19,6 +19,31 @@
 
 - `Thread\ArrayList` 和 `Thread\Map` 实现了 `ArrayAccess` 和 `Countable` 接口，可以直接作为数组操作。
 
+### ArrayAccess
+
+`Map` 和 `ArrayList` 支持数组下标操作。`ArrayList` 使用整数下标，`Map` 也可以使用字符串键。
+
+| 写法 | 对应方法 |
+|:---|:---|
+| `isset($items[$key])` | `offsetExists($key)` |
+| `$items[$key]` | `offsetGet($key)` |
+| `$items[$key] = $value` | `offsetSet($key, $value)` |
+| `unset($items[$key])` | `offsetUnset($key)` |
+
+**示例**
+
+```php
+<?php
+$map = new Swoole\Thread\Map();
+$list = new Swoole\Thread\ArrayList(['red']);
+$map['color'] = 'blue';
+if (isset($map['color'])) {
+    $list[0] = $map['color'];
+    unset($map['color']);
+}
+var_dump($list[0], isset($map['color']));
+```
+
 ## ArrayList
 
 并发的 `ArrayList` 结构，仅支持数字索引下标操作，非数字将进行一次强制转换操作。

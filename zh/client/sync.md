@@ -157,6 +157,20 @@ $client->set([
 ]);
 ```
 
+`http_proxy_user` 是 `http_proxy_username` 的别名。两者同时设置时优先使用 `http_proxy_username`。
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'http_proxy_host' => '127.0.0.1',
+    'http_proxy_port' => 8080,
+    'http_proxy_user' => 'demo',
+    'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
+]);
+```
+
 ### connect
 
 连接服务器。
@@ -621,6 +635,14 @@ foreach ($except as $client) {
 
 > [!TIP]
 > 可读只表示底层套接字有读取事件。启用自动分包时，`recv()` 仍可能等待剩余字节。反过来，已保存在客户端分包缓冲区中的下一条消息也不会让底层套接字产生新的可读事件。
+
+`swoole_select()` 是 `swoole_client_select()` 的别名，参数和返回值相同。仅适用于非 Windows 平台。
+
+```php
+$read = [$client];
+$write = $except = [];
+$count = swoole_select($read, $write, $except, 1.0);
+```
 
 ## 示例
 

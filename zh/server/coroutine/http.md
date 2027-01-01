@@ -2,6 +2,81 @@
 
 - `Swoole\Coroutine\Http\Server` 是 `Swoole` 基于协程实现的轻量级高性能 `HTTP` 服务器。它最大的特点是：**允许开发者以同步顺序的代码风格，获得非阻塞 I/O 的高并发性能**。底层通过协程的自动挂起与恢复，在等待 I/O 时让出 CPU，从而在**单进程内即可支撑海量连接**。
 
+## 属性
+
+### host
+
+服务器监听的地址。
+
+```php
+public string $host;
+```
+
+### port
+
+实际监听端口。构造时传入 `0`，可从这里读取系统分配的端口。
+
+```php
+public int $port;
+```
+
+### fd
+
+监听套接字的文件描述符。
+
+```php
+public int $fd;
+```
+
+### ssl
+
+是否启用了 `SSL/TLS`。
+
+```php
+public bool $ssl;
+```
+
+### settings
+
+通过 `set()` 传入的服务器配置。
+
+```php
+public ?array $settings;
+```
+
+### errCode
+
+底层套接字操作失败时记录的错误码。
+
+```php
+public int $errCode;
+```
+
+### errMsg
+
+与 `errCode` 对应的错误信息。
+
+```php
+public string $errMsg;
+```
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Http\Server('127.0.0.1', 0);
+    $server->set(['http_parse_cookie' => true]);
+    var_dump($server->host, $server->port, $server->fd, $server->ssl, $server->settings);
+    $server->handle('/', function ($request, $response) {
+        $response->end('OK');
+    });
+    if (!$server->start()) {
+        var_dump($server->errCode, $server->errMsg);
+    }
+});
+```
+
 ## 方法
 
 ### __construct

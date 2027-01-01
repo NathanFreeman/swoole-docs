@@ -4,6 +4,72 @@
 
 相比用 [Swoole\Process](/zh-hant/process/process.html) 手寫多進程，`Swoole\Process\Pool` 封裝層次更高，進程管理代碼更少。配合[協程 TCP/UDP 服務器](/zh-hant/server/coroutine/tcp_udp.html#示例)可創建純協程風格、利用多核 `CPU` 的服務端程序。
 
+## 屬性
+
+### master_pid
+
+進程池啟動後主進程的 `PID`。
+
+```php
+public int $master_pid;
+```
+
+### workerId
+
+當前工作進程的編號，從 `0` 開始。在 `WorkerStart` 回調中讀取。
+
+```php
+public int $workerId;
+```
+
+### workerPid
+
+當前工作進程的系統進程號。
+
+```php
+public int $workerPid;
+```
+
+### running
+
+當前進程記錄的進程池運行狀態。
+
+```php
+public bool $running;
+```
+
+### workerRunning
+
+當前工作進程是否仍在運行。
+
+```php
+public bool $workerRunning;
+```
+
+### workers
+
+通過 `getProcess()` 獲取並緩存的進程對象，按工作進程編號索引。
+
+```php
+public ?array $workers;
+```
+
+**示例**
+
+```php
+<?php
+use Swoole\Process\Pool;
+
+$pool = new Pool(1);
+$pool->set(['max_wait_time' => 5]);
+$pool->on('WorkerStart', function (Pool $pool, int $id) {
+    var_dump($pool->master_pid, $pool->workerId, $pool->workerPid);
+    var_dump($pool->running, $pool->workerRunning);
+    $pool->shutdown();
+});
+$pool->start();
+```
+
 ## 方法
 
 ### __construct
@@ -200,6 +266,7 @@ public function set(array $settings): void
 | `enable_coroutine` | `bool` | 是否啓用協程 | `false` |
 | `enable_message_bus` | `bool` | 啓用消息總線。爲 `true` 時底層將大數據切分爲小塊逐塊發送 | `false` |
 | `max_package_size` | `int` | 進程可接收的最大數據量，單位爲字節 | `2 * 1024 * 1024` |
+| `max_wait_time` | `int` | 重載或關閉時等待工作進程退出的最長秒數。`0` 表示不設置強制終止定時器 | `3` |
 
 - `enable_message_bus` 爲 `true` 時 `max_package_size` 無效，底層拆分發送、合併接收。
 - `SWOOLE_IPC_MSGQUEUE` 模式下 `max_package_size` 無效，底層單次最多接收 `65536`。
@@ -672,4 +739,3 @@ $pool->start();
 
 > [!NOTE]
 > 用法見 [Socket 客戶端](/zh-hant/client/socket.html) 與 [Swoole\Process](/zh-hant/process/process.html#exportsocket)。
-

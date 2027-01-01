@@ -72,6 +72,8 @@ var_dump(swoole_strerror(swoole_last_error(), SWOOLE_STRERROR_SWOOLE));
 
 ### swoole_strerror
 
+擴展錯誤編號可查閱[錯誤碼](/zh-hant/error_codes.html)，錯誤類型見[常量](/zh-hant/constants.html)。
+
 將錯誤碼轉換成錯誤信息。
 
 ```php
@@ -329,6 +331,12 @@ function swoole_mime_type_get(string $filename): string
 | `$filename` | 文件名，函數內部會提取其後綴進行查找 | 必填 |
 
 **返回值**：對應的 MIME 類型字符串；後綴不存在時返回 `application/octet-stream`。
+
+`swoole_get_mime_type()` 是 `swoole_mime_type_get()` 的別名，參數和返回值相同。
+
+```php
+echo swoole_get_mime_type('index.html');
+```
 
 ### swoole_mime_type_exists
 

@@ -2,6 +2,81 @@
 
 - `Swoole\Coroutine\Http\Server` 是 `Swoole` 基於協程實現的輕量級高性能 `HTTP` 服務器。它最大的特點是：**允許開發者以同步順序的代碼風格，獲得非阻塞 I/O 的高併發性能**。底層通過協程的自動掛起與恢復，在等待 I/O 時讓出 CPU，從而在**單進程內即可支撐海量連接**。
 
+## 屬性
+
+### host
+
+服務器監聽的地址。
+
+```php
+public string $host;
+```
+
+### port
+
+實際監聽端口。構造時傳入 `0`，可從這里讀取系統分配的端口。
+
+```php
+public int $port;
+```
+
+### fd
+
+監聽套接字的文件描述符。
+
+```php
+public int $fd;
+```
+
+### ssl
+
+是否啟用了 `SSL/TLS`。
+
+```php
+public bool $ssl;
+```
+
+### settings
+
+通過 `set()` 傳入的服務器配置。
+
+```php
+public ?array $settings;
+```
+
+### errCode
+
+底層套接字操作失敗時記錄的錯誤碼。
+
+```php
+public int $errCode;
+```
+
+### errMsg
+
+與 `errCode` 對應的錯誤信息。
+
+```php
+public string $errMsg;
+```
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Http\Server('127.0.0.1', 0);
+    $server->set(['http_parse_cookie' => true]);
+    var_dump($server->host, $server->port, $server->fd, $server->ssl, $server->settings);
+    $server->handle('/', function ($request, $response) {
+        $response->end('OK');
+    });
+    if (!$server->start()) {
+        var_dump($server->errCode, $server->errMsg);
+    }
+});
+```
+
 ## 方法
 
 ### __construct

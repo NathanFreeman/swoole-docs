@@ -521,12 +521,14 @@ Process::wait();
 Set whether the socket is blocking.
 
 ```php
-public function setBlocking(bool $blocking): void
+public function setBlocking(bool $blocking): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$blocking` | `true` for blocking, `false` for non-blocking | Required |
+
+**Return value** Returns `true` on success or `false` on failure.
 
 > [!NOTE]
 > Newly created process sockets are blocking by default; reads and writes during `unixSocket` communication block the process.
@@ -544,7 +546,7 @@ $process = new Process(function (Process $child) {
 $process->start();
 
 // Non-blocking: returns false immediately when the pipe has no data
-$process->setBlocking(false);
+var_dump($process->setBlocking(false));
 var_dump($process->read());
 
 // Read again after restoring blocking mode
@@ -881,13 +883,13 @@ $process->freeQueue();
 Register an async signal listener, implemented with `signalfd` and the `EventLoop`.
 
 ```php
-public static function signal(int $signo, ?callable $callback): bool
+public static function signal(int $signo, ?callable $callback = null): bool
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$signo` | Signal number | Required |
-| `$callback` | Signal callback function; pass `null` to remove the listener | Required |
+| `$callback` | Signal handler. Omit it or pass `null` to remove the listener. | `null` |
 
 - The callback will not run in a blocking program; use `pcntl_signal` from the `pcntl` extension instead.
 - Setting the same signal again overwrites the existing callback.
@@ -902,6 +904,7 @@ public static function signal(int $signo, ?callable $callback): bool
 <?php
 Swoole\Process::signal(SIGTERM, function ($signo) {
     echo "shutdown.";
+    Swoole\Process::signal($signo);
 });
 ```
 

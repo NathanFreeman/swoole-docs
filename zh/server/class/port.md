@@ -4,6 +4,80 @@
 
 你不能直接 `new` 这个对象，而是通过主服务器的 [listen](/zh/server/methods.html#listen) 方法来创建。
 
+## 属性
+
+### host
+
+该端口绑定的地址。
+
+```php
+public string $host;
+```
+
+### port
+
+监听端口号。
+
+```php
+public int $port;
+```
+
+### type
+
+监听套接字的类型。
+
+```php
+public int $type;
+```
+
+### sock
+
+监听套接字的文件描述符。
+
+```php
+public int $sock;
+```
+
+### ssl
+
+该端口是否启用了 `SSL/TLS`。
+
+```php
+public bool $ssl;
+```
+
+### setting
+
+该端口的配置。
+
+```php
+public ?array $setting;
+```
+
+### connections
+
+只遍历当前端口的连接。用法见 [Server::$connections](/zh/server/properties.html#connections)。
+
+```php
+public \Swoole\Connection\Iterator $connections;
+```
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$port = $server->listen('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+if ($port === false) {
+    exit(1);
+}
+$server->on('receive', function ($server, $fd, $reactorId, $data) use ($port) {
+    var_dump($port->host, $port->port, $port->sock, count($port->connections));
+    $server->send($fd, $data);
+});
+$server->start();
+```
+
 ## 方法
 
 ### on
@@ -37,12 +111,14 @@ public function on(string $event_name, callable $callback): bool
 为主端口和额外端口配置不同的通信协议。例如，主端口处理 `WebSocket`，额外端口处理 `TCP` 流式处理
 
 ```php
-public function set(array $settings): void
+public function set(array $settings): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$settings` | 设置服务器运行时的配置 | 必填 |
+
+**返回值**：成功返回 `true`，失败返回 `false`。
 
 | 该方法支持的配置项                                                                      | 说明                                                                                                 |
 |--------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
@@ -87,6 +163,17 @@ public function set(array $settings): void
 | [ssl_ecdh_curve](/zh/server/setting.html#ssl-ecdh-curve)                       | 专门控制 ECDH 密钥交换过程中所使用的椭圆曲线。                                                                         |
 | [ssl_dhparam](/zh/server/setting.html#ssl-dhparam)                             | 用于指定 Diffie-Hellman (DH) 密钥交换所使用的强参数。当服务器使用老式的 DHE 加密套件时，这个指令告诉服务器应该使用哪个“大质数文件”来生成临时的会话密钥，从而保证安全性。                                                                     |
 | [ssl_sni_certs](/zh/server/setting.html#ssl-sni-certs)                         | 设置 SNI (Server Name Identification) 证书。                                                             |
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$port = $server->listen('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+if ($port !== false) {
+    var_dump($port->set(['open_http_protocol' => true]));
+}
+```
 
 ### getCallback
 

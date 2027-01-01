@@ -178,6 +178,38 @@ if (empty(Thread::getArguments())) {
 }
 ```
 
+### Swoole\Thread\Error
+
+When a thread reconstructs a stream or socket, duplicating its descriptor or creating the resource may fail. In that case the thread can receive a `Swoole\Thread\Error` object. Its read-only `code` property holds the system error number.
+
+```php
+public readonly int $code;
+```
+
+**Example**
+
+```php
+<?php
+use Swoole\Thread;
+
+$args = Thread::getArguments();
+if (empty($args)) {
+    $pair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+    if ($pair === false) {
+        exit(1);
+    }
+    fwrite($pair[0], "hello\n");
+    $thread = new Thread(__FILE__, $pair[1]);
+    $thread->join();
+    fclose($pair[0]);
+    fclose($pair[1]);
+} elseif ($args[0] instanceof Thread\Error) {
+    var_dump($args[0]->code);
+} else {
+    echo fread($args[0], 6);
+}
+```
+
 ## Methods
 
 ### __construct

@@ -12,6 +12,14 @@ The `ID` of the `worker` process that the data comes from. This property is an `
 public int $source_worker_id
 ```
 
+### worker_id
+
+ID of the sending worker. It has the same value as `source_worker_id`.
+
+```php
+public int $worker_id;
+```
+
 ### dispatch_time
 
 The arrival time of the pipe message. This property is a `double`.
@@ -46,6 +54,7 @@ $server->set([
 ]);
 
 $server->on('pipeMessage', function (Server $server, PipeMessage $message) {
+    var_dump($message->worker_id === $message->source_worker_id);
     printf("from worker %d: %s\n", $message->source_worker_id, $message->data);
 });
 

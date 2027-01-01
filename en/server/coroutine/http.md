@@ -2,6 +2,81 @@
 
 - `Swoole\Coroutine\Http\Server` is a lightweight, high-performance `HTTP` server implemented by `Swoole` on top of coroutines. Its biggest feature: **it allows developers to write synchronous, sequential code while achieving the high-concurrency performance of non-blocking I/O**. Under the hood, coroutines automatically suspend and resume, yielding the CPU while waiting for I/O, so a **single process can support massive numbers of connections**.
 
+## Properties
+
+### host
+
+Address the server listens on.
+
+```php
+public string $host;
+```
+
+### port
+
+Bound port. When the constructor receives `0`, read the port assigned by the OS here.
+
+```php
+public int $port;
+```
+
+### fd
+
+File descriptor of the listening socket.
+
+```php
+public int $fd;
+```
+
+### ssl
+
+Whether `SSL/TLS` is enabled.
+
+```php
+public bool $ssl;
+```
+
+### settings
+
+Server options passed to `set()`.
+
+```php
+public ?array $settings;
+```
+
+### errCode
+
+Error code reported by the underlying socket.
+
+```php
+public int $errCode;
+```
+
+### errMsg
+
+Message associated with `errCode`.
+
+```php
+public string $errMsg;
+```
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $server = new Swoole\Coroutine\Http\Server('127.0.0.1', 0);
+    $server->set(['http_parse_cookie' => true]);
+    var_dump($server->host, $server->port, $server->fd, $server->ssl, $server->settings);
+    $server->handle('/', function ($request, $response) {
+        $response->end('OK');
+    });
+    if (!$server->start()) {
+        var_dump($server->errCode, $server->errMsg);
+    }
+});
+```
+
 ## Methods
 
 ### __construct

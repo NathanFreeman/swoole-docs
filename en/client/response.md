@@ -33,7 +33,7 @@ public int $statusCode = 0;
 
 ### pipeline
 
-Whether streaming send mode is enabled. Defaults to `false`. When `true`, the `HTTP/2` stream stays open.
+`true` means the response is incomplete. Continue reading data for the same `streamId`. The default is `false`. [Request::$pipeline](/en/client/request.html#pipeline) controls sending a request body in chunks.
 
 ```php
 public bool $pipeline = false;
@@ -45,6 +45,35 @@ The HTTP headers returned by the server.
 
 ```php
 public array $headers = [];
+```
+
+### trailers
+
+Trailing fields received after the `HTTP/2` response body. They also appear in `headers` for backward compatibility. When reading chunks, check `trailers` on the final response.
+
+```php
+public ?array $trailers;
+```
+
+**Example**
+
+This example uses a connected client inside a coroutine with one request in flight.
+
+```php
+<?php
+$request = new Swoole\Http2\Request();
+$request->path = '/stream';
+$request->usePipelineRead = true;
+if ($client->send($request) === false) {
+    return;
+}
+while (($response = $client->read(5.0)) !== false) {
+    echo $response->data ?? '';
+    if (!$response->pipeline) {
+        var_dump($response->trailers ?? []);
+        break;
+    }
+}
 ```
 
 ### set_cookie_headers

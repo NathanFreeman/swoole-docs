@@ -15,6 +15,28 @@
 > [!NOTE]
 > 線程鎖要求 `PHP` 爲 `ZTS` 版本，且編譯 `Swoole` 時開啓了 `--enable-swoole-thread` 選項，否則 `Swoole\Thread\Lock` 類不存在。
 
+## 屬性
+
+### errCode
+
+進程鎖、線程鎖和協程鎖的錯誤碼，初始值為 `0`。底層加鎖或解鎖失敗時，方法返回 `false`，並將錯誤碼寫入此屬性。成功時不會清除上次的錯誤碼。
+
+```php
+public int $errCode;
+```
+
+**示例**
+
+```php
+<?php
+$lock = new Swoole\Lock(SWOOLE_MUTEX);
+if ($lock->lock(LOCK_EX)) {
+    $lock->unlock();
+} else {
+    var_dump($lock->errCode);
+}
+```
+
 ## 方法
 
 ### __construct

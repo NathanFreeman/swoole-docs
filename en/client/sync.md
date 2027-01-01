@@ -157,6 +157,20 @@ $client->set([
 ]);
 ```
 
+`http_proxy_user` is an alias of `http_proxy_username`. If both are supplied, `http_proxy_username` takes precedence.
+
+**Example**
+
+```php
+<?php
+$client->set([
+    'http_proxy_host' => '127.0.0.1',
+    'http_proxy_port' => 8080,
+    'http_proxy_user' => 'demo',
+    'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
+]);
+```
+
 ### connect
 
 Connect to a server.
@@ -621,6 +635,14 @@ foreach ($except as $client) {
 
 > [!TIP]
 > Readability concerns the underlying socket. Framed reads may still wait for a complete packet. Data already in the framing buffer may not trigger a new socket event.
+
+`swoole_select()` is an alias of `swoole_client_select()` with the same parameters and return value. Available on non-Windows platforms only.
+
+```php
+$read = [$client];
+$write = $except = [];
+$count = swoole_select($read, $write, $except, 1.0);
+```
 
 ## Examples
 

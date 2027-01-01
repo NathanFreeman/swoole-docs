@@ -72,6 +72,8 @@ var_dump(swoole_strerror(swoole_last_error(), SWOOLE_STRERROR_SWOOLE));
 
 ### swoole_strerror
 
+See [Error codes](/en/error_codes.html) for extension error numbers and [Constants](/en/constants.html) for error types.
+
 Converts an error code into an error message.
 
 ```php
@@ -329,6 +331,12 @@ function swoole_mime_type_get(string $filename): string
 | `$filename` | The filename; the function extracts its suffix for the lookup | Required |
 
 **Return value**: The corresponding MIME type string; returns `application/octet-stream` if the suffix does not exist.
+
+`swoole_get_mime_type()` is an alias of `swoole_mime_type_get()` with the same parameters and return value.
+
+```php
+echo swoole_get_mime_type('index.html');
+```
 
 ### swoole_mime_type_exists
 

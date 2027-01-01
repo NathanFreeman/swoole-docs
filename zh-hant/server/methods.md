@@ -145,6 +145,12 @@ $port->on('request', function(Request $request, Response $response) {
 $http->start();
 ```
 
+`addlistener()` 是 `listen()` 的別名，參數和返回值相同。
+
+```php
+$port = $server->addlistener('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+```
+
 ## sendMessage
 
 向任意[worker進程](/zh-hant/server/process_thread.html#進程-線程)或者[task進程](/zh-hant/server/process_thread.html#進程-線程)發送數據，收到消息的進程會觸發[pipeMessage事件](/zh-hant/server/events.html#pipemessage)。
@@ -670,6 +676,12 @@ public function exists(int $fd): bool
 
 **返回值**：返回 `true` 表示存在，返回 `false` 表示不存在。
 
+`exist()` 是 `exists()` 的別名，參數和返回值相同。
+
+```php
+var_dump($server->exist($fd));
+```
+
 ## protect
 
 設置客戶端連接爲保護狀態，不被[心跳線程](/zh-hant/server/setting.html#heartbeat-idle-time)切斷。
@@ -763,6 +775,12 @@ public function resume(int $fd): bool
 | `$fd` | 指定文件描述符 | 必填 |
 
 **返回值**：返回 `true` 表示操作成功，返回 `false` 表示操作失敗。
+
+`confirm()` 是 `resume()` 的別名，參數和返回值相同。
+
+```php
+$server->confirm($fd);
+```
 
 ## task
 
@@ -1138,6 +1156,12 @@ public function getClientList(int $start_fd = 0, int $pageSize = 10): false|arra
 > - `getClientList` 只能獲取 `tcp` 客戶端連接。
 > - [SWOOLE_BASE 模式](/zh-hant/server/process_thread.html#工作模式) 和 [SWOOLE_THREAD 模式](/zh-hant/server/process_thread.html#工作模式) 只能獲取當前進程/線程的客戶端連接，[SWOOLE_PROCESS 模式](/zh-hant/server/process_thread.html#工作模式) 可以獲取整個服務端的 `tcp` 連接。
 
+`connection_list()` 是 `getClientList()` 的別名，參數和返回值相同。
+
+```php
+$ids = $server->connection_list(0, 20);
+```
+
 ## getClientInfo
 
 獲取指定連接的客戶端信息。
@@ -1180,6 +1204,12 @@ public function getClientInfo(int $fd, int $reactor_id = -1, bool $ignoreError =
 >
 > - `ssl_client_cert` 只能在 [connect 事件](/zh-hant/server/events.html#connect) 中調用 `getClientInfo` 獲取到。格式爲 `x509` 格式，可使用 `openssl_x509_parse` 函數獲取到證書信息。
 > - [dispatch_mode](/zh-hant/server/setting.html#dispatch-mode) 爲 `SWOOLE_DISPATCH_ROUND` 或者 `SWOOLE_DISPATCH_IDLE_WORKER` 時，這些客戶端連接是無狀態的，當連接斷開後相關信息會直接從內存中刪除，因此 `getClientInfo` 無法查詢到這些連接的信息。
+
+`connection_info()` 是 `getClientInfo()` 的別名，參數和返回值相同。
+
+```php
+$info = $server->connection_info($fd);
+```
 
 ## getWorkerId
 
@@ -1800,4 +1830,3 @@ public function getLastError(): int
 
 > [!TIP]
 > 與 [swoole_errno()](/zh-hant/functions.html#swoole-errno) 不同，`getLastError` 返回的是 `Swoole` 內部錯誤碼，而不是操作系統 `errno`。
-

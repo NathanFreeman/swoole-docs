@@ -616,6 +616,22 @@ $server->set([
 >     - the service loses all `task` processes for a short period, causing performance fluctuations.
 > - With `task_max_request_grace` enabled, each `task` process adds a random value in `[1, task_max_request_grace]` on top of `task_max_request` at startup, so the effective limits differ across processes, staggering the restarts.
 
+## start_session_id
+
+Sets the initial session counter. The server increments it before looking for an available slot. With `1000` and no conflict, the first session ID is `1001`. Use the `$fd` supplied to the callback for connection operations.
+
+**Example**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$server->set(['start_session_id' => 1000]);
+$server->on('receive', function ($server, $fd, $reactorId, $data) {
+    $server->send($fd, "session = $fd\n");
+});
+$server->start();
+```
+
 ## max_connection / max_conn
 
 Sets the server's maximum number of connections. When the number of established connections reaches this value, new incoming connections are rejected. The default is `ulimit -n` (the current user's maximum number of open files).
@@ -2252,6 +2268,38 @@ Kernel send buffer size in bytes.
 
 > [!WARNING]
 > Both kernel settings are marked for tests only. Keep system defaults in production. Use `socket_buffer_size` for the application buffer.
+
+## input_buffer_size
+
+Sets the server input buffer parameter in bytes. The default is `2 * 1024 * 1024`. If both names are supplied, `input_buffer_size` takes precedence over `buffer_input_size`. Use [package_max_length](#package-max-length) to limit packet length during protocol parsing.
+
+**Example**
+
+```php
+<?php
+$server->set([
+    'input_buffer_size' => 4 * 1024 * 1024,
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+    'package_max_length' => 1024 * 1024,
+]);
+```
+
+## output_buffer_size
+
+Limits the size in bytes of a single response submitted by a worker in `SWOOLE_PROCESS` mode. Sending fails if the limit is exceeded. Use `sendfile()` for large files or send a large response in chunks. `output_buffer_size` takes precedence over its alias `buffer_output_size`.
+
+**Example**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501, SWOOLE_PROCESS);
+$server->set(['output_buffer_size' => 4 * 1024 * 1024]);
+$server->on('receive', function ($server, $fd, $reactorId, $data) {
+    $server->send($fd, str_repeat('A', 1024));
+});
+$server->start();
+```
 
 ## socket_buffer_size
 

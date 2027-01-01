@@ -73,6 +73,24 @@ $http->on('request', function(Request $request, Response $response) {
 $http->start(); 
 ```
 
+### trailer
+
+Trailing fields received after an `HTTP/2` request body. Use `??` to supply a default if a field is absent.
+
+```php
+public ?array $trailer;
+```
+
+**Example**
+
+```php
+<?php
+$server->on('request', function ($request, $response) {
+    $checksum = $request->trailer['x-checksum'] ?? '';
+    $response->end($checksum);
+});
+```
+
 ### server
 
 Server information related to the `HTTP` request, equivalent to `PHP`'s `$_SERVER` array. It contains information such as the `HTTP` request method, `URL` path, and client `IP`.
@@ -204,6 +222,26 @@ $http->start();
 | `tmp_name` | The uploaded temporary file, whose name starts with `/tmp/swoole.upfile` |
 | `error` | The error code |
 | `size` | The uploaded file size |
+
+### tmpfiles
+
+Temporary paths for uploaded files. Move any file you need to keep before the request object is released. See [files](#files) for field names and original filenames.
+
+```php
+public ?array $tmpfiles;
+```
+
+**Example**
+
+```php
+<?php
+$server->on('request', function ($request, $response) {
+    foreach ($request->tmpfiles ?? [] as $path) {
+        var_dump($path, filesize($path));
+    }
+    $response->end('OK');
+});
+```
 
 ## Methods
 

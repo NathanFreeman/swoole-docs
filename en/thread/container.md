@@ -19,6 +19,31 @@
 
 - `Thread\ArrayList` and `Thread\Map` implement the `ArrayAccess` and `Countable` interfaces, so they can be operated on directly as arrays.
 
+### ArrayAccess
+
+Both `Map` and `ArrayList` support array access. `ArrayList` uses integer indexes. `Map` also accepts string keys.
+
+| Syntax | Method |
+|:---|:---|
+| `isset($items[$key])` | `offsetExists($key)` |
+| `$items[$key]` | `offsetGet($key)` |
+| `$items[$key] = $value` | `offsetSet($key, $value)` |
+| `unset($items[$key])` | `offsetUnset($key)` |
+
+**Example**
+
+```php
+<?php
+$map = new Swoole\Thread\Map();
+$list = new Swoole\Thread\ArrayList(['red']);
+$map['color'] = 'blue';
+if (isset($map['color'])) {
+    $list[0] = $map['color'];
+    unset($map['color']);
+}
+var_dump($list[0], isset($map['color']));
+```
+
 ## ArrayList
 
 A concurrent `ArrayList` structure. Only numeric index access is supported; a non-numeric index is coerced with a single cast.

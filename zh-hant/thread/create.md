@@ -178,6 +178,38 @@ if (empty(Thread::getArguments())) {
 }
 ```
 
+### Swoole\Thread\Error
+
+在線程中恢復傳入的流或套接字時，復制文件描述符或創建資源失敗，可能得到 `Swoole\Thread\Error` 對象。只讀屬性 `code` 記錄系統錯誤碼。
+
+```php
+public readonly int $code;
+```
+
+**示例**
+
+```php
+<?php
+use Swoole\Thread;
+
+$args = Thread::getArguments();
+if (empty($args)) {
+    $pair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+    if ($pair === false) {
+        exit(1);
+    }
+    fwrite($pair[0], "hello\n");
+    $thread = new Thread(__FILE__, $pair[1]);
+    $thread->join();
+    fclose($pair[0]);
+    fclose($pair[1]);
+} elseif ($args[0] instanceof Thread\Error) {
+    var_dump($args[0]->code);
+} else {
+    echo fread($args[0], 6);
+}
+```
+
 ## 方法
 
 ### __construct

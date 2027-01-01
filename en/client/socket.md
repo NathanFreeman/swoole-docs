@@ -3,6 +3,70 @@
 - `Swoole\Coroutine\Socket` is the coroutine version of the low-level `Socket` client/server class provided by `Swoole`, used to operate transport-layer protocols such as `TCP`, `UDP`, and
   `Unix Socket` directly in a coroutine environment.
 
+## Properties
+
+### fd
+
+Socket file descriptor.
+
+```php
+public int $fd;
+```
+
+### domain
+
+Address family, such as `AF_INET` or `AF_INET6`.
+
+```php
+public int $domain;
+```
+
+### type
+
+Socket type, such as `SOCK_STREAM` or `SOCK_DGRAM`.
+
+```php
+public int $type;
+```
+
+### protocol
+
+Protocol number supplied to the constructor.
+
+```php
+public int $protocol;
+```
+
+### errCode
+
+Error code on failure. Read it before the next operation.
+
+```php
+public int $errCode;
+```
+
+### errMsg
+
+Error message on failure.
+
+```php
+public string $errMsg;
+```
+
+**Example**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $socket = new Swoole\Coroutine\Socket(AF_INET, SOCK_STREAM, 0);
+    var_dump($socket->fd, $socket->domain, $socket->type, $socket->protocol);
+    if (!$socket->connect('127.0.0.1', 9501, 1.0)) {
+        var_dump($socket->errCode, $socket->errMsg);
+    }
+    $socket->close();
+});
+```
+
 ## Methods
 
 ### __construct

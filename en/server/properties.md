@@ -31,6 +31,23 @@ $server->on('receive', function(Server $server, int $fd, int $reactorId, string 
 $server->start();
 ```
 
+### bootstrap
+
+When thread support is enabled, workers in `SWOOLE_THREAD` mode load the startup script from this path. Configure [bootstrap](/en/server/setting.html#bootstrap) before starting the server.
+
+```php
+public string $bootstrap;
+```
+
+**Example**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501, SWOOLE_THREAD);
+$server->set(['bootstrap' => __FILE__]);
+var_dump($server->bootstrap);
+```
+
 ## Connections and Listening
 
 ### connections

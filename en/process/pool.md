@@ -4,6 +4,72 @@ The process pool `Swoole\Process\Pool` is implemented on top of the [`Manager`](
 
 Compared with hand-writing multi-process code with [Swoole\Process](/en/process/process.html), `Swoole\Process\Pool` provides a higher-level abstraction with less process management code. Combined with a [coroutine TCP/UDP server](/en/server/coroutine/tcp_udp.html#examples), it can create purely coroutine-style server programs that utilize multi-core `CPU`s.
 
+## Properties
+
+### master_pid
+
+PID of the master process after startup.
+
+```php
+public int $master_pid;
+```
+
+### workerId
+
+Zero-based index of the current worker. Read it in `WorkerStart`.
+
+```php
+public int $workerId;
+```
+
+### workerPid
+
+Operating system PID of the current worker.
+
+```php
+public int $workerPid;
+```
+
+### running
+
+Pool state in the current process.
+
+```php
+public bool $running;
+```
+
+### workerRunning
+
+Whether the current worker is running.
+
+```php
+public bool $workerRunning;
+```
+
+### workers
+
+Process objects cached by `getProcess()`, indexed by worker ID.
+
+```php
+public ?array $workers;
+```
+
+**Example**
+
+```php
+<?php
+use Swoole\Process\Pool;
+
+$pool = new Pool(1);
+$pool->set(['max_wait_time' => 5]);
+$pool->on('WorkerStart', function (Pool $pool, int $id) {
+    var_dump($pool->master_pid, $pool->workerId, $pool->workerPid);
+    var_dump($pool->running, $pool->workerRunning);
+    $pool->shutdown();
+});
+$pool->start();
+```
+
 ## Methods
 
 ### __construct
@@ -200,6 +266,7 @@ public function set(array $settings): void
 | `enable_coroutine` | `bool` | Whether to enable coroutines | `false` |
 | `enable_message_bus` | `bool` | Enables the message bus. When `true`, the underlying layer splits large data into small chunks and sends them one by one | `false` |
 | `max_package_size` | `int` | The maximum amount of data a process can receive, in bytes | `2 * 1024 * 1024` |
+| `max_wait_time` | `int` | Seconds to wait for workers to exit during reload or shutdown. `0` disables the forced termination timer. | `3` |
 
 - When `enable_message_bus` is `true`, `max_package_size` has no effect; the underlying layer splits on send and merges on receive.
 - In `SWOOLE_IPC_MSGQUEUE` mode, `max_package_size` has no effect; the underlying layer receives at most `65536` bytes at a time.

@@ -138,14 +138,14 @@ var_dump(Timer::exists($timerId));
 返回指定 `ID` 的定時器的詳細信息。
 
 ```php
-public static function info(int $timerId): ?array
+public static function info(int $timerId): array|false|null
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$timerId` | 定時器 id | 必填 |
 
-**返回值**：返回 `array` 表示操作成功，否則表示失敗。
+**返回值**：成功返回定時器信息數組。定時器模塊不可用時返回 `false`，找不到指定的 `ID` 時返回 `null`。
 
 **示例**
 
@@ -156,7 +156,11 @@ $timerId = Timer::tick(1000, function(int $timerId, string $param) {
     echo 'Hello' . $param . PHP_EOL;
 }, 'Swoole');
 
-var_dump(Timer::info($timerId));
+$info = Timer::info($timerId);
+if (is_array($info)) {
+    echo $info['interval'], PHP_EOL;
+}
+Timer::clear($timerId);
 ```
 
 | 列名             | 含義         |

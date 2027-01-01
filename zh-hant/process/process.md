@@ -521,12 +521,14 @@ Process::wait();
 設置套接字是否阻塞。
 
 ```php
-public function setBlocking(bool $blocking): void
+public function setBlocking(bool $blocking): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$blocking` | `true` 阻塞，`false` 非阻塞 | 必填 |
+
+**返回值**：成功返回 `true`，失敗返回 `false`。
 
 > [!NOTE]
 > 新建的進程套接字默認阻塞，`unixSocket` 通信時讀寫會使進程阻塞。
@@ -544,7 +546,7 @@ $process = new Process(function (Process $child) {
 $process->start();
 
 // 非阻塞：管道暫無數據時立即返回 false
-$process->setBlocking(false);
+var_dump($process->setBlocking(false));
 var_dump($process->read());
 
 // 恢復阻塞後讀取
@@ -881,13 +883,13 @@ $process->freeQueue();
 註冊異步信號監聽，基於 `signalfd` 與 `EventLoop` 實現。
 
 ```php
-public static function signal(int $signo, ?callable $callback): bool
+public static function signal(int $signo, ?callable $callback = null): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$signo` | 信號編號 | 必填 |
-| `$callback` | 信號回調函數，傳 `null` 移除監聽 | 必填 |
+| `$callback` | 信號回調。省略或傳 `null` 可移除已注冊的監聽 | `null` |
 
 - 阻塞程序中回調是不會執行的，需要改用 `pcntl` 擴展的 `pcntl_signal`。
 - 重複設置同一信號會覆蓋已有回調。
@@ -902,6 +904,7 @@ public static function signal(int $signo, ?callable $callback): bool
 <?php
 Swoole\Process::signal(SIGTERM, function ($signo) {
     echo "shutdown.";
+    Swoole\Process::signal($signo);
 });
 ```
 

@@ -2,6 +2,80 @@
 
 `Swoole\Coroutine\Client` 是对底层 `Socket` 的协程化封装，旨在为 `TCP`、`UDP` 及 `Unix Socket` 协议提供统一的客户端编程接口。使用时，创建 `Swoole\Coroutine\Client` 对象即可开始构建网络请求。
 
+## 属性
+
+### type
+
+创建客户端时指定的套接字类型。
+
+```php
+public int $type;
+```
+
+### setting
+
+通过 `set()` 设置的客户端配置。
+
+```php
+public ?array $setting;
+```
+
+### fd
+
+底层套接字的文件描述符，初始值为 `-1`。
+
+```php
+public int $fd;
+```
+
+### socket
+
+连接使用的协程套接字。套接字释放后为 `null`。
+
+```php
+public ?\Swoole\Coroutine\Socket $socket;
+```
+
+### connected
+
+客户端记录的连接状态。对端是否仍可读写，以实际收发结果为准。
+
+```php
+public bool $connected;
+```
+
+### errCode
+
+操作失败时的错误码。
+
+```php
+public int $errCode;
+```
+
+### errMsg
+
+与错误码对应的错误信息。
+
+```php
+public string $errMsg;
+```
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $client = new Swoole\Coroutine\Client(SWOOLE_SOCK_TCP);
+    $client->set(['read_timeout' => 2.0]);
+    if (!$client->connect('127.0.0.1', 9501, 1.0)) {
+        var_dump($client->errCode, $client->errMsg);
+        return;
+    }
+    var_dump($client->connected, $client->fd, $client->socket);
+    $client->close();
+});
+```
+
 ## 方法
 
 ### __construct
@@ -93,6 +167,20 @@ public function set(array $settings): bool
 | [`ssl_ciphers`](/zh/server/setting.html#ssl-ciphers)           | 设置 OpenSSL 加密算法套件。                                                                    | `'ECDHE-RSA-AES128-GCM-SHA256'`                                       |
 | [`ssl_ecdh_curve`](/zh/server/setting.html#ssl-ecdh-curve)        | 控制 ECDH 密钥交换所使用的椭圆曲线。                                                                 | `'secp256r1'`                                                         |
 | `ssl_grease`            | 启用 TLS GREASE（防僵化）扩展，增强与不标准服务端的兼容，只适用于谷歌的`BoringSSL`。                                 | `true`                                                                |
+
+`http_proxy_user` 是 `http_proxy_username` 的别名。两者同时设置时优先使用 `http_proxy_username`。
+
+**示例**
+
+```php
+<?php
+$client->set([
+    'http_proxy_host' => '127.0.0.1',
+    'http_proxy_port' => 8080,
+    'http_proxy_user' => 'demo',
+    'http_proxy_password' => getenv('PROXY_PASSWORD') ?: '',
+]);
+```
 
 ### connect
 
@@ -298,5 +386,3 @@ public function close(): bool
 ```
 
 **返回值**：操作成功返回 `true`，否则返回 `false`。
-
-

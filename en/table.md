@@ -441,6 +441,12 @@ $table->set('zzz', ['name' => 'John', 'age' => 20, 'gender' => 1]);
 $table->exists('zzz');
 ```
 
+`exist()` is an alias of `exists()` with the same parameters and return value.
+
+```php
+var_dump($table->exist('user:1'));
+```
+
 ### incr
 
 Atomically increments a value of type `Swoole\Table::TYPE_INT` or `Swoole\Table::TYPE_FLOAT`.
@@ -640,6 +646,31 @@ $table->set('zzz', ['name' => 'John', 'age' => 20, 'gender' => 1]);
 $table->set('xxx', ['name' => 'Mike', 'age' => 20, 'gender' => 1]);
 $table->set('yyy', ['name' => 'Tom', 'age' => 20, 'gender' => 1]);
 var_dump($table->stats());
+```
+
+### Iterator
+
+A `foreach` loop uses these methods to traverse the table.
+
+| Method | Description |
+|:---|:---|
+| `rewind()` | Return to the start |
+| `valid()` | Check whether the current row exists |
+| `key()` | Get the current key |
+| `current()` | Read the current row |
+| `next()` | Advance to the next row |
+
+**Example**
+
+```php
+<?php
+$table = new Swoole\Table(1024);
+$table->column('count', Swoole\Table::TYPE_INT);
+$table->create();
+$table->set('visits', ['count' => 1]);
+for ($table->rewind(); $table->valid(); $table->next()) {
+    echo $table->key(), ' ', $table->current()['count'], PHP_EOL;
+}
 ```
 
 ## Using in an asynchronous server

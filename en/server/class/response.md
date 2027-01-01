@@ -66,7 +66,7 @@ public function write(string $content): bool
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$content` | The data content to send; the maximum length must not exceed `2M`, controlled by the `buffer_output_size` configuration option | Required |
+| `$content` | Response content. In process mode, check the [output_buffer_size](/en/server/setting.html#output-buffer-size) limit. | Required |
 
 **Return value**: Returns `true` on success; returns `false` on failure or if the connection context does not exist.
 
@@ -103,7 +103,7 @@ public function end(?string $content = null): bool
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$content` | The data content to send; the maximum length must not exceed `2M`, controlled by the `buffer_output_size` configuration option | `null` |
+| `$content` | Response content. In process mode, check the [output_buffer_size](/en/server/setting.html#output-buffer-size) limit. | `null` |
 
 **Return value**: Returns `true` on success; returns `false` on failure or if the connection context does not exist.
 
@@ -193,6 +193,12 @@ $server->start();
 ```
 
 ### cookie
+
+`setCookie()` is an alias of `cookie()` with the same parameters and return value.
+
+```php
+$response->setCookie('theme', 'light');
+```
 
 The `COOKIE` information carried by the `HTTP` response, in key-value array format.
 
@@ -309,7 +315,19 @@ $server->start();
 > - `Swoole` allows setting multiple `COOKIE`s with the same `$key`.
 > - It is recommended to use [Swoole\Http\Cookie](/en/server/class/cookie.html) as the first argument of the method; this makes configuration simpler without having to set the remaining arguments.
 
+`setRawCookie()` is an alias of `rawcookie()` with the same parameters and return value.
+
+```php
+$response->setRawCookie('theme', 'light');
+```
+
 ### header
+
+`setHeader()` is an alias of `header()` with the same parameters and return value.
+
+```php
+$response->setHeader('Content-Type', 'text/plain');
+```
 
 The header information of the `HTTP` response. The type is an array, and all `key`s are lowercase.
 
@@ -489,13 +507,13 @@ $http->start();
 Constructs a new `Swoole\Http\Response` object.
 
 ```php
-public static function create(object|array|int $server = -1, int $fd = -1): Response|false
+public static function create(object|array|int $server, int $fd = -1): Response|false
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$server` | A [`Swoole\Server`](/en/server/tcp_udp.html) or `Swoole\Coroutine\Socket` object, an array, or a file descriptor | `-1` |
-| `$fd` | The file descriptor. If the `$server` argument is a `Swoole\Server` object, `$fd` is required | `-1` |
+| `$server` | A session ID, a `Swoole\Server`, a `Swoole\Coroutine\Socket`, or a pair containing the server or socket and a `Swoole\Http\Request` with no bound response | Required |
+| `$fd` | Session ID. Required when `$server` is a `Swoole\Server` or an array starting with one. | `-1` |
 
 **Return value**: On success, returns a new `Swoole\Http\Response` object; on failure, returns `false`.
 
@@ -504,23 +522,17 @@ public static function create(object|array|int $server = -1, int $fd = -1): Resp
 ```php
 <?php
 use Swoole\Http\Server;
-use Swoole\Http\Request;
 use Swoole\Http\Response;
-use Swoole\Coroutine\Socket;
 
-$http = new Server('0.0.0.0', 9501);
-$http->on('request', function (Request $request, Response $response) use ($http) {
-    $response->detach();  // detach must be executed
-    $newResponse = Response::create($response->fd);  // You can pass a file descriptor to create a new Response object
-    $newResponse = Response::create($http);  // You can pass a `Swoole\Server` or its subclass to create a new Response object
-    $newResponse = Response::create([$http, $response]);  // You can pass an array: the first element is a `Swoole\Server` or its subclass, the second is a Response object
-    
-    $socket = new Socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
-    $socket->connect('127.0.0.1', 9501);
-    $newResponse = Response::create($socket); // You can pass a Swoole\Coroutine\Socket object to create a new Response object
-    $newResponse->end('Hello World');
+$http = new Server('127.0.0.1', 9501);
+$http->on('request', function ($request, $response) use ($http) {
+    $fd = $response->fd;
+    $response->detach();
+    $reply = Response::create($http, $fd);
+    if ($reply !== false) {
+        $reply->end('Hello World');
+    }
 });
-
 $http->start();
 ```
 

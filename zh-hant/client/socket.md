@@ -3,6 +3,70 @@
 - `Swoole\Coroutine\Socket` 是 `Swoole` 提供的協程版底層 `Socket` 客戶端/服務器類，用於在協程環境中直接操作 `TCP`、`UDP` 和
   `Unix Socket` 等傳輸層協議。
 
+## 屬性
+
+### fd
+
+套接字的文件描述符。
+
+```php
+public int $fd;
+```
+
+### domain
+
+地址族，例如 `AF_INET` 或 `AF_INET6`。
+
+```php
+public int $domain;
+```
+
+### type
+
+套接字類型，例如 `SOCK_STREAM` 或 `SOCK_DGRAM`。
+
+```php
+public int $type;
+```
+
+### protocol
+
+構造套接字時指定的協議編號。
+
+```php
+public int $protocol;
+```
+
+### errCode
+
+操作失敗時的錯誤碼，建議在下一次操作前讀取。
+
+```php
+public int $errCode;
+```
+
+### errMsg
+
+操作失敗時的錯誤信息。
+
+```php
+public string $errMsg;
+```
+
+**示例**
+
+```php
+<?php
+Swoole\Coroutine\run(function () {
+    $socket = new Swoole\Coroutine\Socket(AF_INET, SOCK_STREAM, 0);
+    var_dump($socket->fd, $socket->domain, $socket->type, $socket->protocol);
+    if (!$socket->connect('127.0.0.1', 9501, 1.0)) {
+        var_dump($socket->errCode, $socket->errMsg);
+    }
+    $socket->close();
+});
+```
+
 ## 方法
 
 ### __construct

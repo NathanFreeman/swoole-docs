@@ -616,6 +616,22 @@ $server->set([
 >     - 服务在短时间内失去所有 `task` 进程，引发性能波动。
 > - 启用 `task_max_request_grace` 后，每个 `task` 进程在启动时会在 `task_max_request` 的基础上增加一个 `[1, task_max_request_grace]` 范围内的随机值，从而使各进程的实际上限互不相同，实现错峰重启。
 
+## start_session_id
+
+设置连接会话编号的起始计数值。分配时先递增，再查找可用位置。设为 `1000` 且没有冲突时，第一个会话编号为 `1001`。请使用回调收到的 `$fd` 操作连接。
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$server->set(['start_session_id' => 1000]);
+$server->on('receive', function ($server, $fd, $reactorId, $data) {
+    $server->send($fd, "session = $fd\n");
+});
+$server->start();
+```
+
 ## max_connection / max_conn
 
 设置服务器的最大连接数。当服务器已建立的连接数达到该值时，新进入的连接将被拒绝。默认值为 `ulimit -n`（系统当前用户最大打开文件数）。
@@ -2252,6 +2268,38 @@ $http->start();
 
 > [!WARNING]
 > 源码将以上两项标记为仅供测试。生产环境请保留系统默认值，应用层缓冲区使用 `socket_buffer_size`。
+
+## input_buffer_size
+
+设置服务器的输入缓冲区参数，单位为字节，默认值为 `2 * 1024 * 1024`。兼容 `buffer_input_size`，同时设置时优先使用 `input_buffer_size`。要限制协议解析时的单个数据包长度，请设置 [package_max_length](#package-max-length)。
+
+**示例**
+
+```php
+<?php
+$server->set([
+    'input_buffer_size' => 4 * 1024 * 1024,
+    'open_eof_split' => true,
+    'package_eof' => "\r\n",
+    'package_max_length' => 1024 * 1024,
+]);
+```
+
+## output_buffer_size
+
+限制 `SWOOLE_PROCESS` 模式下工作进程单次提交的响应数据长度，单位为字节。超出限制时发送失败。大文件可使用 `sendfile()`，较大的响应可以分段发送。`buffer_output_size` 是兼容名称，同时设置时优先使用 `output_buffer_size`。
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501, SWOOLE_PROCESS);
+$server->set(['output_buffer_size' => 4 * 1024 * 1024]);
+$server->on('receive', function ($server, $fd, $reactorId, $data) {
+    $server->send($fd, str_repeat('A', 1024));
+});
+$server->start();
+```
 
 ## socket_buffer_size
 

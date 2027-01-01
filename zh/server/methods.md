@@ -145,6 +145,12 @@ $port->on('request', function(Request $request, Response $response) {
 $http->start();
 ```
 
+`addlistener()` 是 `listen()` 的别名，参数和返回值相同。
+
+```php
+$port = $server->addlistener('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+```
+
 ## sendMessage
 
 向任意[worker进程](/zh/server/process_thread.html#进程-线程)或者[task进程](/zh/server/process_thread.html#进程-线程)发送数据，收到消息的进程会触发[pipeMessage事件](/zh/server/events.html#pipemessage)。
@@ -670,6 +676,12 @@ public function exists(int $fd): bool
 
 **返回值**：返回 `true` 表示存在，返回 `false` 表示不存在。
 
+`exist()` 是 `exists()` 的别名，参数和返回值相同。
+
+```php
+var_dump($server->exist($fd));
+```
+
 ## protect
 
 设置客户端连接为保护状态，不被[心跳线程](/zh/server/setting.html#heartbeat-idle-time)切断。
@@ -763,6 +775,12 @@ public function resume(int $fd): bool
 | `$fd` | 指定文件描述符 | 必填 |
 
 **返回值**：返回 `true` 表示操作成功，返回 `false` 表示操作失败。
+
+`confirm()` 是 `resume()` 的别名，参数和返回值相同。
+
+```php
+$server->confirm($fd);
+```
 
 ## task
 
@@ -1138,6 +1156,12 @@ public function getClientList(int $start_fd = 0, int $pageSize = 10): false|arra
 > - `getClientList` 只能获取 `tcp` 客户端连接。
 > - [SWOOLE_BASE 模式](/zh/server/process_thread.html#工作模式) 和 [SWOOLE_THREAD 模式](/zh/server/process_thread.html#工作模式) 只能获取当前进程/线程的客户端连接，[SWOOLE_PROCESS 模式](/zh/server/process_thread.html#工作模式) 可以获取整个服务端的 `tcp` 连接。
 
+`connection_list()` 是 `getClientList()` 的别名，参数和返回值相同。
+
+```php
+$ids = $server->connection_list(0, 20);
+```
+
 ## getClientInfo
 
 获取指定连接的客户端信息。
@@ -1180,6 +1204,12 @@ public function getClientInfo(int $fd, int $reactor_id = -1, bool $ignoreError =
 >
 > - `ssl_client_cert` 只能在 [connect 事件](/zh/server/events.html#connect) 中调用 `getClientInfo` 获取到。格式为 `x509` 格式，可使用 `openssl_x509_parse` 函数获取到证书信息。
 > - [dispatch_mode](/zh/server/setting.html#dispatch-mode) 为 `SWOOLE_DISPATCH_ROUND` 或者 `SWOOLE_DISPATCH_IDLE_WORKER` 时，这些客户端连接是无状态的，当连接断开后相关信息会直接从内存中删除，因此 `getClientInfo` 无法查询到这些连接的信息。
+
+`connection_info()` 是 `getClientInfo()` 的别名，参数和返回值相同。
+
+```php
+$info = $server->connection_info($fd);
+```
 
 ## getWorkerId
 
@@ -1800,4 +1830,3 @@ public function getLastError(): int
 
 > [!TIP]
 > 与 [swoole_errno()](/zh/functions.html#swoole-errno) 不同，`getLastError` 返回的是 `Swoole` 内部错误码，而不是操作系统 `errno`。
-

@@ -145,6 +145,12 @@ $port->on('request', function(Request $request, Response $response) {
 $http->start();
 ```
 
+`addlistener()` is an alias of `listen()` with the same parameters and return value.
+
+```php
+$port = $server->addlistener('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+```
+
 ## sendMessage
 
 Sends data to any [worker process](/en/server/process_thread.html#processes-threads) or [task process](/en/server/process_thread.html#processes-threads). The process that receives the message triggers the [pipeMessage event](/en/server/events.html#pipemessage).
@@ -670,6 +676,12 @@ public function exists(int $fd): bool
 
 **Return value**: Returns `true` if it exists, `false` if it does not.
 
+`exist()` is an alias of `exists()` with the same parameters and return value.
+
+```php
+var_dump($server->exist($fd));
+```
+
 ## protect
 
 Sets a client connection to protected state so it is not cut off by the [heartbeat thread](/en/server/setting.html#heartbeat-idle-time).
@@ -763,6 +775,12 @@ public function resume(int $fd): bool
 | `$fd` | Specifies the file descriptor | Required |
 
 **Return value**: Returns `true` on success, `false` on failure.
+
+`confirm()` is an alias of `resume()` with the same parameters and return value.
+
+```php
+$server->confirm($fd);
+```
 
 ## task
 
@@ -1138,6 +1156,12 @@ public function getClientList(int $start_fd = 0, int $pageSize = 10): false|arra
 > - `getClientList` can only get `tcp` client connections.
 > - In [SWOOLE_BASE mode](/en/server/process_thread.html#working-modes) and [SWOOLE_THREAD mode](/en/server/process_thread.html#working-modes), only the client connections of the current process/thread can be obtained; [SWOOLE_PROCESS mode](/en/server/process_thread.html#working-modes) can get the `tcp` connections of the entire server.
 
+`connection_list()` is an alias of `getClientList()` with the same parameters and return value.
+
+```php
+$ids = $server->connection_list(0, 20);
+```
+
 ## getClientInfo
 
 Gets the client information of the specified connection.
@@ -1180,6 +1204,12 @@ public function getClientInfo(int $fd, int $reactor_id = -1, bool $ignoreError =
 >
 > - `ssl_client_cert` can only be obtained by calling `getClientInfo` in the [connect event](/en/server/events.html#connect). It is in `x509` format; you can use the `openssl_x509_parse` function to get the certificate information.
 > - When [dispatch_mode](/en/server/setting.html#dispatch-mode) is `SWOOLE_DISPATCH_ROUND` or `SWOOLE_DISPATCH_IDLE_WORKER`, these client connections are stateless. Once a connection disconnects, its information is deleted directly from memory, so `getClientInfo` cannot query the information of these connections.
+
+`connection_info()` is an alias of `getClientInfo()` with the same parameters and return value.
+
+```php
+$info = $server->connection_info($fd);
+```
 
 ## getWorkerId
 

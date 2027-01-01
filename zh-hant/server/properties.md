@@ -31,6 +31,23 @@ $server->on('receive', function(Server $server, int $fd, int $reactorId, string 
 $server->start();
 ```
 
+### bootstrap
+
+啟用線程支持後，`SWOOLE_THREAD` 模式下的工作線程通過此路徑加載啟動腳本。可在啟動服務器前通過 [bootstrap](/zh-hant/server/setting.html#bootstrap) 設置。
+
+```php
+public string $bootstrap;
+```
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501, SWOOLE_THREAD);
+$server->set(['bootstrap' => __FILE__]);
+var_dump($server->bootstrap);
+```
+
 ## 連接與監聽
 
 ### connections
@@ -422,4 +439,3 @@ $server->on('receive', function(Server $server, int $fd, int $reactorId, string 
 
 $server->start();
 ```
-

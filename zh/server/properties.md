@@ -31,6 +31,23 @@ $server->on('receive', function(Server $server, int $fd, int $reactorId, string 
 $server->start();
 ```
 
+### bootstrap
+
+启用线程支持后，`SWOOLE_THREAD` 模式下的工作线程通过此路径加载启动脚本。可在启动服务器前通过 [bootstrap](/zh/server/setting.html#bootstrap) 设置。
+
+```php
+public string $bootstrap;
+```
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501, SWOOLE_THREAD);
+$server->set(['bootstrap' => __FILE__]);
+var_dump($server->bootstrap);
+```
+
 ## 连接与监听
 
 ### connections
@@ -422,4 +439,3 @@ $server->on('receive', function(Server $server, int $fd, int $reactorId, string 
 
 $server->start();
 ```
-

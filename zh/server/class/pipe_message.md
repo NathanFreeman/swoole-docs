@@ -12,6 +12,14 @@
 public int $source_worker_id
 ```
 
+### worker_id
+
+发送消息的工作进程编号，与 `source_worker_id` 相同。
+
+```php
+public int $worker_id;
+```
+
 ### dispatch_time
 
 该管道消息的到达时间，该属性是一个 `double` 类型。
@@ -46,6 +54,7 @@ $server->set([
 ]);
 
 $server->on('pipeMessage', function (Server $server, PipeMessage $message) {
+    var_dump($message->worker_id === $message->source_worker_id);
     printf("from worker %d: %s\n", $message->source_worker_id, $message->data);
 });
 

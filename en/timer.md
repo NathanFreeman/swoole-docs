@@ -138,14 +138,14 @@ var_dump(Timer::exists($timerId));
 Returns detailed information about the timer with the specified `ID`.
 
 ```php
-public static function info(int $timerId): ?array
+public static function info(int $timerId): array|false|null
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
 | `$timerId` | Timer id | Required |
 
-**Return value**: Returns an `array` on success; otherwise indicates failure.
+**Return value** Returns an array on success, `false` if the timer subsystem is unavailable, or `null` if the ID does not exist.
 
 **Example**
 
@@ -156,7 +156,11 @@ $timerId = Timer::tick(1000, function(int $timerId, string $param) {
     echo 'Hello' . $param . PHP_EOL;
 }, 'Swoole');
 
-var_dump(Timer::info($timerId));
+$info = Timer::info($timerId);
+if (is_array($info)) {
+    echo $info['interval'], PHP_EOL;
+}
+Timer::clear($timerId);
 ```
 
 | Column             | Meaning         |

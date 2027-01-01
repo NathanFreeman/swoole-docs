@@ -521,12 +521,14 @@ Process::wait();
 设置套接字是否阻塞。
 
 ```php
-public function setBlocking(bool $blocking): void
+public function setBlocking(bool $blocking): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$blocking` | `true` 阻塞，`false` 非阻塞 | 必填 |
+
+**返回值**：成功返回 `true`，失败返回 `false`。
 
 > [!NOTE]
 > 新建的进程套接字默认阻塞，`unixSocket` 通信时读写会使进程阻塞。
@@ -544,7 +546,7 @@ $process = new Process(function (Process $child) {
 $process->start();
 
 // 非阻塞：管道暂无数据时立即返回 false
-$process->setBlocking(false);
+var_dump($process->setBlocking(false));
 var_dump($process->read());
 
 // 恢复阻塞后读取
@@ -881,13 +883,13 @@ $process->freeQueue();
 注册异步信号监听，基于 `signalfd` 与 `EventLoop` 实现。
 
 ```php
-public static function signal(int $signo, ?callable $callback): bool
+public static function signal(int $signo, ?callable $callback = null): bool
 ```
 
 | 参数 | 说明 | 默认值 |
 |:---|:---|:---|
 | `$signo` | 信号编号 | 必填 |
-| `$callback` | 信号回调函数，传 `null` 移除监听 | 必填 |
+| `$callback` | 信号回调。省略或传 `null` 可移除已注册的监听 | `null` |
 
 - 阻塞程序中回调是不会执行的，需要改用 `pcntl` 扩展的 `pcntl_signal`。
 - 重复设置同一信号会覆盖已有回调。
@@ -902,6 +904,7 @@ public static function signal(int $signo, ?callable $callback): bool
 <?php
 Swoole\Process::signal(SIGTERM, function ($signo) {
     echo "shutdown.";
+    Swoole\Process::signal($signo);
 });
 ```
 

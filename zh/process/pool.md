@@ -4,6 +4,72 @@
 
 相比用 [Swoole\Process](/zh/process/process.html) 手写多进程，`Swoole\Process\Pool` 封装层次更高，进程管理代码更少。配合[协程 TCP/UDP 服务器](/zh/server/coroutine/tcp_udp.html#示例)可创建纯协程风格、利用多核 `CPU` 的服务端程序。
 
+## 属性
+
+### master_pid
+
+进程池启动后主进程的 `PID`。
+
+```php
+public int $master_pid;
+```
+
+### workerId
+
+当前工作进程的编号，从 `0` 开始。在 `WorkerStart` 回调中读取。
+
+```php
+public int $workerId;
+```
+
+### workerPid
+
+当前工作进程的系统进程号。
+
+```php
+public int $workerPid;
+```
+
+### running
+
+当前进程记录的进程池运行状态。
+
+```php
+public bool $running;
+```
+
+### workerRunning
+
+当前工作进程是否仍在运行。
+
+```php
+public bool $workerRunning;
+```
+
+### workers
+
+通过 `getProcess()` 获取并缓存的进程对象，按工作进程编号索引。
+
+```php
+public ?array $workers;
+```
+
+**示例**
+
+```php
+<?php
+use Swoole\Process\Pool;
+
+$pool = new Pool(1);
+$pool->set(['max_wait_time' => 5]);
+$pool->on('WorkerStart', function (Pool $pool, int $id) {
+    var_dump($pool->master_pid, $pool->workerId, $pool->workerPid);
+    var_dump($pool->running, $pool->workerRunning);
+    $pool->shutdown();
+});
+$pool->start();
+```
+
 ## 方法
 
 ### __construct
@@ -200,6 +266,7 @@ public function set(array $settings): void
 | `enable_coroutine` | `bool` | 是否启用协程 | `false` |
 | `enable_message_bus` | `bool` | 启用消息总线。为 `true` 时底层将大数据切分为小块逐块发送 | `false` |
 | `max_package_size` | `int` | 进程可接收的最大数据量，单位为字节 | `2 * 1024 * 1024` |
+| `max_wait_time` | `int` | 重载或关闭时等待工作进程退出的最长秒数。`0` 表示不设置强制终止定时器 | `3` |
 
 - `enable_message_bus` 为 `true` 时 `max_package_size` 无效，底层拆分发送、合并接收。
 - `SWOOLE_IPC_MSGQUEUE` 模式下 `max_package_size` 无效，底层单次最多接收 `65536`。
@@ -672,4 +739,3 @@ $pool->start();
 
 > [!NOTE]
 > 用法见 [Socket 客户端](/zh/client/socket.html) 与 [Swoole\Process](/zh/process/process.html#exportsocket)。
-

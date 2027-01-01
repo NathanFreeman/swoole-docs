@@ -4,6 +4,80 @@
 
 你不能直接 `new` 這個對象，而是通過主服務器的 [listen](/zh-hant/server/methods.html#listen) 方法來創建。
 
+## 屬性
+
+### host
+
+該端口綁定的地址。
+
+```php
+public string $host;
+```
+
+### port
+
+監聽端口號。
+
+```php
+public int $port;
+```
+
+### type
+
+監聽套接字的類型。
+
+```php
+public int $type;
+```
+
+### sock
+
+監聽套接字的文件描述符。
+
+```php
+public int $sock;
+```
+
+### ssl
+
+該端口是否啟用了 `SSL/TLS`。
+
+```php
+public bool $ssl;
+```
+
+### setting
+
+該端口的配置。
+
+```php
+public ?array $setting;
+```
+
+### connections
+
+只遍歷當前端口的連接。用法見 [Server::$connections](/zh-hant/server/properties.html#connections)。
+
+```php
+public \Swoole\Connection\Iterator $connections;
+```
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$port = $server->listen('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+if ($port === false) {
+    exit(1);
+}
+$server->on('receive', function ($server, $fd, $reactorId, $data) use ($port) {
+    var_dump($port->host, $port->port, $port->sock, count($port->connections));
+    $server->send($fd, $data);
+});
+$server->start();
+```
+
 ## 方法
 
 ### on
@@ -37,12 +111,14 @@ public function on(string $event_name, callable $callback): bool
 爲主端口和額外端口配置不同的通信協議。例如，主端口處理 `WebSocket`，額外端口處理 `TCP` 流式處理
 
 ```php
-public function set(array $settings): void
+public function set(array $settings): bool
 ```
 
 | 參數 | 說明 | 默認值 |
 |:---|:---|:---|
 | `$settings` | 設置服務器運行時的配置 | 必填 |
+
+**返回值**：成功返回 `true`，失敗返回 `false`。
 
 | 該方法支持的配置項                                                                      | 說明                                                                                                 |
 |--------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
@@ -87,6 +163,17 @@ public function set(array $settings): void
 | [ssl_ecdh_curve](/zh-hant/server/setting.html#ssl-ecdh-curve)                       | 專門控制 ECDH 密鑰交換過程中所使用的橢圓曲線。                                                                         |
 | [ssl_dhparam](/zh-hant/server/setting.html#ssl-dhparam)                             | 用於指定 Diffie-Hellman (DH) 密鑰交換所使用的強參數。當服務器使用老式的 DHE 加密套件時，這個指令告訴服務器應該使用哪個“大質數文件”來生成臨時的會話密鑰，從而保證安全性。                                                                     |
 | [ssl_sni_certs](/zh-hant/server/setting.html#ssl-sni-certs)                         | 設置 SNI (Server Name Identification) 證書。                                                             |
+
+**示例**
+
+```php
+<?php
+$server = new Swoole\Server('127.0.0.1', 9501);
+$port = $server->listen('127.0.0.1', 9502, SWOOLE_SOCK_TCP);
+if ($port !== false) {
+    var_dump($port->set(['open_http_protocol' => true]));
+}
+```
 
 ### getCallback
 

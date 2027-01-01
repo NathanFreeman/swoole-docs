@@ -301,12 +301,12 @@ run(function () use ($process) {
 Basically the same as the [`wait`](#wait) method above, except that this method can wait for a specific process.
 
 ```php
-public static function waitPid(int $pid = -1, float $timeout = -1): array|false
+public static function waitPid(int $pid, float $timeout = -1): array|false
 ```
 
 | Parameter | Description | Default |
 |:---|:---|:---|
-| `$pid` | Process ID. `-1` means any process, equivalent to the `wait` method; other values can be any natural number | `-1` |
+| `$pid` | Process ID. `-1` means any process, equivalent to the `wait` method; other values can be any natural number | Required |
 | `$timeout` | Timeout. A negative value means never time out. In seconds, with a minimum granularity of milliseconds (`0.001` seconds) | `-1` |
 
 **Return value**: On success returns an array containing the child process's `PID`, exit status code, and the signal that `KILL`ed it; returns `false` on failure.
